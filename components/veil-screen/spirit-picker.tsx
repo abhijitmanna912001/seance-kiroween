@@ -43,7 +43,7 @@ export function SpiritPicker({ spirits }: { spirits: readonly Spirit[] }) {
             <label
               key={spirit.id}
               className={cn(
-                "relative flex cursor-pointer flex-col gap-3 border border-border bg-card p-5 text-card-foreground transition-colors hover:bg-muted has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring has-focus-visible:ring-4 has-focus-visible:ring-ring/35",
+                "relative flex cursor-pointer flex-col gap-3 border border-border bg-card p-5 text-card-foreground transition-colors hover:bg-muted has-focus-visible:ring-4 has-focus-visible:ring-ring/35 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
                 selected && "border-glow bg-muted"
               )}
             >

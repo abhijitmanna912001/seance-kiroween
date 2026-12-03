@@ -9,8 +9,10 @@ type KeywordCategory = Exclude<ReplyCategory, "generic">
 // Checked in this order; the first matching category wins.
 const KEYWORDS: Record<KeywordCategory, RegExp> = {
   love: /love|lover|heart|romance|romantic|crush|kiss|marry|marriage|sweetheart|affection|passion|adore/i,
-  death: /death|dead|die|dying|died|grave|afterlife|funeral|buried|ghost|corpse|murder|kill/i,
-  future: /future|tomorrow|fate|destiny|predict|prophecy|will i|will we|going to happen|next year|someday|foresee/i,
+  death:
+    /death|dead|die|dying|died|grave|afterlife|funeral|buried|ghost|corpse|murder|kill/i,
+  future:
+    /future|tomorrow|fate|destiny|predict|prophecy|will i|will we|going to happen|next year|someday|foresee/i,
 }
 
 const CATEGORY_ORDER: readonly KeywordCategory[] = ["love", "death", "future"]
