@@ -28,6 +28,11 @@ UI polish and haunting design are judged.
   content such as the spirit catalog uses "use cache". Anything that reads
   cookies, the session store, time or randomness must sit inside a Suspense
   boundary.
+- Cache Components keeps hidden routes alive, so client state survives a
+  round trip (for example /seance and back to /). Client components with
+  one-shot state, such as the spirit picker's pending flag, are keyed on
+  `useRouter().bfcacheId` so a Link or router.push navigation remounts them.
+  Browser back/forward keeps the same id and restores state.
 
 ## Spirit engine
 - Define a SpiritProvider interface that returns an async stream of text.

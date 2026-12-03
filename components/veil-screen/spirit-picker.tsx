@@ -8,6 +8,14 @@ import { cn } from "@/lib/utils"
 import type { Spirit } from "@/lib/spirits/catalog"
 
 export function SpiritPicker({ spirits }: { spirits: readonly Spirit[] }) {
+  const { bfcacheId } = useRouter()
+  // Cache Components keeps the hidden route's state alive, so a Link
+  // navigation back to / must start with a fresh picker. bfcacheId changes on
+  // push/replace navigations, which remounts the inner component.
+  return <SpiritPickerInner key={bfcacheId} spirits={spirits} />
+}
+
+function SpiritPickerInner({ spirits }: { spirits: readonly Spirit[] }) {
   const router = useRouter()
   const [pendingId, setPendingId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
