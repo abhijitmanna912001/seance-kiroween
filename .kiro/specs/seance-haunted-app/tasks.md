@@ -318,7 +318,7 @@ Long-running processes: do not start `next dev` from an automated task. `npm run
 - [x] 12. Checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 13. Build shared presentational UI
+- [x] 13. Build shared presentational UI
   - [x] 13.1 Add theme and motion styles
     - In `app/globals.css`: haunted palette via theme tokens for dark and light (text contrast at least 4.5:1), a "thin veil" visual state class, and decorative animations (flicker, drift, pulse, planchette) that are disabled inside `@media (prefers-reduced-motion: reduce)`
     - Visible focus ring styles for all interactive controls
@@ -335,7 +335,7 @@ Long-running processes: do not start `next dev` from an automated task. `npm run
     - **Validates: Requirements 9.7, 9.9**
     - _Requirements: 12.5_
 
-  - [ ] 13.4 Create `components/seance/exchange-card.tsx` and `components/seance/spirit-log-list.tsx`
+  - [x] 13.4 Create `components/seance/exchange-card.tsx` and `components/seance/spirit-log-list.tsx`
     - `ExchangeCard` shows question, reply, and Spirit name, and is shared by the log list and the live row
     - `SpiritLogList` is a synchronous presentational component that renders recorded Exchanges newest first with `key={exchange.id}`
     - _Requirements: 8.6, 8.7_

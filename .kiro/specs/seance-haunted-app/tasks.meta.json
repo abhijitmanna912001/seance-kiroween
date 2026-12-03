@@ -405,6 +405,25 @@
         "chatSessionId": "sess_d509b359-9170-43f9-ae0d-31886d222039",
         "timestamp": 1796280223402
       }
+    ],
+    "13.4 Create `components/seance/exchange-card.tsx` and `components/seance/spirit-log-list.tsx`": [
+      {
+        "executionId": "3ea0eb55-d457-4084-a994-ab7ccee51f7e",
+        "chatSessionId": "sess_c31ae2a8-108c-4745-b563-cd4ef1333a5a",
+        "timestamp": 1796280316604
+      },
+      {
+        "executionId": "3ea0eb55-d457-4084-a994-ab7ccee51f7e",
+        "chatSessionId": "sess_c31ae2a8-108c-4745-b563-cd4ef1333a5a",
+        "timestamp": 1796280368890
+      }
+    ],
+    "13. Build shared presentational UI": [
+      {
+        "executionId": "3ea0eb55-d457-4084-a994-ab7ccee51f7e",
+        "chatSessionId": "sess_c31ae2a8-108c-4745-b563-cd4ef1333a5a",
+        "timestamp": 1796280368936
+      }
     ]
   }
 }
