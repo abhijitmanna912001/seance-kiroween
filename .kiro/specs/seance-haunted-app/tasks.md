@@ -371,7 +371,7 @@ Long-running processes: do not start `next dev` from an automated task. `npm run
     - A push navigation to `/seance` then starts with a fresh reducer, while back/forward and `router.refresh()` keep the live row
     - _Requirements: 8.11, 13.17, 13.18, 11.5_
 
-  - [ ] 15.3 Create `components/seance/board.tsx`
+  - [x] 15.3 Create `components/seance/board.tsx`
     - Ouija-style surface; the only `aria-live="polite"` region; renders `state.live.reply` and `state.finalText`; planchette animation keyed to chunk arrival, disabled under reduced motion, with no added per-character delay
     - Show the in-character error message when the stream fails
     - _Requirements: 3.1, 4.5, 4.9, 10.2, 10.3, 10.4_
