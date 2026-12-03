@@ -24,6 +24,7 @@ export function SpiritLogList({
             question={exchange.question}
             reply={exchange.reply}
             spiritName={spiritName}
+            boardAnswer={exchange.boardAnswer}
           />
         </li>
       ))}

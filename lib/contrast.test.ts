@@ -37,6 +37,12 @@ describe("dark theme contrast (AA, 4.5:1)", () => {
     ["foreground", "card", "spirit name and reply text in exchange cards"],
     ["card-foreground", "card", "exchange card body"],
     ["muted-foreground", "card", "You asked label"],
+    ["muted-foreground", "card", "board spelled label in exchange cards"],
+    [
+      "muted-foreground",
+      "background",
+      "board spelled label in the live region (card/80 over background)",
+    ],
     ["primary-foreground", "primary", "Begin a new séance button label"],
   ])("%s on %s (%s)", (fg, bg) => {
     expect(ratio(fg, bg)).toBeGreaterThanOrEqual(4.5)

@@ -1,9 +1,12 @@
+import { BOARD_SPELLED_PREFIX } from "@/lib/board/answer"
 import { cn } from "@/lib/utils"
 
 type ExchangeCardProps = {
   question: string
   reply: string
   spiritName: string
+  /** Board_Answer spelled for this exchange. Legacy exchanges have none. */
+  boardAnswer?: string | null
   /** True for the live row while the reply is still streaming. */
   inProgress?: boolean
   className?: string
@@ -13,6 +16,7 @@ export function ExchangeCard({
   question,
   reply,
   spiritName,
+  boardAnswer,
   inProgress = false,
   className,
 }: ExchangeCardProps) {
@@ -36,6 +40,11 @@ export function ExchangeCard({
         <span className="font-heading text-sm text-foreground [text-shadow:0_0_12px_var(--glow)]">
           {spiritName}
         </span>
+        {typeof boardAnswer === "string" && boardAnswer !== "" ? (
+          <p className="text-xs break-words text-muted-foreground">
+            {`${BOARD_SPELLED_PREFIX}${boardAnswer}`}
+          </p>
+        ) : null}
         <p className="text-sm break-words whitespace-pre-wrap">{reply}</p>
       </div>
     </article>

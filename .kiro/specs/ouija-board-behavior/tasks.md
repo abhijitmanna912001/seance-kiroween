@@ -197,7 +197,7 @@ Constraints that apply to every task:
 - [x] 12. Checkpoint - Protocol, server and driver
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 13. Board UI: PoeticReveal, OuijaBoard, Board and Skip
+- [x] 13. Board UI: PoeticReveal, OuijaBoard, Board and Skip
   - [x] 13.1 Create `components/seance/poetic-reveal.tsx`
     - Client component with props `text`, `complete`, `canStart`, `reducedMotion`, `scope`, `className`; reveal words via a `scope.setTimeout` chain started once when `canStart` is true and a complete word exists, using `computeRevealTiming` and `wordStartOffsetMs` only (never chunk arrival times); re-arm with a short poll when a scheduled word is not yet complete; each word is its own `<span>` with a fade (instant under reduced motion); on `scope.onSkip` set `revealAll` so every complete word, including later ones, shows at once without a fade
     - Use theme tokens only; no `useMemo`, `useCallback` or `React.memo`
@@ -221,7 +221,7 @@ Constraints that apply to every task:
     - Keep the Exchange recorded immediately when `done` arrives early, while display stays gated; for a closing exchange, hold the final board answer and final text until the reply's Poetic_Reveal has finished or been skipped, then play the GOODBYE sequence, then reveal the final text
     - _Requirements: 10.1, 10.2, 10.6, 10.8, 10.10, 10.12, 10.13, 10.15, 16.3_
 
-  - [ ] 13.5 Write property test for Skip
+  - [x] 13.5 Write property test for Skip
     - Create `components/seance/board.skip.property.test.ts` with fake timers: no pre-Skip timer fires afterwards, the final state equals a natural finish, a second Skip changes nothing, the request is not aborted, at most one `moveTo` and one `glow` are reported, `GOODBYE` drifts off immediately
     - **Property 19: Skip finishes cleanly, once, and without aborting**
     - **Validates: Requirements 15.9, 16.1, 16.2, 16.3, 16.4, 16.5, 16.6, 16.7, 16.8, 16.9, 16.10, 16.14, 16.15, 16.16, 17.11**
@@ -230,27 +230,27 @@ Constraints that apply to every task:
     - Create `components/seance/ouija-board.test.tsx`: click, "Skip" button and Escape each call `turn.skip()` while active and do nothing when idle; the button is absent when idle and keyboard reachable when active; reduced motion uses the static highlight; after a Skip with a mock actuator, at most one `moveTo` (duration `0`) and one `glow` occur
     - _Requirements: 13.3, 16.1, 16.10, 16.11, 16.12, 16.13, 16.16_
 
-- [ ] 14. Exchange card label
-  - [ ] 14.1 Extend `components/seance/exchange-card.tsx` and `spirit-log-list.tsx`
+- [x] 14. Exchange card label
+  - [x] 14.1 Extend `components/seance/exchange-card.tsx` and `spirit-log-list.tsx`
     - Add optional `boardAnswer?: string | null` to `ExchangeCardProps` and render `BOARD_SPELLED_PREFIX` followed by the answer only when it is a non-empty string; pass `exchange.boardAnswer` through from `components/seance/spirit-log-list.tsx`; legacy exchanges render unchanged
     - Use theme tokens for the label color
     - _Requirements: 11.3, 11.4, 11.5_
 
-  - [ ] 14.2 Write property test for the label
+  - [x] 14.2 Write property test for the label
     - Create `components/seance/exchange-card.label.property.test.ts`
     - **Property 16: The "board spelled" label renders for exactly the Exchanges that have one**
     - **Validates: Requirements 11.3, 11.4, 11.5**
 
-  - [ ]* 14.3 Extend the contrast test
+  - [x]* 14.3 Extend the contrast test
     - Add the label's foreground and background token pairing to `lib/contrast.test.ts` (at least 4.5:1), following the file's pattern
     - _Requirements: 14.2_
 
-- [ ] 15. Accessibility live region
-  - [ ] 15.1 Add the Board_Answer to the live region in `components/seance/board.tsx`
+- [x] 15. Accessibility live region
+  - [x] 15.1 Add the Board_Answer to the live region in `components/seance/board.tsx`
     - Inside the existing `aria-live="polite"` container, insert a visible `<p>` with `` `${BOARD_SPELLED_PREFIX}${boardAnswer}` `` once the sequence is finished (after a natural finish or a Skip), before `PoeticReveal`
     - _Requirements: 14.1, 14.3, 16.3_
 
-  - [ ] 15.2 Write property test for the live region
+  - [x] 15.2 Write property test for the live region
     - Create `components/seance/board.liveregion.property.test.ts`
     - **Property 18: Finished Board_Answer is exposed to the accessible live region**
     - **Validates: Requirements 14.1**

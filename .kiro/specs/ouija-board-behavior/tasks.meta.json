@@ -19,6 +19,10 @@
     "13.2 Write property test for reveal pacing independence": {
       "status": "passed",
       "lastRunTimestamp": 1796314706427
+    },
+    "14.2 Write property test for the label": {
+      "status": "passed",
+      "lastRunTimestamp": 1796316434495
     }
   },
   "executionHistory": {
@@ -545,6 +549,99 @@
         "executionId": "04a2eed7-74ca-411a-952c-77fcc903c623",
         "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
         "timestamp": 1796315412641
+      }
+    ],
+    "13.5 Write property test for Skip": [
+      {
+        "executionId": "707e4664-fbd8-4a60-8182-86aabeec2f05",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796316004301
+      },
+      {
+        "executionId": "707e4664-fbd8-4a60-8182-86aabeec2f05",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796316233099
+      }
+    ],
+    "13. Board UI: PoeticReveal, OuijaBoard, Board and Skip": [
+      {
+        "executionId": "707e4664-fbd8-4a60-8182-86aabeec2f05",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796316233133
+      }
+    ],
+    "14.1 Extend `components/seance/exchange-card.tsx` and `spirit-log-list.tsx`": [
+      {
+        "executionId": "707e4664-fbd8-4a60-8182-86aabeec2f05",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796316233801
+      },
+      {
+        "executionId": "707e4664-fbd8-4a60-8182-86aabeec2f05",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796316292420
+      }
+    ],
+    "14.2 Write property test for the label": [
+      {
+        "executionId": "707e4664-fbd8-4a60-8182-86aabeec2f05",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796316293136
+      },
+      {
+        "executionId": "707e4664-fbd8-4a60-8182-86aabeec2f05",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796316450571
+      }
+    ],
+    "14. Exchange card label": [
+      {
+        "executionId": "707e4664-fbd8-4a60-8182-86aabeec2f05",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796316450607
+      }
+    ],
+    "14.3 Extend the contrast test": [
+      {
+        "executionId": "707e4664-fbd8-4a60-8182-86aabeec2f05",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796316451289
+      },
+      {
+        "executionId": "707e4664-fbd8-4a60-8182-86aabeec2f05",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796316546528
+      }
+    ],
+    "15.1 Add the Board_Answer to the live region in `components/seance/board.tsx`": [
+      {
+        "executionId": "707e4664-fbd8-4a60-8182-86aabeec2f05",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796316563428
+      },
+      {
+        "executionId": "707e4664-fbd8-4a60-8182-86aabeec2f05",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796316571828
+      }
+    ],
+    "15.2 Write property test for the live region": [
+      {
+        "executionId": "707e4664-fbd8-4a60-8182-86aabeec2f05",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796316571891
+      },
+      {
+        "executionId": "707e4664-fbd8-4a60-8182-86aabeec2f05",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796317069900
+      }
+    ],
+    "15. Accessibility live region": [
+      {
+        "executionId": "707e4664-fbd8-4a60-8182-86aabeec2f05",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796317069936
       }
     ]
   }

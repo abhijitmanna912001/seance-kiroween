@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import { motion } from "motion/react"
 
 import { splitRevealWords } from "@/lib/board/reveal"
-import { completeWordCount, nextRevealStep } from "@/lib/board/reveal-schedule"
+import { completeWordCount, startRevealLoop } from "@/lib/board/reveal-schedule"
 import { WORD_FADE_DURATION_MS } from "@/lib/board/timing"
 import type { TurnScope } from "@/lib/board/turn-scope"
 import { cn } from "@/lib/utils"
@@ -57,26 +57,12 @@ export function PoeticReveal({
 
   useEffect(() => {
     if (!armed) return
-    let revealed = 0
-    let stopped = false
-    let elapsed = 0
-    function step() {
-      if (stopped) return
-      const { text: t, complete: c } = latest.current
-      const next = nextRevealStep(t, c, revealed, reducedMotion, elapsed)
-      if (next.kind === "done") return
-      if (next.kind === "reveal") {
-        revealed += 1
-        setRevealedCount(revealed)
-      }
-      elapsed += next.delayMs
-      scope.setTimeout(step, next.delayMs)
-    }
-    // The first word is due at offset 0; later words follow the chain.
-    step()
-    return () => {
-      stopped = true
-    }
+    return startRevealLoop({
+      scope,
+      reducedMotion,
+      getLatest: () => latest.current,
+      onReveal: setRevealedCount,
+    })
   }, [armed, reducedMotion, scope])
 
   const visible = canStart

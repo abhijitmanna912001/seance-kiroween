@@ -6,6 +6,8 @@
 import { splitRevealWords, wordStartOffsetMs } from "@/lib/board/reveal"
 import { computeRevealTiming } from "@/lib/board/timing"
 
+import type { TurnScope } from "@/lib/board/turn-scope"
+
 /** Re-check delay when the next scheduled word is not complete yet. */
 export const REVEAL_POLL_MS = 50
 
@@ -74,5 +76,48 @@ export function nextRevealStep(
       0,
       wordStartOffsetMs(revealedCount + 1, revealIntervalMs) - elapsedMs
     ),
+  }
+}
+
+/**
+ * Runs the reveal timer chain through `scope.setTimeout`, calling `onReveal`
+ * with the new revealed count each time a word is shown. After a Skip nothing
+ * is scheduled: Skip shows every complete word at once (Requirement 16.3), so
+ * a chain started afterwards would only leave timers behind. Returns a stop
+ * function.
+ */
+export function startRevealLoop(options: {
+  scope: TurnScope
+  reducedMotion: boolean
+  getLatest: () => { text: string; complete: boolean }
+  onReveal: (revealedCount: number) => void
+}): () => void {
+  const { scope, reducedMotion, getLatest, onReveal } = options
+  if (scope.skipped) return () => {}
+  let revealed = 0
+  let stopped = false
+  let elapsed = 0
+  function step() {
+    if (stopped || scope.skipped) return
+    const { text, complete } = getLatest()
+    const next = nextRevealStep(
+      text,
+      complete,
+      revealed,
+      reducedMotion,
+      elapsed
+    )
+    if (next.kind === "done") return
+    if (next.kind === "reveal") {
+      revealed += 1
+      onReveal(revealed)
+    }
+    elapsed += next.delayMs
+    scope.setTimeout(step, next.delayMs)
+  }
+  // The first word is due at offset 0; later words follow the chain.
+  step()
+  return () => {
+    stopped = true
   }
 }
