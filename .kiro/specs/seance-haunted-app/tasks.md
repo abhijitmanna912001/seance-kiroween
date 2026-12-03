@@ -319,7 +319,7 @@ Long-running processes: do not start `next dev` from an automated task. `npm run
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 13. Build shared presentational UI
-  - [ ] 13.1 Add theme and motion styles
+  - [x] 13.1 Add theme and motion styles
     - In `app/globals.css`: haunted palette via theme tokens for dark and light (text contrast at least 4.5:1), a "thin veil" visual state class, and decorative animations (flicker, drift, pulse, planchette) that are disabled inside `@media (prefers-reduced-motion: reduce)`
     - Visible focus ring styles for all interactive controls
     - Add any needed shadcn components with `npx shadcn@latest add <component>` rather than hand-writing them
