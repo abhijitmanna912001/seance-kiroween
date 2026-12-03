@@ -64,6 +64,7 @@ export function QuestionForm() {
           aria-label="Your question for the spirit"
           aria-invalid={validation ? true : undefined}
           aria-describedby={validation ? "question-validation" : undefined}
+          maxLength={280}
         />
         <Button type="submit" disabled={disabled}>
           <PaperPlaneRight aria-hidden="true" data-icon="inline-start" />
