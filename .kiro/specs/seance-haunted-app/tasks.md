@@ -252,8 +252,8 @@ Long-running processes: do not start `next dev` from an automated task. `npm run
     - File `app/api/session/route.cookie.test.ts`: `Set-Cookie` carries `HttpOnly` and `SameSite=Lax` on creation; the cookie is cleared on a successful new séance; the closed Session id becomes unknown; a following creation yields a different id, empty log, veil 100, and the newly chosen Spirit (including a different Spirit); unknown `spiritId` returns an error
     - _Requirements: 2.3, 7.2, 12.9, 12.12, 13.16, 13.18_
 
-- [ ] 11. Implement the streaming Route_Handler
-  - [ ] 11.1 Create `app/api/ask/route.ts`
+- [x] 11. Implement the streaming Route_Handler
+  - [x] 11.1 Create `app/api/ask/route.ts`
     - Export only `POST`; do not export `dynamic` or any other segment config; `POST` reads the cookie only (never sets it); validate the Session (401), status (409 for `closing` or `closed`, before any provider call), and the trimmed question (400 above 280 characters or empty)
     - Resolve the bound Spirit with the cached `getSpirit(session.spiritId)`, passing only the plain `spiritId` string (the cookie and store are read outside the cached scope)
     - Return `new Response(stream, { status: 200 })` built from the provider's `AsyncIterable` through `chunkText` and `encodeFrame` (the `iteratorToStream` pattern from the Route Handler docs)
