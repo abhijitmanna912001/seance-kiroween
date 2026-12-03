@@ -237,12 +237,167 @@
   }
 }
 
+/* Ouija board and haunting. Animations touch transform, opacity and, for the
+   small apparition letters, filter blur. Levels arrive as custom properties
+   (--glitch, --flicker, --vignette-scale) set by the board. */
+@keyframes materialize {
+  from {
+    opacity: 0.08;
+    filter: blur(5px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+@keyframes breathe {
+  0%,
+  100% {
+    opacity: 0.82;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.025);
+  }
+}
+@keyframes candle {
+  0%,
+  100% {
+    opacity: 0.34;
+  }
+  18% {
+    opacity: 0.2;
+  }
+  31% {
+    opacity: 0.42;
+  }
+  55% {
+    opacity: 0.26;
+  }
+  72% {
+    opacity: 0.4;
+  }
+  86% {
+    opacity: 0.22;
+  }
+}
+@keyframes fog-drift {
+  0%,
+  100% {
+    transform: translate3d(-4%, 0, 0);
+  }
+  50% {
+    transform: translate3d(5%, -3%, 0);
+  }
+}
+@keyframes board-flicker {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  38% {
+    opacity: 1;
+  }
+  40% {
+    opacity: calc(1 - var(--flicker, 0) * 0.45);
+  }
+  42% {
+    opacity: 1;
+  }
+  71% {
+    opacity: calc(1 - var(--flicker, 0) * 0.6);
+  }
+  74% {
+    opacity: calc(1 - var(--flicker, 0) * 0.2);
+  }
+  76% {
+    opacity: 1;
+  }
+}
+@keyframes board-glitch {
+  0%,
+  86%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  88% {
+    transform: translate3d(calc(var(--glitch, 0) * -4px), 0, 0);
+  }
+  90% {
+    transform: translate3d(
+      calc(var(--glitch, 0) * 5px),
+      calc(var(--glitch, 0) * 1px),
+      0
+    );
+  }
+  92% {
+    transform: translate3d(calc(var(--glitch, 0) * -2px), 0, 0) skewX(
+        calc(var(--glitch, 0) * 2deg)
+      );
+  }
+  94% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+.apparition-char {
+  animation: materialize 0.7s ease-out both;
+}
+.vignette-layer {
+  position: absolute;
+  inset: -50%;
+  pointer-events: none;
+  background: radial-gradient(
+    closest-side,
+    transparent 30%,
+    var(--background) 100%
+  );
+  transform: scale(var(--vignette-scale, 1));
+  transition: transform 1.4s ease-out;
+}
+.fog-layer {
+  transition: opacity 1.6s ease-out;
+}
+.board-candle {
+  box-shadow:
+    inset 0 0 28px 2px var(--glow),
+    inset 0 0 90px var(--glow);
+  animation: candle 5.3s ease-in-out infinite;
+}
+.board-flicker {
+  animation: board-flicker calc(4.5s - var(--flicker, 0) * 2.5s) linear infinite;
+}
+.board-glitch {
+  animation: board-glitch calc(9s - var(--glitch, 0) * 6s) steps(1, end)
+    infinite;
+}
+@layer utilities {
+  .animate-breathe {
+    animation: breathe 6s ease-in-out infinite;
+  }
+  .animate-fog {
+    animation: fog-drift 38s ease-in-out infinite;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .animate-flicker,
   .animate-drift,
   .animate-pulse-glow,
-  .animate-planchette {
+  .animate-planchette,
+  .animate-breathe,
+  .animate-fog,
+  .apparition-char,
+  .board-candle,
+  .board-flicker,
+  .board-glitch {
     animation: none;
+  }
+  .vignette-layer,
+  .fog-layer {
+    transition: none;
+  }
+  .board-candle {
+    opacity: 0.3;
   }
   .veil-meter-bar,
   .veil-thin::after {

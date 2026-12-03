@@ -1,59 +1,68 @@
 "use client"
 
-import { Eye } from "@phosphor-icons/react"
-
+import { ApparitionText } from "@/components/seance/apparition-text"
+import { OuijaBoard } from "@/components/seance/ouija-board"
 import { useSeanceStream } from "@/components/seance/seance-stream-context"
-import { cn } from "@/lib/utils"
+import { boardPhase, veilAtmosphere } from "@/lib/board/atmosphere"
 
 /**
- * Ouija-style surface and the only aria-live region on the screen. It shows
- * the streaming reply and the Final_Message as chunks arrive. The planchette
- * remounts on every chunk (keyed by the received length), so its animation is
- * driven by chunk arrival alone and adds no per-character delay.
+ * The spirit board. The ouija face is decorative and hidden from assistive
+ * technology. The message area below it is the only aria-live region on the
+ * screen and holds the real reply text, which stays readable at every veil
+ * level: the haunting effects never touch it.
  */
 export function Board() {
-  const { state, reducedMotion, busy, error, initial } = useSeanceStream()
-
+  const {
+    state,
+    reducedMotion,
+    busy,
+    error,
+    initial,
+    sessionStatus,
+    veilThickness,
+  } = useSeanceStream()
   const reply = state.live?.reply ?? ""
   // On reload of a closing or closed Session the full message is stored.
   const finalText = state.finalText || (initial.finalMessage ?? "")
-  const chunkKey = reply.length + finalText.length
   const hasText = reply.length > 0 || finalText.length > 0
   const streaming = busy || state.live?.phase === "streaming"
+  const levels = veilAtmosphere(veilThickness)
+  const phase = boardPhase(sessionStatus, veilThickness)
 
   return (
     <section
       aria-label="Spirit board"
-      className="relative flex min-h-48 flex-col gap-4 rounded-lg border border-border bg-card p-6 text-card-foreground shadow-lg"
+      className="relative flex flex-col gap-4 rounded-xl border border-border bg-card/80 p-3 text-card-foreground shadow-lg sm:p-5"
     >
+      <p
+        aria-hidden="true"
+        className="animate-breathe text-center font-heading text-lg tracking-widest text-glow motion-reduce:animate-none"
+      >
+        {initial.spiritName}
+      </p>
+      <OuijaBoard
+        reply={reply}
+        finalText={finalText}
+        phase={phase}
+        levels={levels}
+        reducedMotion={reducedMotion}
+      />
       <div
         aria-live="polite"
         aria-atomic="false"
         aria-busy={streaming}
-        className="flex min-h-24 flex-col gap-4 font-heading text-xl leading-relaxed tracking-wide"
+        className="flex min-h-24 flex-col gap-3 px-1 font-heading text-lg leading-relaxed tracking-wide sm:text-xl"
       >
-        {reply ? <p>{reply}</p> : null}
-        {finalText ? <p className="text-primary italic">{finalText}</p> : null}
+        {reply ? <ApparitionText text={reply} /> : null}
+        {finalText ? (
+          <ApparitionText text={finalText} className="text-glow italic" />
+        ) : null}
         {!hasText && !error ? (
           <p className="text-sm text-muted-foreground">
             The board waits in silence.
           </p>
         ) : null}
         {error ? <p className="text-destructive">{error}</p> : null}
-      </div>
-      <div
-        aria-hidden="true"
-        className="flex h-8 items-center text-muted-foreground"
-      >
-        <span
-          key={chunkKey}
-          className={cn(
-            "inline-flex",
-            streaming && !reducedMotion && "animate-planchette"
-          )}
-        >
-          <Eye size={28} weight="duotone" />
-        </span>
       </div>
     </section>
   )
