@@ -94,8 +94,8 @@ Colors come from theme tokens only, and the Next.js docs in `node_modules/next/d
 - [x] 3. Checkpoint - Mapping and engine
   - Run `npm run test`, `npm run typecheck` and `npm run lint`. Ensure all pass, ask the user if questions arise.
 
-- [ ] 4. Implement the client sound layer
-  - [ ] 4.1 Create `components/sound/sound-provider.tsx`
+- [x] 4. Implement the client sound layer
+  - [x] 4.1 Create `components/sound/sound-provider.tsx`
     - Export `SoundPreference`, `SoundContextValue`, `SoundContext`, `SoundProvider` and `useSound`; context holds `preference`, `audioActive`, `audioAvailable`, `setPreference`, `notifyGesture` and `engineRef` (a ref, not state)
     - Constraint 1: initial state is the literals `"off"`, `false`, `true`; no read of `localStorage`, `window` or `AudioContext` during render or in any `useState` initializer. One post-mount effect restores the preference from `localStorage` under key `seance:sound` (try/catch, unrecognized value becomes `"off"`) and detects `AudioContext` to set `audioAvailable`
     - Gesture_Listeners effect, active only while `preference === "on" && !audioActive`: one-shot `document` `pointerdown` and `keydown`, ignoring targets inside `[data-sound-toggle]` and pure modifier keys, removed on first handled gesture, on preference off and on unmount
@@ -106,7 +106,7 @@ Colors come from theme tokens only, and the Next.js docs in `node_modules/next/d
     - Unmount cleanup calls `engine.dispose()`; no `useMemo`, `useCallback` or `React.memo`
     - _Requirements: 1.1, 1.2, 1.3, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10, 2.1, 2.2, 2.3, 2.4, 2.6, 2.7, 2.8, 2.9, 2.10, 2.11, 4.7, 7.4, 8.4, 8.5, 8.6, 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 11.1, 11.2, 11.3, 11.4, 12.1_
 
-  - [ ] 4.2 Create `components/sound/use-sound-engine-events.ts`
+  - [x] 4.2 Create `components/sound/use-sound-engine-events.ts`
     - Export `BoardSoundEvent` (`hesitate`, `glide` and `glow` with a duration, `word`, `drift-off`) and `useSoundEngineEvents({ veilThickness, closing, turn })` returning `{ reportBoardEvent }`
     - Constraint 2: `reportBoardEvent` reads `engineRef.current` and the turn from refs at call time, calls `playHesitation`, `playSlide`, `playChime`, `playWordTick` or `closingFade` directly inside a try/catch that never lets an error out; no `setState`, nothing derived from engine state, a no-op when `engineRef.current` is `null`
     - Gating: drop `hesitate`, `glide`, `glow` and `word` when `turn` is null, `turn.skipped` or `turn.cancelled` is true, or the closing fade has begun for this turn; never drop `drift-off` for being skipped; `drift-off` calls `closingFade()` and marks the closing fade as begun until `turn` changes
@@ -115,16 +115,16 @@ Colors come from theme tokens only, and the Next.js docs in `node_modules/next/d
     - No `useMemo`, `useCallback` or `React.memo`
     - _Requirements: 4.2, 4.6, 5.1, 5.2, 5.3, 5.4, 5.5, 5.9, 5.10, 6.1, 6.2, 6.4, 6.5, 6.9, 7.1, 7.2, 7.3, 7.5, 7.6, 14.1, 14.2, 14.3, 14.4, 14.6, 14.7_
 
-  - [ ] 4.3 Create `components/sound/sound-toggle.tsx`
+  - [x] 4.3 Create `components/sound/sound-toggle.tsx`
     - Client leaf using the existing `Button` (`variant="ghost"`, `size="icon"`), Phosphor `SpeakerHigh` and `SpeakerSlash`, `data-sound-toggle=""`, `aria-pressed={audioActive}`, an accessible name that changes with state, and `aria-description` only when `audioAvailable` is false
     - Click calls `notifyGesture()` then `setPreference(audioActive ? "off" : "on")`; no hard-coded colors
     - _Requirements: 2.2, 2.6, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 12.2_
 
-  - [ ]* 4.4 Write component tests for SoundProvider
+  - [x]* 4.4 Write component tests for SoundProvider
     - Create `components/sound/sound-provider.test.tsx`: off by default and no `AudioContext` constructed, first-gesture activation via the toggle and via generic `pointerdown`, modifier-key `keydown` ignored, no double handling on the toggle, `localStorage` restore and throwing `localStorage`, unrecognized stored value, `AudioContext` undefined, server markup equals first client render with a stored `"on"`
     - _Requirements: 1.2, 1.3, 1.6, 1.7, 1.8, 1.9, 2.3, 2.4, 2.6, 2.7, 11.2, 11.4_
 
-  - [ ]* 4.5 Write tests for useSoundEngineEvents
+  - [x]* 4.5 Write tests for useSoundEngineEvents
     - Create `components/sound/use-sound-engine-events.test.tsx` with a spy engine in `engineRef` and a real `createTurnScope()`: many `reportBoardEvent` calls cause zero re-renders of the host and call the matching engine methods; `null` engine is a no-op; after `turn.skip()` a `glide` of 0, a `glow` and a `word` reach no `play*` method, `releaseEventSounds("skip")` is called once and `drift-off` still calls `closingFade()`; after `turn.cancel()` or a changed `turn`, `releaseEventSounds("cancel")` is called and later events are dropped; after `drift-off`, `glow` and `word` are dropped until the next turn; an engine method that throws does not escape; swell only on transition into `closing`
     - _Requirements: 5.5, 5.9, 5.10, 7.1, 7.3, 7.6, 14.2, 14.3, 14.4, 14.7_
 
