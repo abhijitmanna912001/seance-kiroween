@@ -366,7 +366,7 @@ Long-running processes: do not start `next dev` from an automated task. `npm run
     - Accepts the Suspense-wrapped log as `children`
     - _Requirements: 3.5, 3.6, 4.5, 4.8, 4.9, 4.10, 4.11, 8.5, 8.9, 8.10, 8.11, 8.12, 8.14, 9.8, 13.5, 13.7_
 
-  - [ ] 15.2 Create `components/seance/seance-state-boundary.tsx`
+  - [x] 15.2 Create `components/seance/seance-state-boundary.tsx`
     - Client Component that reads `useRouter().bfcacheId` (read `node_modules/next/dist/docs/01-app/03-api-reference/04-functions/use-router.md` and `01-app/02-guides/preserving-ui-state.md` first) and renders `<Fragment key={bfcacheId}>` around its children (`SeanceClient`)
     - A push navigation to `/seance` then starts with a fresh reducer, while back/forward and `router.refresh()` keep the live row
     - _Requirements: 8.11, 13.17, 13.18, 11.5_

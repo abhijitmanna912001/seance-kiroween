@@ -1,9 +1,4 @@
-import {
-  Geist,
-  Geist_Mono,
-  JetBrains_Mono,
-  Playfair_Display,
-} from "next/font/google"
+import { Geist, JetBrains_Mono, Playfair_Display } from "next/font/google"
 
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
