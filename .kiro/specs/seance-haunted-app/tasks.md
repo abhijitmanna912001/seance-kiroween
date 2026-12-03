@@ -75,8 +75,8 @@ Long-running processes: do not start `next dev` from an automated task. `npm run
     - Assert that `lib/spirits/engine.ts` and `lib/provider/*` import `catalog.ts` and not `cached-catalog.ts`
     - _Requirements: 11.5, 2.1_
 
-- [ ] 4. Implement the Spirit_Engine
-  - [ ] 4.1 Create `lib/spirits/engine.ts`
+- [x] 4. Implement the Spirit_Engine
+  - [x] 4.1 Create `lib/spirits/engine.ts`
     - `selectReply(spirit, question)`: case-insensitive keyword scan per category; deterministic choice from the matching tagged subset using a stable hash of the question; fall back to a `generic` template
     - `computeVeilThickness(exchangeCount)`: `Math.max(0, 100 - exchangeCount * 10)`
     - _Requirements: 6.2, 6.4, 6.5, 9.1, 9.2, 9.5, 9.6_
