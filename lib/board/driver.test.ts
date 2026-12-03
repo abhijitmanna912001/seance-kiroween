@@ -277,3 +277,28 @@ function pos(key: string) {
   const p = letterToPosition(key)
   return { x: p.x, y: p.y }
 }
+
+describe("cancelled scope", () => {
+  it("play on a cancelled scope does nothing and schedules no timers", () => {
+    const { driver, scope, calls, finished } = setup()
+    scope.cancel()
+    driver.play("HI", { reducedMotion: false, scope, hesitationMs: HESITATION })
+    expect(vi.getTimerCount()).toBe(0)
+    vi.advanceTimersByTime(60_000)
+    expect(calls).toEqual([])
+    expect(finished).not.toHaveBeenCalled()
+    expect(driver.isFinished()).toBe(false)
+  })
+
+  it("settle after the scope was cancelled mid-sequence does nothing", () => {
+    const { driver, scope, calls, finished } = setup()
+    driver.play("HI", { reducedMotion: false, scope, hesitationMs: HESITATION })
+    vi.advanceTimersByTime(0)
+    const before = calls.length
+    scope.cancel()
+    driver.settle()
+    vi.advanceTimersByTime(60_000)
+    expect(calls).toHaveLength(before)
+    expect(finished).not.toHaveBeenCalled()
+  })
+})

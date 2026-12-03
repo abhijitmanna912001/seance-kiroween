@@ -23,7 +23,7 @@ import {
   OFF_BOARD_POSITION,
   REST_POSITION,
 } from "@/lib/board/layout"
-import { BOARD_FADE_MS, DRIFT_OFF_MS, LETTER_GLOW_MS } from "@/lib/board/timing"
+import { BOARD_FADE_MS, DRIFT_OFF_MS, DWELL_MS } from "@/lib/board/timing"
 import { cn } from "@/lib/utils"
 
 const VIEW_BOX = `0 0 ${BOARD_WIDTH} ${BOARD_HEIGHT}`
@@ -209,7 +209,7 @@ export function OuijaBoard({
         animate(x, position.x, glide)
         animate(y, position.y, glide)
       },
-      glow(key, durationMs = LETTER_GLOW_MS) {
+      glow(key, durationMs = DWELL_MS) {
         if (!alive) return
         // One highlight at a time, so a settled board shows a single letter.
         for (const other of glowNodes.current.values()) {
@@ -275,7 +275,8 @@ export function OuijaBoard({
   // happens before the first question, when there is no turn yet.
   useEffect(() => {
     const driver = driverRef.current
-    if (!driver || !turn || boardAnswer === null) return
+    // A cancelled turn (route hidden, then shown again) is never resumed.
+    if (!driver || !turn || turn.cancelled || boardAnswer === null) return
     driver.play(boardAnswer, { reducedMotion: reducedRef.current, scope: turn })
     // Skip is one-shot per turn. A later stage (the GOODBYE of a closing
     // exchange) honors a Skip that already happened by settling at once.

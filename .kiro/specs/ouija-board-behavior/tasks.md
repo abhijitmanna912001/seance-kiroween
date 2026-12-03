@@ -259,23 +259,23 @@ Constraints that apply to every task:
     - Using `@testing-library/user-event`, tab through the controls while a sequence runs and confirm they stay reachable and operable
     - _Requirements: 14.3, 16.12_
 
-- [ ] 16. Cleanup, cancellation and bfcache
-  - [ ] 16.1 Wire cancellation in `components/seance/seance-client.tsx`
+- [x] 16. Cleanup, cancellation and bfcache
+  - [x] 16.1 Wire cancellation in `components/seance/seance-client.tsx`
     - Call `turn.cancel()` in the effect cleanup on unmount, and when the route becomes hidden (key one-shot client state on `useRouter().bfcacheId` as in the steering notes); on return show the recorded exchanges, do not resume a cancelled sequence, and accept a new question from a clean state
     - Ensure no component creates its own `AbortController` or calls `clearTimeout` directly
     - _Requirements: 15.1, 15.2, 15.3, 15.4, 15.5, 15.6, 15.7, 15.8_
 
-  - [ ] 16.2 Write property test for cancellation
+  - [x] 16.2 Write property test for cancellation
     - Create `components/seance/seance-client.cancellation.property.test.ts` with fake timers and `TurnScope`: random interleavings of start, submit, unmount and hide leave zero pending timers, no callback or state update after cancellation, and an aborted request
     - **Property 14: Cancellation leaves zero pending timers and performs no further effects**
     - **Validates: Requirements 9.5, 15.1, 15.2, 15.3, 15.4, 15.5, 15.6, 15.7, 15.8, 17.10**
 
-  - [ ] 16.3 Remove legacy code
+  - [x] 16.3 Remove legacy code
     - Delete the temporary legacy exports from `lib/board/timing.ts` (task 2.1), remove unused imports of `lib/stream/pacing` from board code, and delete dead code left from the old character-queue driver
     - Confirm `lib/board/layout.test.ts` is unchanged and passes, and that no file under `lib/sound/` changed
     - _Requirements: 7.4, 8.1, 8.7_
 
-- [ ] 17. Final checkpoint - Typecheck, lint and tests
+- [x] 17. Final checkpoint - Typecheck, lint and tests
   - Run `npm run typecheck`, `npm run lint` and `npx vitest --run`; fix any failures.
   - Ensure all tests pass, ask the user if questions arise.
 

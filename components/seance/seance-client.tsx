@@ -68,6 +68,8 @@ export function SeanceClient({ initial, children }: SeanceClientProps) {
   // null until the first question; consumers treat null as "no turn yet".
   const [turn, setTurn] = useState<TurnScope | null>(null)
   const busyRef = useRef(false)
+  // The scope of the newest ask, so a late finally of an older one is inert.
+  const activeScopeRef = useRef<TurnScope | null>(null)
 
   const reducedMotion = useSyncExternalStore(
     subscribeReducedMotion,
@@ -125,6 +127,7 @@ export function SeanceClient({ initial, children }: SeanceClientProps) {
 
     turn?.cancel()
     const scope = createTurnScope()
+    activeScopeRef.current = scope
     setTurn(scope)
     let opened = false
     let done = false
@@ -209,8 +212,11 @@ export function SeanceClient({ initial, children }: SeanceClientProps) {
         setStatusOverride("closed")
         refreshLog(1)
       }
-      busyRef.current = false
-      setBusy(false)
+      // A newer ask owns the flags once it has replaced this scope.
+      if (activeScopeRef.current === scope) {
+        busyRef.current = false
+        setBusy(false)
+      }
     }
   }
 

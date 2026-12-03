@@ -6,8 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { splitRevealWords } from "@/lib/board/reveal"
 import {
   completeWordCount,
-  nextRevealStep,
   REVEAL_POLL_MS,
+  startRevealLoop,
 } from "@/lib/board/reveal-schedule"
 import { computeRevealTiming } from "@/lib/board/timing"
 import { createTurnScope } from "@/lib/board/turn-scope"
@@ -30,9 +30,8 @@ type Run = {
 }
 
 /**
- * Mirrors the effect in `components/seance/poetic-reveal.tsx` line for line:
- * the same `nextRevealStep` loop on `scope.setTimeout` with a running
- * `elapsed`, reading the latest text through a ref-like object. Chunks arrive
+ * Drives the shared `startRevealLoop` (the same code the component uses) on a
+ * fresh TurnScope, reading the latest text through a ref-like object. Chunks arrive
  * at `arrivals[i]` ms; the board finishes (canStart) at `canStartAt`.
  */
 function simulate(
@@ -55,32 +54,20 @@ function simulate(
     if (completeWordCount(latest.text, latest.complete) <= 0) return
     armed = true
     armedAt = Date.now() - t0
-    let revealed = 0
-    let elapsed = 0
-    function step() {
-      const { text, complete } = latest
-      const next = nextRevealStep(
-        text,
-        complete,
-        revealed,
-        reducedMotion,
-        elapsed
-      )
-      if (next.kind === "done") return
-      if (next.kind === "reveal") {
-        revealed += 1
+    startRevealLoop({
+      scope,
+      reducedMotion,
+      getLatest: () => latest,
+      onReveal: (revealed) => {
         starts.push(Date.now() - t0)
         shown.push(
           splitRevealWords(latest.text).slice(
             0,
-            Math.min(revealed, completeWordCount(text, complete))
+            Math.min(revealed, completeWordCount(latest.text, latest.complete))
           )
         )
-      }
-      elapsed += next.delayMs
-      scope.setTimeout(step, next.delayMs)
-    }
-    step()
+      },
+    })
   }
 
   chunks.forEach((chunk, i) => {

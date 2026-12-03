@@ -82,7 +82,7 @@ export function nextRevealStep(
 /**
  * Runs the reveal timer chain through `scope.setTimeout`, calling `onReveal`
  * with the new revealed count each time a word is shown. After a Skip nothing
- * is scheduled: Skip shows every complete word at once (Requirement 16.3), so
+ * is scheduled, and nothing is scheduled on a cancelled scope: Skip shows every complete word at once (Requirement 16.3), so
  * a chain started afterwards would only leave timers behind. Returns a stop
  * function.
  */
@@ -93,7 +93,7 @@ export function startRevealLoop(options: {
   onReveal: (revealedCount: number) => void
 }): () => void {
   const { scope, reducedMotion, getLatest, onReveal } = options
-  if (scope.skipped) return () => {}
+  if (scope.skipped || scope.cancelled) return () => {}
   let revealed = 0
   let stopped = false
   let elapsed = 0

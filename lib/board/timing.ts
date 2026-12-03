@@ -25,19 +25,6 @@ export const BOARD_FADE_MS = 3000
 export const DRIFT_OFF_MS = 3000
 export const GOODBYE_HOLD_MS = 30 * 35 // 1050 ms, unchanged
 
-// Legacy reveal-derived values, fixed to what they evaluated to before
-// (REVEAL_DELAY_MS = 35). Still imported by the old driver and ouija-board.tsx.
-/** Delay between two revealed characters (35). Remove in task 16.3. */
-export const BOARD_REVEAL_DELAY_MS = 35
-/** Spring duration for one planchette move (35 * 6). Remove in task 16.3. */
-export const PLANCHETTE_GLIDE_MS = 210
-/** Glow delay after a move starts (210 * 0.6). Remove in task 16.3. */
-export const LETTER_GLOW_DELAY_MS = 126
-/** Glow duration (35 * 14). Remove in task 16.3. */
-export const LETTER_GLOW_MS = 490
-/** Idle time before returning to rest (35 * 40). Remove in task 16.3. */
-export const REST_AFTER_MS = 1400
-
 export interface RevealTiming {
   revealIntervalMs: number
   revealDurationMs: number

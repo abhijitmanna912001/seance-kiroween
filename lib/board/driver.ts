@@ -24,9 +24,15 @@ export interface BoardPlayOptions {
 }
 
 export interface BoardSequenceDriver {
-  /** Starts a sequence. A sequence still running is cancelled first. */
+  /**
+   * Starts a sequence. A sequence still running is cancelled first. Does
+   * nothing when `scope` is already cancelled.
+   */
   play(boardAnswer: string, options: BoardPlayOptions): void
-  /** Jumps to the final state. Idempotent. Never aborts anything. */
+  /**
+   * Jumps to the final state. Idempotent. Never aborts anything. Does nothing
+   * once the scope of the latest play is cancelled.
+   */
   settle(): void
   isFinished(): boolean
   /** Subscribes to sequence completion. Returns an unsubscribe function. */
@@ -58,6 +64,8 @@ export function createBoardSequenceDriver(
   let finished = false
   let driftPending = false
   let finalKey: SlotKey | null = null
+  // The scope of the latest play, so settle can honor a cancellation.
+  let currentScope: TurnScope | null = null
 
   function notifyFinished() {
     for (const listener of [...listeners]) listener()
@@ -78,6 +86,10 @@ export function createBoardSequenceDriver(
 
   return {
     play(boardAnswer, { reducedMotion, scope, hesitationMs }) {
+      // A cancelled turn is never started or resumed (for example when a
+      // route hidden by Activity becomes visible again and effects re-run).
+      if (scope.cancelled) return
+      currentScope = scope
       const token = ++runId
       finished = false
       driftPending = false
@@ -124,6 +136,7 @@ export function createBoardSequenceDriver(
     },
 
     settle() {
+      if (currentScope?.cancelled) return
       if (finished) {
         // Skip clears the scope's timers, which would strand a pending
         // goodbye hold. Drift off now instead, without the hold.

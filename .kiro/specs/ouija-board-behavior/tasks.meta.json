@@ -643,6 +643,56 @@
         "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
         "timestamp": 1796317069936
       }
+    ],
+    "16.1 Wire cancellation in `components/seance/seance-client.tsx`": [
+      {
+        "executionId": "502d230b-8727-40d6-bfb8-81eb990032e5",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796317276756
+      },
+      {
+        "executionId": "502d230b-8727-40d6-bfb8-81eb990032e5",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796317399125
+      }
+    ],
+    "16.2 Write property test for cancellation": [
+      {
+        "executionId": "502d230b-8727-40d6-bfb8-81eb990032e5",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796317399340
+      },
+      {
+        "executionId": "502d230b-8727-40d6-bfb8-81eb990032e5",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796317621345
+      }
+    ],
+    "16.3 Remove legacy code": [
+      {
+        "executionId": "502d230b-8727-40d6-bfb8-81eb990032e5",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796317622622
+      },
+      {
+        "executionId": "502d230b-8727-40d6-bfb8-81eb990032e5",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796317794620
+      }
+    ],
+    "16. Cleanup, cancellation and bfcache": [
+      {
+        "executionId": "502d230b-8727-40d6-bfb8-81eb990032e5",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796317794656
+      }
+    ],
+    "17. Final checkpoint - Typecheck, lint and tests": [
+      {
+        "executionId": "502d230b-8727-40d6-bfb8-81eb990032e5",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796317835851
+      }
     ]
   }
 }
