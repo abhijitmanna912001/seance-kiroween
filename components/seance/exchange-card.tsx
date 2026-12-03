@@ -19,7 +19,7 @@ export function ExchangeCard({
   return (
     <article
       className={cn(
-        "flex flex-col gap-3 rounded-xl border border-border bg-card p-4 text-card-foreground",
+        "relative isolate flex flex-col gap-3 rounded-xl border border-border bg-card p-4 text-card-foreground",
         inProgress && "border-primary",
         className
       )}
@@ -33,7 +33,9 @@ export function ExchangeCard({
         <p className="text-sm break-words whitespace-pre-wrap">{question}</p>
       </div>
       <div className="flex flex-col gap-1">
-        <span className="font-heading text-sm text-glow">{spiritName}</span>
+        <span className="font-heading text-sm text-foreground [text-shadow:0_0_12px_var(--glow)]">
+          {spiritName}
+        </span>
         <p className="text-sm break-words whitespace-pre-wrap">{reply}</p>
       </div>
     </article>

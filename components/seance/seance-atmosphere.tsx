@@ -5,18 +5,24 @@ import { useSeanceStream } from "@/components/seance/seance-stream-context"
 import { veilAtmosphere } from "@/lib/board/atmosphere"
 
 /**
- * Page-level haunting driven by the veil. It sits behind the content (z-0),
- * so thickening fog and a tightening vignette never lower text contrast.
+ * Page-level haunting driven by the veil. It is the lowest layer of the
+ * page (-z-10 inside the main stacking context), so it paints behind every
+ * piece of text and every control and never lowers their contrast.
  * Only opacity and transform change, and only when the veil value changes.
  */
 export function SeanceAtmosphere() {
   const { veilThickness } = useSeanceStream()
-  const { fog, vignetteScale } = veilAtmosphere(veilThickness)
+  const { fog, vignetteScale, vignetteOpacity } = veilAtmosphere(veilThickness)
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 animate-in overflow-hidden duration-1000 fade-in"
-      style={{ "--vignette-scale": vignetteScale } as CSSProperties}
+      className="pointer-events-none fixed inset-0 -z-10 animate-in overflow-hidden duration-1000 fade-in"
+      style={
+        {
+          "--vignette-scale": vignetteScale,
+          "--vignette-opacity": vignetteOpacity,
+        } as CSSProperties
+      }
     >
       <div className="fog-layer absolute inset-0" style={{ opacity: fog }}>
         <div className="animate-fog absolute -bottom-1/4 -left-1/4 h-3/4 w-3/2 rounded-full bg-[radial-gradient(closest-side,var(--veil),transparent)] opacity-70" />

@@ -42,7 +42,7 @@ export function NewSeanceButton({
   }
 
   return (
-    <div className="flex flex-col items-start gap-3">
+    <div className="relative isolate z-10 -m-1 flex flex-col items-start gap-3 p-1">
       <Button type="button" onClick={() => void beginNew()} disabled={pending}>
         <Ghost aria-hidden="true" data-icon="inline-start" />
         Begin a new séance

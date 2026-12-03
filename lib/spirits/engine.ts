@@ -27,14 +27,24 @@ function stableHash(input: string): number {
   return hash >>> 0
 }
 
-function matchCategory(question: string): ReplyCategory {
+export function matchCategory(question: string): ReplyCategory {
   for (const category of CATEGORY_ORDER) {
     if (KEYWORDS[category].test(question)) return category
   }
   return "generic"
 }
-
-export function selectReply(spirit: Spirit, question: string): ReplyTemplate {
+/**
+ * Picks a reply for the question's category. The template is chosen by the
+ * session's exchange count, so consecutive exchanges in the same category
+ * always differ (when it has two or more templates) and repeated questions
+ * cycle through the category. A fixed per-spirit, per-category offset varies
+ * where each cycle starts. Pure: same inputs, same template.
+ */
+export function selectReply(
+  spirit: Spirit,
+  question: string,
+  exchangeCount: number
+): ReplyTemplate {
   const category = matchCategory(question)
   let subset = spirit.script.filter((t) => t.category === category)
   if (subset.length === 0) {
@@ -43,9 +53,10 @@ export function selectReply(spirit: Spirit, question: string): ReplyTemplate {
   if (subset.length === 0) {
     subset = spirit.script
   }
-  return subset[stableHash(question) % subset.length]
+  const offset = stableHash(`${spirit.id}:${category}`)
+  const count = Math.max(0, Math.trunc(exchangeCount) || 0)
+  return subset[(offset + count) % subset.length]
 }
-
 export function computeVeilThickness(exchangeCount: number): number {
   return Math.max(0, 100 - exchangeCount * 10)
 }

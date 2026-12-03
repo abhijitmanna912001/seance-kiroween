@@ -1,6 +1,10 @@
 import fc from "fast-check"
 import { describe, expect, it } from "vitest"
-import { boardPhase, veilAtmosphere } from "@/lib/board/atmosphere"
+import {
+  VIGNETTE_MAX_OPACITY,
+  boardPhase,
+  veilAtmosphere,
+} from "@/lib/board/atmosphere"
 
 describe("veilAtmosphere", () => {
   it("stays bounded for any number", () => {
@@ -44,6 +48,34 @@ describe("veilAtmosphere", () => {
   })
 })
 
+describe("vignetteOpacity", () => {
+  it("stays between 0 and the defined max for any input", () => {
+    fc.assert(
+      fc.property(fc.double({ noNaN: false }), (veil) => {
+        const { vignetteOpacity } = veilAtmosphere(veil)
+        expect(vignetteOpacity).toBeGreaterThanOrEqual(0)
+        expect(vignetteOpacity).toBeLessThanOrEqual(VIGNETTE_MAX_OPACITY)
+      })
+    )
+  })
+  it("never decreases as the veil thins", () => {
+    fc.assert(
+      fc.property(
+        fc.double({ min: -50, max: 150, noNaN: true }),
+        fc.double({ min: -50, max: 150, noNaN: true }),
+        (a, b) => {
+          const [lo, hi] = a <= b ? [a, b] : [b, a]
+          expect(veilAtmosphere(lo).vignetteOpacity).toBeGreaterThanOrEqual(
+            veilAtmosphere(hi).vignetteOpacity
+          )
+        }
+      )
+    )
+  })
+  it("peaks at the cap when the veil is gone", () => {
+    expect(veilAtmosphere(0).vignetteOpacity).toBeCloseTo(VIGNETTE_MAX_OPACITY)
+  })
+})
 describe("boardPhase", () => {
   it("derives the closing sequence from status and veil", () => {
     expect(boardPhase("open", 50)).toBe("open")
