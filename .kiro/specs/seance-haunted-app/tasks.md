@@ -119,7 +119,7 @@ Long-running processes: do not start `next dev` from an automated task. `npm run
     - `decodeFrames(buffer): { frames, rest }` that accumulates partial lines across arbitrary read boundaries
     - _Requirements: 4.11, 4.12_
 
-  - [ ]* 5.5 Write property test for the frame round trip
+  - [x] 5.5 Write property test for the frame round trip
     - File `lib/stream/frames.roundtrip.test.ts`, with generated frame sequences of both segments and `done` frames, delivered split at arbitrary boundaries
     - **Property 7: Stream_Frame round trip**
     - **Validates: Requirements 4.11, 4.12**

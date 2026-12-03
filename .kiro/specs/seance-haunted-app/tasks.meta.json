@@ -7,6 +7,10 @@
     "5.3 Write property test for the one-code-point invariant": {
       "status": "passed",
       "lastRunTimestamp": 1796270200528
+    },
+    "5.5 Write property test for the frame round trip": {
+      "status": "passed",
+      "lastRunTimestamp": 1796273318242
     }
   },
   "executionHistory": {
@@ -130,6 +134,18 @@
         "executionId": "1bf4cee7-ff65-4991-b3a8-78c13390d323",
         "chatSessionId": "sess_cc08ad4c-0d93-45ae-bc08-16072d8ebecd",
         "timestamp": 1796273129777
+      }
+    ],
+    "5.5 Write property test for the frame round trip": [
+      {
+        "executionId": "28be8b9b-99b3-401f-ad7e-5be96e59349a",
+        "chatSessionId": "sess_ecfa2b51-ee4f-49ee-abd9-f3b975a6eb85",
+        "timestamp": 1796273272504
+      },
+      {
+        "executionId": "28be8b9b-99b3-401f-ad7e-5be96e59349a",
+        "chatSessionId": "sess_ecfa2b51-ee4f-49ee-abd9-f3b975a6eb85",
+        "timestamp": 1796273333339
       }
     ]
   }
