@@ -49,7 +49,7 @@ Long-running processes: do not start `next dev` from an automated task. `npm run
     - _Requirements: 11.5_
 
 - [ ] 3. Implement the Spirit_Catalog
-  - [ ] 3.1 Create the Spirit types and catalog in `lib/spirits/catalog.ts`
+  - [x] 3.1 Create the Spirit types and catalog in `lib/spirits/catalog.ts`
     - Plain data and types module with no Next.js imports, so engine, provider and property tests can import it directly
     - Define `ReplyTemplate` (id, text, optional category `love | death | future | generic`) and `Spirit` (id, name, era, personality, script, finalMessage); keep `Spirit` and `ReplyTemplate` serializable (strings, string arrays, plain objects only)
     - Define exactly three Spirits in `SPIRITS` with non-empty name, era, and personality, each with at least 8 distinct templates (including `generic` and the love, death, and future categories), ids namespaced per Spirit so scripts are disjoint, and one non-empty `finalMessage` that appears in no script

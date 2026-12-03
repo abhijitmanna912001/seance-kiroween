@@ -55,6 +55,18 @@
         "chatSessionId": "sess_fb3ace62-082b-4777-875c-a7b49a46ddee",
         "timestamp": 1796269394269
       }
+    ],
+    "3.1 Create the Spirit types and catalog in `lib/spirits/catalog.ts`": [
+      {
+        "executionId": "61de418a-9d20-4316-8bca-4590d589fb7d",
+        "chatSessionId": "sess_e06c5abe-3853-4426-ac8a-9abbbadc7f24",
+        "timestamp": 1796269643233
+      },
+      {
+        "executionId": "61de418a-9d20-4316-8bca-4590d589fb7d",
+        "chatSessionId": "sess_e06c5abe-3853-4426-ac8a-9abbbadc7f24",
+        "timestamp": 1796269710632
+      }
     ]
   }
 }
