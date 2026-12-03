@@ -216,6 +216,25 @@
         "chatSessionId": "sess_e33c3797-800f-462f-b3bc-ec9beb5d5f0c",
         "timestamp": 1796275439673
       }
+    ],
+    "6.1 Create the provider interface, ScriptedSpiritProvider, and provider selection": [
+      {
+        "executionId": "9d2b56d0-dd92-4f11-bd04-abb5f6966601",
+        "chatSessionId": "sess_35ad0c2d-069a-4c0e-bd14-b991b5afce0c",
+        "timestamp": 1796275537808
+      },
+      {
+        "executionId": "9d2b56d0-dd92-4f11-bd04-abb5f6966601",
+        "chatSessionId": "sess_35ad0c2d-069a-4c0e-bd14-b991b5afce0c",
+        "timestamp": 1796275602175
+      }
+    ],
+    "6. Implement the SpiritProvider abstraction": [
+      {
+        "executionId": "9d2b56d0-dd92-4f11-bd04-abb5f6966601",
+        "chatSessionId": "sess_35ad0c2d-069a-4c0e-bd14-b991b5afce0c",
+        "timestamp": 1796275602225
+      }
     ]
   }
 }

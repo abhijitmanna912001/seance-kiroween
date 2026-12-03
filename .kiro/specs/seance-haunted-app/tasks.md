@@ -125,8 +125,8 @@ Long-running processes: do not start `next dev` from an automated task. `npm run
     - **Validates: Requirements 4.11, 4.12**
     - _Requirements: 12.4_
 
-- [ ] 6. Implement the SpiritProvider abstraction
-  - [ ] 6.1 Create the provider interface, ScriptedSpiritProvider, and provider selection
+- [x] 6. Implement the SpiritProvider abstraction
+  - [x] 6.1 Create the provider interface, ScriptedSpiritProvider, and provider selection
     - `lib/provider/types.ts`: `SessionContext` and `SpiritProvider` (`reply` and `closing`, both returning `AsyncIterable<string>`)
     - `lib/provider/scripted-provider.ts`: `reply` yields `selectReply(...).text`; `closing` yields the Spirit's `finalMessage`; no network calls; imports `lib/spirits/catalog.ts` and `lib/spirits/engine.ts` only
     - `lib/provider/index.ts`: exports the configured provider (default `ScriptedSpiritProvider`) so Route Handlers depend only on the interface; no LLM client library or credentials
