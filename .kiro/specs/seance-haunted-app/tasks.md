@@ -346,8 +346,8 @@ Long-running processes: do not start `next dev` from an automated task. `npm run
     - **Validates: Requirements 8.6, 8.7, 8.9**
     - _Requirements: 12.5_
 
-- [ ] 14. Build the Veil_Screen
-  - [ ] 14.1 Create `components/veil-screen/spirit-picker.tsx` and update `app/page.tsx`
+- [x] 14. Build the Veil_Screen
+  - [x] 14.1 Create `components/veil-screen/spirit-picker.tsx` and update `app/page.tsx`
     - `app/page.tsx` becomes an async Server Component that awaits the cached `getSpirits()` from `lib/spirits/cached-catalog.ts` and passes the Spirits as props to the picker; it reads no cookie, so the whole page is in the static shell; replace the template placeholder; no segment config exports
     - Client picker: `role="radiogroup"` of keyboard-operable cards showing name, era, and personality; on selection `POST /api/session` with `{ spiritId }`, then `router.push("/seance")`; on failure show an error and keep all three Spirits selectable
     - Run `npm run build` and confirm `/` is prerendered and its HTML contains the name, era and personality of all three Spirits
