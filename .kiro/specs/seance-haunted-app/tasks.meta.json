@@ -460,6 +460,18 @@
         "chatSessionId": "sess_3a6511e0-1189-470b-9913-7f122c4df402",
         "timestamp": 1796281070578
       }
+    ],
+    "15.7 Create `components/seance/seance-session.tsx`, `components/seance/seance-skeleton.tsx`, and a pure initial-state builder": [
+      {
+        "executionId": "d9c5238e-bb32-43ab-8efd-052630a68dd4",
+        "chatSessionId": "sess_b3370e20-7dab-4d96-b9c8-6b6816fad8d8",
+        "timestamp": 1796281138928
+      },
+      {
+        "executionId": "d9c5238e-bb32-43ab-8efd-052630a68dd4",
+        "chatSessionId": "sess_b3370e20-7dab-4d96-b9c8-6b6816fad8d8",
+        "timestamp": 1796281267132
+      }
     ]
   }
 }

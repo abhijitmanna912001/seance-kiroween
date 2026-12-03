@@ -391,7 +391,7 @@ Long-running processes: do not start `next dev` from an automated task. `npm run
     - Shown when the Session is `closing` or `closed` and the Final_Message is fully displayed; labelled "Begin a new séance"; posts `{ action: "new" }` to `/api/session`, then navigates to `/`; on failure shows an error, stays enabled, and leaves the closed state unchanged
     - _Requirements: 13.10, 13.15, 13.17, 13.20_
 
-  - [ ] 15.7 Create `components/seance/seance-session.tsx`, `components/seance/seance-skeleton.tsx`, and a pure initial-state builder
+  - [x] 15.7 Create `components/seance/seance-session.tsx`, `components/seance/seance-skeleton.tsx`, and a pure initial-state builder
     - `seance-session.tsx`: async Server Component that calls `await cookies()` first (read only), then the Session_Store; `redirect("/")` for a missing or unknown Session (a client-side redirect because it runs after streaming starts); resolves the Spirit with the cached `getSpirit`; renders `SeanceStateBoundary` > `SeanceClient` containing `Board`, `QuestionForm`, `VeilMeter`, `NewSeanceButton`, and `<section aria-label="Spirit log">` with `<Suspense fallback={<ApparitionFallback />}><SpiritLog /></Suspense>`
     - `seance-skeleton.tsx`: static fallback for the outer boundary with no Session-dependent data: disabled, `aria-busy` placeholders for the Board and question form, an inert `aria-hidden` Veil_Meter placeholder with no `meter` role and no value, and `ApparitionFallback` for the log area
     - `lib/session/initial-state.ts`: pure function that turns a Session into the props for `SeanceClient`: Spirit, status, `veilThickness`, and for `closing` or `closed` the full `finalMessage` and the recorded Exchanges

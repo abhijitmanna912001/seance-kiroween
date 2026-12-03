@@ -12,10 +12,11 @@ import { cn } from "@/lib/utils"
  * driven by chunk arrival alone and adds no per-character delay.
  */
 export function Board() {
-  const { state, reducedMotion, busy, error } = useSeanceStream()
+  const { state, reducedMotion, busy, error, initial } = useSeanceStream()
 
   const reply = state.live?.reply ?? ""
-  const finalText = state.finalText
+  // On reload of a closing or closed Session the full message is stored.
+  const finalText = state.finalText || (initial.finalMessage ?? "")
   const chunkKey = reply.length + finalText.length
   const hasText = reply.length > 0 || finalText.length > 0
   const streaming = busy || state.live?.phase === "streaming"
