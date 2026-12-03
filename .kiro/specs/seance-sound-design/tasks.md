@@ -2,14 +2,16 @@
 
 ## Overview
 
-Implementation is bottom-up and in TypeScript, with no new dependencies. First the pure `lib/sound/mapping.ts` module, then the Web Audio `lib/sound/engine.ts`, then the client-side `SoundProvider`, `useSoundEngineEvents` hook and `SoundToggle`, and finally the wiring into `app/layout.tsx`, both page headers, the spirit picker, `OuijaBoard` and `Board`. Each step ends with its code connected to what came before.
+Implementation is bottom-up and in TypeScript, with no new dependencies. First the pure `lib/sound/mapping.ts` module, then the Web Audio `lib/sound/engine.ts`, then the client-side `SoundProvider`, `useSoundEngineEvents` hook and `SoundToggle`, and finally the wiring into `app/layout.tsx`, both page headers, the spirit picker, `OuijaBoard`, `Board` and, for the optional word tick, `PoeticReveal`. Each step ends with its code connected to what came before.
+
+The board now plays through `createBoardSequenceDriver` (actuator calls `moveTo(position, durationMs)`, `glow(key, durationMs)`, `driftOff()` and `hesitate(durationMs)`), then `PoeticReveal` reveals the reply word by word, and a `TurnScope` can skip or cancel it all. No task changes `lib/board/*`. Task 1 is done and unaffected: `lib/sound/mapping.ts` needs no change.
 
 The fast-check property tests for the seven correctness properties in the design are required tasks. All other tests (unit, component, integration) are optional and marked with `*`.
 
 Two approved constraints apply to every task below and must be preserved in review:
 
 1. **No render-time browser access; layout stays a Server Component.** `SoundProvider` must not read `localStorage` or touch `window` or `AudioContext` during render or in `useState` initializers. It reads the stored preference and detects `AudioContext` support in a post-mount effect. `app/layout.tsx` stays a Server Component and only adds `<SoundProvider>{children}</SoundProvider>`.
-2. **Ref-and-effect event forwarding.** `useSoundEngineEvents` forwards board events to the engine through refs and effects, never through component state, so a 35 ms letter tick causes zero extra re-renders. No manual `useMemo`, `useCallback` or `React.memo` anywhere (React Compiler is on).
+2. **Ref-and-effect event forwarding.** `useSoundEngineEvents` forwards board events to the engine through refs and effects, never through component state, so a board event (a glide, a glow or a revealed word) causes zero extra re-renders. No manual `useMemo`, `useCallback` or `React.memo` anywhere (React Compiler is on).
 
 Colors come from theme tokens only, and the Next.js docs in `node_modules/next/dist/docs/` should be consulted before writing Next.js-specific code (see `AGENTS.md`).
 
@@ -67,23 +69,27 @@ Colors come from theme tokens only, and the Next.js docs in `node_modules/next/d
     - _Requirements: 4.1, 4.2, 4.6, 4.7, 7.4, 8.1, 8.2, 8.3, 8.7, 8.8, 9.3, 11.3_
 
   - [ ] 2.2 Add One_Shot_Voices and voice admission to `lib/sound/engine.ts`
-    - Implement `playTick` (80 ms or less, peak gain below the scrape), `playScrape` (400 ms or less), `playCreak`, heartbeat beats via `setHeartbeatActive` (rate read from the last `setVeil`, stops above `HEARTBEAT_ONSET`) and `playSwell` (rises over 2 to 4 s, idempotent per session)
-    - Implement `admitVoice(kind)` with `EVENT_SOUND_CAP = 8` and `VOICE_CAP = 12`, following the drop and eviction order in 9.4 to 9.6 (the swell is never dropped)
-    - Enforce at least 500 ms between creak start times, queueing a second creak requested during that window
-    - Schedule each voice's stop no later than the end of its release, and on `ended` or forced eviction run a single cleanup that stops sources, disconnects nodes, clears timers and removes the voice from the registry
-    - Implement the Closing_Fade: `driftOff` handling fades swell, heartbeat and ambient to silence over `BOARD_FADE_MS` from `lib/board/timing.ts` and stops the heartbeat
+    - Export `EVENT_SOUND_CAP` (8), `VOICE_CAP` (12), `SKIP_FADE_MS` (150), `CANCEL_RELEASE_MS` (30) and `WORD_TICK_MIN_GAP_MS` (80); import `HESITATION_MAX_MS`, `GLIDE_MS`, `DWELL_MS` and `BOARD_FADE_MS` from `lib/board/timing.ts`
+    - Event_Sounds: `playHesitation(durationMs)` (soft low creak, length `durationMs` up to `HESITATION_MAX_MS`), `playSlide(durationMs)` (soft noise slide from the shared buffer, length `durationMs` up to `GLIDE_MS`), `playChime(durationMs)` (quiet chime, 20 ms to `DWELL_MS`, default `DWELL_MS`), `playWordTick()` (60 ms or less, dropped when closer than `WORD_TICK_MIN_GAP_MS` to the previous one). Hesitation and slide play nothing for a duration of 0 or less
+    - Peak gains ordered: word tick below chime, chime below slide and hesitation creak
+    - Other voices: `playCreak` (veil creak), heartbeat beats via `setHeartbeatActive` (rate read from the last `setVeil`, stops above `HEARTBEAT_ONSET`) and `playSwell` (rises over 2 to 4 s, idempotent per session)
+    - Implement `admitVoice(kind)` with the caps and the drop and eviction order in 9.4 to 9.6 (Event_Sounds are the droppable and evictable kind; the swell is never dropped)
+    - Enforce at least 500 ms between veil creak start times, queueing a second creak requested during that window
+    - Schedule each voice's stop no later than the end of its release, and on `ended`, forced eviction or release run a single cleanup that stops sources, disconnects nodes, clears timers and removes the voice from the registry
+    - `closingFade()`: fade swell, heartbeat and ambient to silence over `BOARD_FADE_MS` and stop the heartbeat
+    - `releaseEventSounds("skip" | "cancel")`: ramp every live Event_Sound to 0 over `SKIP_FADE_MS` or `CANCEL_RELEASE_MS` (release at least 5 ms), then clean up; leave ambient, heartbeat, veil creaks and swell alone; idempotent
     - Make `setPreference` off, closing fade completion and `dispose` stop and disconnect every live voice and clear every voice timer
-    - _Requirements: 5.1, 5.2, 5.3, 5.4, 6.1, 6.2, 6.3, 6.5, 6.8, 6.9, 7.1, 7.2, 7.3, 9.1, 9.2, 9.4, 9.5, 9.6, 9.7_
+    - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.6, 5.7, 5.8, 6.1, 6.2, 6.3, 6.5, 6.8, 6.9, 7.1, 7.2, 7.3, 9.1, 9.2, 9.4, 9.5, 9.6, 9.7, 14.1, 14.4, 14.5, 14.6, 14.7_
 
   - [ ] 2.3 Write property test for voice lifecycle and resource caps
     - Create `lib/sound/engine.property.test.ts` with a minimal fake `AudioContext`, `AudioNode`, `AudioParam` and `AudioBufferSourceNode` that record `connect`, `disconnect`, `start`, `stop` and `createBuffer` calls, plus a virtual clock and `vi.useFakeTimers()`
-    - Generate arrays of at least 200 events (tick, scrape, creak, heartbeat, swell, with at least one swell), at least 100 runs; assert live node count equals the Ambient_Baseline after all voices end, the Voice_Cap and Event_Sound_Cap were never exceeded, the swell was never dropped, and exactly one noise buffer was created
+    - Generate arrays of at least 200 events (hesitation, slide, chime, wordTick, creak, heartbeat, skip, cancel, swell, with at least one swell), at least 100 runs; assert live node count equals the Ambient_Baseline after all voices end, the Voice_Cap and Event_Sound_Cap were never exceeded, the swell was never dropped, no Event_Sound started before a skip or cancel is still live after that release's fade, and exactly one noise buffer was created
     - **Property 7: Voice lifecycle and resource caps**
-    - **Validates: Requirements 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 9.8**
+    - **Validates: Requirements 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 9.8, 14.1, 14.4, 14.5**
 
   - [ ]* 2.4 Write unit tests for the engine
-    - Create `lib/sound/engine.test.ts` using the same fake context: tick peak gain below scrape peak gain, master gain never above `MASTER_GAIN_CAP`, `fadeIn` and `fadeOut` ramp over `FADE_TIME_MS`, `dispose` stops sources and closes the context, two creaks start at least 500 ms apart
-    - _Requirements: 5.3, 6.3, 8.1, 8.2, 8.3, 8.8_
+    - Create `lib/sound/engine.test.ts` using the same fake context: peak gain order (word tick, chime, slide and hesitation creak), hesitation, slide and chime lengths follow `durationMs` with the clamps in 5.1 to 5.4, a duration of 0 plays no slide or hesitation, a word tick inside `WORD_TICK_MIN_GAP_MS` is dropped, master gain never above `MASTER_GAIN_CAP`, `fadeIn` and `fadeOut` ramp over `FADE_TIME_MS`, `closingFade` ramps over `BOARD_FADE_MS`, `releaseEventSounds` fades over `SKIP_FADE_MS` or `CANCEL_RELEASE_MS` and leaves ambient, heartbeat, veil creaks and swell running, `dispose` stops sources and closes the context, two creaks start at least 500 ms apart
+    - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.6, 5.7, 6.3, 7.2, 8.1, 8.2, 8.3, 8.8, 14.1, 14.4, 14.6_
 
 - [ ] 3. Checkpoint - Mapping and engine
   - Run `npm run test`, `npm run typecheck` and `npm run lint`. Ensure all pass, ask the user if questions arise.
@@ -101,11 +107,13 @@ Colors come from theme tokens only, and the Next.js docs in `node_modules/next/d
     - _Requirements: 1.1, 1.2, 1.3, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10, 2.1, 2.2, 2.3, 2.4, 2.6, 2.7, 2.8, 2.9, 2.10, 2.11, 4.7, 7.4, 8.4, 8.5, 8.6, 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 11.1, 11.2, 11.3, 11.4, 12.1_
 
   - [ ] 4.2 Create `components/sound/use-sound-engine-events.ts`
-    - Export `useSoundEngineEvents({ veilThickness, closing })` returning `{ reportBoardEvent }`
-    - Constraint 2: read `engineRef.current` at call time inside `reportBoardEvent` and call `playScrape` (move), `playTick` (glow) or the closing fade (drift-off) directly; no `setState`, nothing derived from engine state, a no-op when `engineRef.current` is `null`
+    - Export `BoardSoundEvent` (`hesitate`, `glide` and `glow` with a duration, `word`, `drift-off`) and `useSoundEngineEvents({ veilThickness, closing, turn })` returning `{ reportBoardEvent }`
+    - Constraint 2: `reportBoardEvent` reads `engineRef.current` and the turn from refs at call time, calls `playHesitation`, `playSlide`, `playChime`, `playWordTick` or `closingFade` directly inside a try/catch that never lets an error out; no `setState`, nothing derived from engine state, a no-op when `engineRef.current` is `null`
+    - Gating: drop `hesitate`, `glide`, `glow` and `word` when `turn` is null, `turn.skipped` or `turn.cancelled` is true, or the closing fade has begun for this turn; never drop `drift-off` for being skipped; `drift-off` calls `closingFade()` and marks the closing fade as begun until `turn` changes
+    - One effect keyed on `turn`: `turn.onSkip` calls `releaseEventSounds("skip")`, the `turn.signal` `abort` event calls `releaseEventSounds("cancel")`; the cleanup removes both listeners and releases with `"cancel"`, and the effect resets the closing-fade mark
     - Mirror `veilThickness` and `closing` into refs and consume them in effects that call `setVeil`, forward `veilCrossings` as `playCreak` calls, toggle `setHeartbeatActive`, and call `playSwell` only on a transition into `closing`, never on an initial mount already `closing` or `closed`
     - No `useMemo`, `useCallback` or `React.memo`
-    - _Requirements: 4.2, 4.6, 5.1, 5.2, 5.5, 5.6, 6.1, 6.2, 6.4, 6.5, 6.9, 7.1, 7.2, 7.3_
+    - _Requirements: 4.2, 4.6, 5.1, 5.2, 5.3, 5.4, 5.5, 5.9, 5.10, 6.1, 6.2, 6.4, 6.5, 6.9, 7.1, 7.2, 7.3, 7.5, 7.6, 14.1, 14.2, 14.3, 14.4, 14.6, 14.7_
 
   - [ ] 4.3 Create `components/sound/sound-toggle.tsx`
     - Client leaf using the existing `Button` (`variant="ghost"`, `size="icon"`), Phosphor `SpeakerHigh` and `SpeakerSlash`, `data-sound-toggle=""`, `aria-pressed={audioActive}`, an accessible name that changes with state, and `aria-description` only when `audioAvailable` is false
@@ -117,8 +125,8 @@ Colors come from theme tokens only, and the Next.js docs in `node_modules/next/d
     - _Requirements: 1.2, 1.3, 1.6, 1.7, 1.8, 1.9, 2.3, 2.4, 2.6, 2.7, 11.2, 11.4_
 
   - [ ]* 4.5 Write tests for useSoundEngineEvents
-    - Create `components/sound/use-sound-engine-events.test.tsx`: with a spy engine in `engineRef`, many `reportBoardEvent` calls cause zero re-renders of the host and call the matching engine methods; `null` engine is a no-op; swell only on transition into `closing`
-    - _Requirements: 5.5, 5.6, 7.1, 7.3_
+    - Create `components/sound/use-sound-engine-events.test.tsx` with a spy engine in `engineRef` and a real `createTurnScope()`: many `reportBoardEvent` calls cause zero re-renders of the host and call the matching engine methods; `null` engine is a no-op; after `turn.skip()` a `glide` of 0, a `glow` and a `word` reach no `play*` method, `releaseEventSounds("skip")` is called once and `drift-off` still calls `closingFade()`; after `turn.cancel()` or a changed `turn`, `releaseEventSounds("cancel")` is called and later events are dropped; after `drift-off`, `glow` and `word` are dropped until the next turn; an engine method that throws does not escape; swell only on transition into `closing`
+    - _Requirements: 5.5, 5.9, 5.10, 7.1, 7.3, 7.6, 14.2, 14.3, 14.4, 14.7_
 
   - [ ]* 4.6 Write component tests for SoundToggle
     - Create `components/sound/sound-toggle.test.tsx`: `aria-pressed` reflects `audioActive`, Enter and Space activate like click, `aria-description` only when unavailable
@@ -134,23 +142,30 @@ Colors come from theme tokens only, and the Next.js docs in `node_modules/next/d
     - _Requirements: 3.1, 3.2, 12.2_
 
   - [ ] 5.3 Report board events from `components/seance/ouija-board.tsx`
-    - Call `reportBoardEvent` after the existing code in the `moveTo`, `glow` and `driftOff` actuator methods; leave `lib/board/driver.ts` and reveal timing, queue behavior and actuator calls unchanged; no new component state
-    - _Requirements: 5.1, 5.2, 5.5, 5.6, 6.8, 7.2_
+    - Add the optional prop `reportBoardEvent?: (event: BoardSoundEvent) => void` (type import only) and mirror it into a ref in the existing effect that mirrors `onSequenceFinished`, so the actuator built once in the effect calls the latest function
+    - Keep every existing actuator call and add the report to all four callbacks, each right after its `if (!alive) return` guard and before any early return: `moveTo(position, durationMs)` reports `glide`, `glow(key, durationMs)` reports `glow`, `driftOff()` reports `drift-off`, and `hesitate(durationMs)` reports `hesitate`. Do not drop the `hesitate` report
+    - Leave the motion code, `lib/board/driver.ts`, the schedule, `TurnScope` behavior and actuator calls unchanged; no new component state
+    - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.10, 6.8, 7.2_
 
   - [ ] 5.4 Treat spirit selection as a gesture in `components/veil-screen/spirit-picker.tsx`
     - Call `notifyGesture()` from `useSound()` when a Spirit is selected, before navigation
     - _Requirements: 2.4, 2.5_
 
-  - [ ] 5.5 Feed veil and phase into the sound hook from `components/seance/board.tsx`
-    - Call `useSoundEngineEvents({ veilThickness, closing: boardPhase === "closing" })` and pass the returned `reportBoardEvent` to `OuijaBoard`; reloading a `closed` session plays no swell, heartbeat or creak
-    - _Requirements: 4.6, 5.5, 6.4, 7.1, 7.3_
+  - [ ] 5.5 Feed veil, phase and turn into the sound hook from `components/seance/board.tsx`
+    - Call `useSoundEngineEvents({ veilThickness, closing: phase === "closing", turn })` and pass the returned `reportBoardEvent` to `OuijaBoard`; reloading a `closed` session (no `turn`) reports no board event and plays no swell, heartbeat or creak
+    - _Requirements: 4.6, 5.5, 5.9, 6.4, 7.1, 7.3_
 
-  - [ ]* 5.6 Write integration test for board wiring
-    - Create `components/seance/board-sound.test.tsx`: with a spy engine, actuator calls reach `playScrape` and `playTick`, a veil drop across 50 and 20 plays two creaks, a closed session produces no engine calls
-    - _Requirements: 5.1, 5.2, 6.1, 6.2, 6.3, 7.3_
+  - [ ]* 5.6 Add the optional word tick
+    - In `components/seance/poetic-reveal.tsx` add the optional prop `onWordRevealed?: () => void`, store it in the existing `latest` ref effect and call it from the `onReveal` callback passed to `startRevealLoop`, once per newly shown word; no change to timing, gating or state
+    - In `components/seance/board.tsx` pass `() => reportBoardEvent({ type: "word" })` to both `PoeticReveal` elements
+    - _Requirements: 5.6, 5.10, 7.6, 14.2_
+
+  - [ ]* 5.7 Write integration test for board wiring
+    - Create `components/seance/board-sound.test.tsx`: with a spy engine, actuator calls reach `playHesitation`, `playSlide` and `playChime` with the same durations, a word pause plays nothing, a skip releases Event_Sounds and plays nothing extra, a veil drop across 50 and 20 plays two creaks, a closed session produces no engine calls
+    - _Requirements: 5.1, 5.2, 5.4, 5.5, 5.9, 6.1, 6.2, 6.3, 7.3, 14.1, 14.2_
 
 - [ ] 6. Final checkpoint - Ensure all tests pass
-  - Run `npm run test`, `npm run typecheck` and `npm run lint`. Confirm `package.json` gained no dependencies, `app/layout.tsx` has no `"use client"`, and no `useMemo`, `useCallback` or `React.memo` appears under `components/sound` or `lib/sound`. Ensure all tests pass, ask the user if questions arise.
+  - Run `npm run test`, `npm run typecheck` and `npm run lint`. Confirm `package.json` gained no dependencies, `git diff` shows no change under `lib/board/` or to `lib/sound/mapping.ts`, `app/layout.tsx` has no `"use client"`, and no `useMemo`, `useCallback` or `React.memo` appears under `components/sound` or `lib/sound`. Ensure all tests pass, ask the user if questions arise.
 
 ## Notes
 
@@ -177,7 +192,8 @@ Colors come from theme tokens only, and the Next.js docs in `node_modules/next/d
     { "id": 10, "tasks": ["4.4", "4.5", "4.6", "5.1", "5.2", "5.3", "5.4"] },
     { "id": 11, "tasks": ["5.5"] },
     { "id": 12, "tasks": ["5.6"] },
-    { "id": 13, "tasks": ["6"] }
+    { "id": 13, "tasks": ["5.7"] },
+    { "id": 14, "tasks": ["6"] }
   ]
 }
 ```

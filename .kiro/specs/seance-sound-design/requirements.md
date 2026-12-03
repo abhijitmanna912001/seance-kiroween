@@ -6,16 +6,20 @@ Séance sound design adds an optional, fully synthesized soundscape to the exist
 
 For a first-time visitor (no stored preference), sound is off, the Sound_Toggle shows not pressed, nothing plays, and no audio resource is constructed or loaded until the visitor turns sound on. The Audio_Engine module is loaded lazily with a dynamic `import()`, only after the first turn-on or the first User_Gesture with a stored preference of "on".
 
-The soundscape has two parts. An ambient layer (a low drone and filtered wind noise) follows Veil_Thickness and grows darker and closer as the veil thins. Event sounds respond to what the Board already does: planchette moves, revealed letters, veil crossings, the heartbeat near 0, and the closing message. Every event sound is a One_Shot_Voice with a bounded lifetime, and the number of simultaneous voices is capped so long sessions do not accumulate audio nodes.
+The soundscape has two parts. An ambient layer (a low drone and filtered wind noise) follows Veil_Thickness and grows darker and closer as the veil thins. Event sounds respond to what the Board already does: the planchette's hesitation, its glide to each letter, the chime as it rests on a letter, the words of the poetic reply as they appear, veil crossings, the heartbeat near 0, and the closing message. Every event sound is a One_Shot_Voice with a bounded lifetime, and the number of simultaneous voices is capped so long sessions do not accumulate audio nodes.
 
 The feature reuses the signals that already exist and changes none of the server-side contracts:
 
-- `createBoardDriver` in `lib/board/driver.ts` calls `BoardActuator.moveTo` for each planchette move (including the return to rest), `BoardActuator.glow` for each revealed Board slot, and `BoardActuator.driftOff` when the closing message has been said. `BoardDriver.closed()` marks the session as closed.
+- `createBoardSequenceDriver` in `lib/board/driver.ts` plays a short board answer through the `BoardActuator`: `hesitate(durationMs)` before the first glide, then for each letter `moveTo(position, durationMs)` (the glide) followed by `glow(key, durationMs)` (the dwell), no call at all for a word pause, and `driftOff()` after a GOODBYE sequence. The sequence ends with a rest event that makes no actuator call: the planchette stays on its last letter and does not return to rest. The event schedule comes from `lib/board/sequence.ts`.
+- `PoeticReveal` (`components/seance/poetic-reveal.tsx`) then reveals the poetic reply word by word, paced by `startRevealLoop` in `lib/board/reveal-schedule.ts`.
+- `TurnScope` (`lib/board/turn-scope.ts`) owns every timer and the abort signal of one question. `skip()` clears the timers and notifies the skip listeners: the board settles with one `moveTo` of duration 0 and one `glow` (and a `driftOff` for GOODBYE), and the reveal shows every complete word at once. `cancel()` clears the timers and aborts `scope.signal`.
 - `lib/board/atmosphere.ts` exposes `clampVeil`, `veilAtmosphere` and `boardPhase`, which maps session status and Veil_Thickness to `open`, `closing` or `closed`.
-- `lib/board/timing.ts` derives all board timings from `REVEAL_DELAY_MS`.
-- `useSeanceStream()` exposes `veilThickness`, `sessionStatus` and `reducedMotion` to Seance_Screen components.
+- `lib/board/timing.ts` holds every board timing constant (`GLIDE_MS` 900, `DWELL_MS` 700, `WORD_PAUSE_MS`, `HESITATION_MIN_MS` 600, `HESITATION_MAX_MS` 1200, `WORD_INTERVAL_MS`, `DRIFT_OFF_MS`, `GOODBYE_HOLD_MS`) and keeps `BOARD_FADE_MS` (3000).
+- `useSeanceStream()` exposes `veilThickness`, `sessionStatus`, `reducedMotion` and `turn` (the current `TurnScope`, or null before the first question) to Seance_Screen components.
 
-The stream protocol, the Session_Store and the API route handlers are not changed. If an event needed by a sound is not available from the signals above, the smallest permitted change is a read-only, optional observer on the board driver that reports the event without altering driver behavior.
+One question plays in this order: a short board answer (hesitate, then a glide and a dwell per letter with word pauses between words, then rest), then the poetic reply revealed word by word. The closing exchange plays the reply sequence, then the reply reveal, then a GOODBYE sequence followed by a drift-off, then the final text.
+
+The stream protocol, the Session_Store and the API route handlers are not changed. The board and sequence modules (`driver.ts`, `sequence.ts`, `timing.ts`, `turn-scope.ts`, `reveal-schedule.ts`) are not changed either. Sound code learns about board events from the `BoardActuator` callbacks that `OuijaBoard` already implements, and about skip and cancel from the `TurnScope`. The only permitted addition outside the sound modules is a read-only, optional `onWordRevealed` callback on `PoeticReveal`, used for the optional word tick.
 
 Assumption: browsers block audio before a gesture, so a stored preference of "on" is restored after load but starts no audio and shows the Sound_Toggle as not pressed until the first User_Gesture of any kind. That first gesture starts the audio and flips the Sound_Toggle to pressed. A reload therefore never shows the Sound_Toggle as "on" while the page is silent.
 
@@ -29,7 +33,11 @@ Assumption: the AudioContext is created and resumed synchronously inside the ges
 - **Board**: The ouija-style surface on which the reply is revealed.
 - **Veil_Thickness**: A number from 0 to 100 in normal use. 100 is a fully opaque veil and 0 is a fully thin veil. The sound mappings also accept out-of-range and non-finite values.
 - **Final_Message**: The authored closing text of a Spirit, revealed on the Board when the session closes.
-- **Board_Driver**: The module `lib/board/driver.ts`, which reveals characters and calls the BoardActuator.
+- **Board_Driver**: The module `lib/board/driver.ts`. Its `createBoardSequenceDriver` plays a Board_Sequence and calls the BoardActuator.
+- **Board_Sequence**: The short board answer of one question: a hesitation, then a glide and a dwell per letter with word pauses between words, then rest. The planchette stays on its last letter.
+- **Poetic_Reveal**: The word-by-word reveal of the reply text (and of the final text) by the `PoeticReveal` component.
+- **Turn_Scope**: The `TurnScope` of one question. `skip()` finishes the Board_Sequence and the Poetic_Reveal at once. `cancel()` stops everything and aborts the scope's signal.
+- **Board_Event**: One report from the board code to the sound code: hesitate, glide, glow, drift-off or word.
 - **Sound_Provider**: The client React context provider that owns the Sound_Preference, the Audio_Active state, the page-level gesture listeners, the creation of the AudioContext and the lazy loading of the Audio_Engine.
 - **Audio_Engine**: The client-only module, loaded lazily, that controls the AudioContext after creation and owns all synthesized nodes.
 - **Sound_Toggle**: The visible button that turns sound on and off.
@@ -49,8 +57,8 @@ Assumption: the AudioContext is created and resumed synchronously inside the ges
 - **Master_Gain**: The final gain node that every sound passes through.
 - **Master_Gain_Cap**: The maximum value Master_Gain may take, a constant defined in one place and no higher than 0.3.
 - **Fade_Time**: The duration of a Master_Gain ramp, a constant defined in one place, between 200 ms and 1000 ms.
-- **One_Shot_Voice**: A short-lived sound with its own sources and nodes: a tick, a scrape, a creak, one heartbeat beat, or the swell.
-- **Event_Sound**: A tick or a scrape.
+- **One_Shot_Voice**: A short-lived sound with its own sources and nodes: a hesitation creak, a slide, a chime, a word tick, a veil creak, one heartbeat beat, or the swell.
+- **Event_Sound**: A One_Shot_Voice started by a Board_Event: a hesitation creak, a slide, a chime or a word tick. A veil creak is not an Event_Sound.
 - **Event_Sound_Cap**: The maximum number of simultaneous Event_Sounds, a constant of 8.
 - **Voice_Cap**: The maximum number of simultaneous One_Shot_Voices of all kinds, a constant of 12.
 - **Ambient_Baseline**: The set of live connected nodes that belong to the Master_Gain, the drone, the wind and the heartbeat scheduler, with no One_Shot_Voice playing.
@@ -125,18 +133,22 @@ Assumption: the AudioContext is created and resumed synchronously inside the ges
 6. WHEN the Seance_Screen is displayed with a Veil_Thickness restored from the session, THE Audio_Engine SHALL start the ambient layer at the level mapped from that Veil_Thickness.
 7. WHEN the visitor returns to the Veil_Screen, THE Audio_Engine SHALL ramp the ambient layer to the level mapped from a Veil_Thickness of 100.
 
-### Requirement 5: Planchette and letter sounds
+### Requirement 5: Board answer and reveal sounds
 
-**User Story:** As a visitor, I want to hear the planchette move and each letter appear, so that the Board feels physical.
+**User Story:** As a visitor, I want to hear the planchette hesitate, slide and settle on each letter, and the reply appear word by word, so that the Board feels physical.
 
 #### Acceptance Criteria
 
-1. WHEN the Board_Driver calls `moveTo` on the BoardActuator, THE Audio_Engine SHALL play one soft planchette scrape of 400 ms or less.
-2. WHEN the Board_Driver calls `glow` on the BoardActuator, THE Audio_Engine SHALL play one faint tick of 80 ms or less.
-3. THE Audio_Engine SHALL set the peak gain of each tick below the peak gain of each scrape.
-4. WHILE the number of playing Event_Sounds is equal to or greater than the Event_Sound_Cap, THE Audio_Engine SHALL skip new scrapes and ticks until the number falls below the Event_Sound_Cap.
-5. WHEN the Board reloads a stored message, THE Audio_Engine SHALL play no scrape or tick for the characters that were not newly revealed.
-6. WHEN the Board_Driver or board code reports an event, THE Seance_App SHALL leave the Board_Driver's reveal timing, queue behavior and BoardActuator calls unchanged.
+1. WHEN the Board_Driver calls `hesitate(durationMs)` on the BoardActuator with `durationMs` greater than 0, THE Audio_Engine SHALL play one soft, low hesitation creak whose length equals `durationMs` and is at most `HESITATION_MAX_MS` (1200 ms).
+2. WHEN the Board_Driver calls `moveTo(position, durationMs)` with `durationMs` greater than 0, THE Audio_Engine SHALL play one soft slide whose length equals `durationMs` and is at most `GLIDE_MS` (900 ms).
+3. WHEN `moveTo` is called with a `durationMs` of 0 or without one (the settle after a Skip, or any move under reduced motion), THE Audio_Engine SHALL play no slide.
+4. WHEN the Board_Driver calls `glow(key, durationMs)`, THE Audio_Engine SHALL play one quiet chime whose length equals `durationMs`, at least 20 ms and at most `DWELL_MS` (700 ms), and `DWELL_MS` when `durationMs` is omitted.
+5. THE Seance_App SHALL report no Board_Event for a word pause and none for the rest event that ends a Board_Sequence, so those play no sound.
+6. WHERE the optional word tick is implemented, WHEN the Poetic_Reveal shows a word through its reveal loop, THE Audio_Engine SHALL play one word tick of 60 ms or less, and SHALL skip a word tick that would start less than `WORD_TICK_MIN_GAP_MS` (80 ms) after the previous one. Words shown at once by a Skip, or by a reveal mounted after a Skip, SHALL play no word tick.
+7. THE Audio_Engine SHALL set the peak gain of each word tick below the peak gain of each chime, and the peak gain of each chime below the peak gain of each slide and each hesitation creak.
+8. WHILE the number of playing Event_Sounds is equal to or greater than the Event_Sound_Cap, THE Audio_Engine SHALL skip new Event_Sounds until the number falls below the Event_Sound_Cap.
+9. WHEN the Seance_Screen shows stored text with no Turn_Scope (a reloaded session), THE Seance_App SHALL report no Board_Event, so no Event_Sound plays.
+10. WHEN the board code reports a Board_Event, THE Seance_App SHALL leave the Board_Driver's schedule, the Turn_Scope behavior, the Poetic_Reveal pacing and the BoardActuator calls unchanged, and an error thrown inside the sound code SHALL NOT reach the Board.
 
 ### Requirement 6: Veil crossings and heartbeat
 
@@ -164,6 +176,8 @@ Assumption: the AudioContext is created and resumed synchronously inside the ges
 2. WHEN the Board_Driver calls `driftOff` on the BoardActuator, THE Audio_Engine SHALL fade the swell, the heartbeat and the ambient layer to silence over the `BOARD_FADE_MS` duration from `lib/board/timing.ts`.
 3. WHEN the Seance_Screen loads a session whose status is already `closed`, THE Audio_Engine SHALL play no swell and no heartbeat and SHALL keep the ambient layer silent.
 4. WHEN the visitor chooses "Begin a new séance", THE Audio_Engine SHALL restore the ambient layer to the level mapped from a Veil_Thickness of 100 after the Veil_Screen displays.
+5. WHEN the closing exchange plays, THE Audio_Engine SHALL sound the GOODBYE sequence like any other Board_Sequence (its slide and chime are Event_Sounds), and the Closing_Fade SHALL begin at the `driftOff` call, which comes after the reply sequence, the reply reveal and the GOODBYE sequence.
+6. WHEN the Closing_Fade has begun, THE Seance_App SHALL report no Event_Sound request for the rest of that turn, including the reveal of the final text.
 
 ### Requirement 8: Master gain, fades and teardown
 
@@ -189,11 +203,11 @@ Assumption: the AudioContext is created and resumed synchronously inside the ges
 1. WHEN a One_Shot_Voice finishes, THE Audio_Engine SHALL stop its sources, disconnect all of its nodes and clear all timers associated with it, using the `ended` event of its source or a scheduled stop followed by a disconnect.
 2. THE Audio_Engine SHALL schedule the stop time of every One_Shot_Voice source no later than the end of that voice's release envelope.
 3. THE Audio_Engine SHALL create one noise buffer per AudioContext and SHALL reuse that buffer for the wind and for every noise-based One_Shot_Voice.
-4. WHILE the number of live One_Shot_Voices equals the Voice_Cap, WHEN a new tick or scrape is requested, THE Audio_Engine SHALL drop the new tick or scrape.
-5. WHILE the number of live One_Shot_Voices equals the Voice_Cap, WHEN a new creak or heartbeat beat is requested, THE Audio_Engine SHALL release the most recently started live tick or scrape and start the new voice, and IF no live tick or scrape exists, THEN THE Audio_Engine SHALL drop the new heartbeat beat and SHALL release the most recently started live heartbeat beat to admit a new creak.
-6. WHEN the swell is requested, THE Audio_Engine SHALL start the swell and, WHILE the number of live One_Shot_Voices equals the Voice_Cap, SHALL first release one live voice in this order of preference: the most recently started tick or scrape, then the most recently started heartbeat beat, then the most recently started creak.
+4. WHILE the number of live One_Shot_Voices equals the Voice_Cap, WHEN a new Event_Sound is requested, THE Audio_Engine SHALL drop the new Event_Sound.
+5. WHILE the number of live One_Shot_Voices equals the Voice_Cap, WHEN a new creak or heartbeat beat is requested, THE Audio_Engine SHALL release the most recently started live Event_Sound and start the new voice, and IF no live Event_Sound exists, THEN THE Audio_Engine SHALL drop the new heartbeat beat and SHALL release the most recently started live heartbeat beat to admit a new creak.
+6. WHEN the swell is requested, THE Audio_Engine SHALL start the swell and, WHILE the number of live One_Shot_Voices equals the Voice_Cap, SHALL first release one live voice in this order of preference: the most recently started Event_Sound, then the most recently started heartbeat beat, then the most recently started creak.
 7. WHEN the Sound_Preference becomes off, the Closing_Fade completes or the Sound_Provider unmounts, THE Audio_Engine SHALL stop and disconnect every live One_Shot_Voice and clear every voice timer.
-8. THE Test_Suite SHALL include a fast-check property test with a fake AudioContext, of at least 100 generated cases, that issues at least 200 mixed events (ticks, scrapes, creaks, heartbeat beats and one swell), lets all voices end, and verifies that the count of live connected nodes equals the Ambient_Baseline, that the number of live One_Shot_Voices never exceeded the Voice_Cap, that the swell was never dropped, and that exactly one noise buffer was created.
+8. THE Test_Suite SHALL include a fast-check property test with a fake AudioContext, of at least 100 generated cases, that issues at least 200 mixed events (hesitation creaks, slides, chimes, word ticks, veil creaks, heartbeat beats, skip and cancel releases, and one swell), lets all voices end, and verifies that the count of live connected nodes equals the Ambient_Baseline, that the number of live One_Shot_Voices never exceeded the Voice_Cap, that the swell was never dropped, that no Event_Sound started before a release was still live after that release's fade, and that exactly one noise buffer was created.
 
 ### Requirement 10: Safari and iOS audio behavior
 
@@ -226,7 +240,7 @@ Assumption: the AudioContext is created and resumed synchronously inside the ges
 
 #### Acceptance Criteria
 
-1. WHILE the Reduced_Motion_Preference is active, THE Audio_Engine SHALL play sound according to the Sound_Preference with no sound muted because of the Reduced_Motion_Preference.
+1. WHILE the Reduced_Motion_Preference is active, THE Audio_Engine SHALL play sound according to the Sound_Preference with no sound muted because of the Reduced_Motion_Preference. Under reduced motion the Board_Driver reports glides and hesitations of 0 ms (or none), which play no slide or hesitation creak because the planchette does not move, and it still reports each dwell, so every chime plays.
 2. WHILE the Reduced_Motion_Preference is active, THE Sound_Toggle SHALL stay visible on the Veil_Screen and the Seance_Screen.
 
 ### Requirement 13: Veil-to-sound mapping correctness
@@ -246,6 +260,20 @@ Assumption: the AudioContext is created and resumed synchronously inside the ges
 9. THE Sound_Mapping SHALL return a Heartbeat_Rate of 0 for a Veil_Thickness above 20, HEARTBEAT_BPM_AT_ONSET for a Veil_Thickness of 20, HEARTBEAT_BPM_MAX for a Veil_Thickness of 0, and a value that varies linearly with Veil_Thickness between those two points, with HEARTBEAT_BPM_AT_ONSET and HEARTBEAT_BPM_MAX defined in one place.
 10. THE Test_Suite SHALL verify Criteria 13.2 and 13.4 through 13.8 as fast-check properties of at least 100 generated cases each, and SHALL verify Criteria 13.3 and 13.9 with unit tests.
 
+### Requirement 14: Skip and cancel
+
+**User Story:** As a visitor who skips or leaves a question, I want the board sounds to stop with the board, so that no letter chimes keep ringing after the planchette has jumped to its final place.
+
+#### Acceptance Criteria
+
+1. WHEN `skip()` takes effect on the current Turn_Scope, THE Audio_Engine SHALL release every live Event_Sound with a fade of `SKIP_FADE_MS` (150 ms).
+2. WHILE the current Turn_Scope has been skipped, THE Seance_App SHALL report no Event_Sound request, so the settle calls (one `moveTo` of duration 0 and one `glow`), a GOODBYE sequence played after a Skip, and the instant reveal of the remaining words play nothing.
+3. WHEN `skip()` finishes a GOODBYE sequence and the Board_Driver calls `driftOff`, THE Audio_Engine SHALL still begin the Closing_Fade under Requirement 7.2, because the Closing_Fade is a fade and not an Event_Sound.
+4. WHEN `cancel()` is called on the current Turn_Scope, THE Audio_Engine SHALL release every live Event_Sound within `CANCEL_RELEASE_MS` (30 ms), and THE Seance_App SHALL report no Event_Sound request for that Turn_Scope afterwards.
+5. WHEN a skip or a cancel releases an Event_Sound, THE Audio_Engine SHALL stop its sources, disconnect its nodes and clear its timers as in Requirement 9.1, using a release envelope of at least 5 ms.
+6. WHEN a skip or a cancel occurs, THE Audio_Engine SHALL leave the ambient layer, the heartbeat, the veil creaks and the swell unchanged, since they follow the Veil_Thickness and the closing rules and not the Turn_Scope.
+7. WHEN a skip or a cancel occurs more than once, or a cancel follows a skip, or no Event_Sound is live, THE Audio_Engine SHALL do nothing further and raise no error.
+
 ## Out of Scope
 
 - Recorded audio files and music.
@@ -253,3 +281,5 @@ Assumption: the AudioContext is created and resumed synchronously inside the ges
 - New dependencies.
 - A `webkitAudioContext` fallback for unsupported, older Safari versions.
 - Changes to the stream protocol, the Session_Store or the API route handlers.
+- Changes to the behavior of `lib/board/driver.ts`, `sequence.ts`, `timing.ts`, `turn-scope.ts` or `reveal-schedule.ts`.
+- Different pitches or timbres per letter.
