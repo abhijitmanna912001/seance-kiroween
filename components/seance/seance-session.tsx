@@ -4,6 +4,7 @@ import { redirect } from "next/navigation"
 import { connection } from "next/server"
 import { ApparitionFallback } from "@/components/seance/apparition-fallback"
 import { Board } from "@/components/seance/board"
+import { SeanceLayout } from "@/components/seance/seance-layout"
 import { SeanceAtmosphere } from "@/components/seance/seance-atmosphere"
 import { QuestionForm } from "@/components/seance/question-form"
 import { SeanceClient } from "@/components/seance/seance-client"
@@ -36,19 +37,21 @@ export async function SeanceSession() {
     <SeanceStateBoundary>
       <SeanceClient initial={buildInitialState(session, spirit)}>
         <SeanceAtmosphere />
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start lg:gap-10">
-          <div className="flex flex-col gap-6">
-            <Board />
-            <ConnectedVeilMeter />
-            <QuestionForm />
-            <ConnectedNewSeanceButton />
-          </div>
-          <section aria-label="Spirit log" className="flex flex-col gap-3">
+        <SeanceLayout
+          main={
+            <>
+              <Board />
+              <ConnectedVeilMeter />
+              <QuestionForm />
+              <ConnectedNewSeanceButton />
+            </>
+          }
+          log={
             <Suspense fallback={<ApparitionFallback />}>
               <SpiritLog />
             </Suspense>
-          </section>
-        </div>
+          }
+        />
       </SeanceClient>
     </SeanceStateBoundary>
   )

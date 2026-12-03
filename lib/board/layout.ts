@@ -1,9 +1,9 @@
 /**
- * Board geometry in a 100 x 68 coordinate space (the SVG viewBox). Pure data
+ * Board geometry in a 100 x 72 coordinate space (the SVG viewBox). Pure data
  * and pure functions only, so the mapping can be property tested.
  */
 export const BOARD_WIDTH = 100
-export const BOARD_HEIGHT = 68
+export const BOARD_HEIGHT = 72
 
 export const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("")
 export const DIGITS = "0123456789".split("")
@@ -59,7 +59,7 @@ export const BOARD_SLOTS: readonly BoardSlot[] = [
   ...row(DIGITS, 54, 22, 78),
   { key: "YES", x: 15, y: 9 },
   { key: "NO", x: 85, y: 9 },
-  { key: "GOODBYE", x: 50, y: 63 },
+  { key: "GOODBYE", x: 50, y: 62.5 },
 ]
 
 const SLOT_BY_KEY: ReadonlyMap<SlotKey, BoardSlot> = new Map(

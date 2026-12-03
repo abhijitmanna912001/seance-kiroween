@@ -32,7 +32,7 @@ export function Board() {
   return (
     <section
       aria-label="Spirit board"
-      className="relative flex flex-col gap-4 rounded-xl border border-border bg-card/80 p-3 text-card-foreground shadow-lg sm:p-5"
+      className="relative flex flex-col gap-3 rounded-xl border border-border bg-card/80 p-3 text-card-foreground shadow-lg sm:p-5"
     >
       <p
         aria-hidden="true"
@@ -51,7 +51,7 @@ export function Board() {
         aria-live="polite"
         aria-atomic="false"
         aria-busy={streaming}
-        className="flex min-h-24 flex-col gap-3 px-1 font-heading text-lg leading-relaxed tracking-wide sm:text-xl"
+        className="mx-auto flex min-h-14 w-full max-w-[62ch] flex-col gap-2 px-1 pb-1 font-heading text-lg leading-relaxed tracking-wide sm:text-xl"
       >
         {reply ? <ApparitionText text={reply} /> : null}
         {finalText ? (

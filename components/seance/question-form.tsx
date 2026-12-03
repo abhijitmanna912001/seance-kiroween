@@ -7,6 +7,9 @@ import { useSeanceStream } from "@/components/seance/seance-stream-context"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 
+const MAX_QUESTION_LENGTH = 280
+const COUNTER_FROM = 200
+const COUNTER_WARN_AT = 20
 const EMPTY_MESSAGE = "Speak a question before the spirit can answer."
 
 export function QuestionForm() {
@@ -26,6 +29,8 @@ export function QuestionForm() {
     }
   }
 
+  const remaining = MAX_QUESTION_LENGTH - value.length
+  const showCounter = value.length >= COUNTER_FROM
   const sessionEnded = sessionStatus !== "open"
   const disabled = busy || sessionEnded
 
@@ -63,26 +68,48 @@ export function QuestionForm() {
           placeholder="Ask the spirit a question…"
           aria-label="Your question for the spirit"
           aria-invalid={validation ? true : undefined}
-          aria-describedby={validation ? "question-validation" : undefined}
-          maxLength={280}
+          aria-describedby={
+            [
+              validation ? "question-validation" : null,
+              showCounter ? "question-count" : null,
+            ]
+              .filter(Boolean)
+              .join(" ") || undefined
+          }
+          maxLength={MAX_QUESTION_LENGTH}
         />
         <Button type="submit" disabled={disabled}>
           <PaperPlaneRight aria-hidden="true" data-icon="inline-start" />
           Ask
         </Button>
       </div>
-      <p
-        id="question-validation"
-        role="alert"
-        className="flex min-h-5 items-center gap-2 text-sm text-destructive"
-      >
-        {validation ? (
-          <>
-            <WarningCircle aria-hidden="true" className="size-4" />
-            {validation}
-          </>
+      <div className="flex min-h-5 items-start justify-between gap-3">
+        <p
+          id="question-validation"
+          role="alert"
+          className="flex items-center gap-2 text-sm text-destructive"
+        >
+          {validation ? (
+            <>
+              <WarningCircle aria-hidden="true" className="size-4" />
+              {validation}
+            </>
+          ) : null}
+        </p>
+        {showCounter ? (
+          <p
+            id="question-count"
+            className={
+              remaining <= COUNTER_WARN_AT
+                ? "ml-auto text-xs whitespace-nowrap text-destructive tabular-nums"
+                : "ml-auto text-xs whitespace-nowrap text-muted-foreground tabular-nums"
+            }
+          >
+            {value.length} of {MAX_QUESTION_LENGTH} characters
+            <span className="sr-only">, {remaining} left</span>
+          </p>
         ) : null}
-      </p>
+      </div>
     </form>
   )
 }

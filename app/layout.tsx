@@ -1,3 +1,4 @@
+import type { Metadata, Viewport } from "next"
 import { Geist, JetBrains_Mono, Playfair_Display } from "next/font/google"
 
 import "./globals.css"
@@ -19,6 +20,26 @@ const jetbrainsMono = JetBrains_Mono({
   variable: "--font-mono",
 })
 
+const DESCRIPTION =
+  "Summon a spirit, ask your questions, and watch the answers spell out across the board before the veil closes."
+
+export const metadata: Metadata = {
+  title: { default: "Séance", template: "%s · Séance" },
+  description: DESCRIPTION,
+  openGraph: {
+    title: "Séance",
+    description: DESCRIPTION,
+    type: "website",
+    siteName: "Séance",
+  },
+}
+
+// Meta tags cannot read CSS variables. This is the dark --background token.
+export const viewport: Viewport = {
+  themeColor: "#0a0710",
+  colorScheme: "dark",
+}
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -29,7 +50,7 @@ export default function RootLayout({
       lang="en"
       suppressHydrationWarning
       className={cn(
-        "antialiased",
+        "dark antialiased",
         fontSans.variable,
         "font-mono",
         jetbrainsMono.variable,

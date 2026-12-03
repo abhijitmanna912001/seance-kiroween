@@ -33,7 +33,7 @@ export function ExchangeCard({
         <p className="text-sm break-words whitespace-pre-wrap">{question}</p>
       </div>
       <div className="flex flex-col gap-1">
-        <span className="font-heading text-sm text-primary">{spiritName}</span>
+        <span className="font-heading text-sm text-glow">{spiritName}</span>
         <p className="text-sm break-words whitespace-pre-wrap">{reply}</p>
       </div>
     </article>
