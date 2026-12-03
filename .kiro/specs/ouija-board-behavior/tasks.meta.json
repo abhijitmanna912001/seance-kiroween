@@ -7,6 +7,10 @@
     "2.2 Write property test for reveal timing": {
       "status": "passed",
       "lastRunTimestamp": 1796310468898
+    },
+    "9.3 Write property test for provider independence": {
+      "status": "passed",
+      "lastRunTimestamp": 1796312655200
     }
   },
   "executionHistory": {
@@ -201,6 +205,16 @@
         "executionId": "4de2895b-6612-48ac-83fc-525a53b91649",
         "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
         "timestamp": 1796310583975
+      },
+      {
+        "executionId": "5d79df9c-bd61-4f89-a394-8e02a5bec4a3",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796311595698
+      },
+      {
+        "executionId": "5d79df9c-bd61-4f89-a394-8e02a5bec4a3",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796311663058
       }
     ],
     "3.1 Create `lib/board/sequence.ts`": [
@@ -289,6 +303,111 @@
         "executionId": "0b4e2c41-0fc1-4103-b843-d3ea8a29c371",
         "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
         "timestamp": 1796311380605
+      }
+    ],
+    "7.1 Extend `lib/stream/frames.ts`": [
+      {
+        "executionId": "3128d629-0cdb-40f5-85a9-4e8ef128066c",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796311783713
+      },
+      {
+        "executionId": "3128d629-0cdb-40f5-85a9-4e8ef128066c",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796312043168
+      }
+    ],
+    "7.2 Write property test for the frame codec round-trip": [
+      {
+        "executionId": "3128d629-0cdb-40f5-85a9-4e8ef128066c",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796312043482
+      },
+      {
+        "executionId": "3128d629-0cdb-40f5-85a9-4e8ef128066c",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796312139896
+      }
+    ],
+    "7. Stream frame protocol": [
+      {
+        "executionId": "3128d629-0cdb-40f5-85a9-4e8ef128066c",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796312139932
+      }
+    ],
+    "8.1 Add `boardAnswer` to the session model": [
+      {
+        "executionId": "3128d629-0cdb-40f5-85a9-4e8ef128066c",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796312140889
+      },
+      {
+        "executionId": "3128d629-0cdb-40f5-85a9-4e8ef128066c",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796312216463
+      }
+    ],
+    "8.2 Write property test for the store round-trip": [
+      {
+        "executionId": "3128d629-0cdb-40f5-85a9-4e8ef128066c",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796312216505
+      },
+      {
+        "executionId": "3128d629-0cdb-40f5-85a9-4e8ef128066c",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796312342710
+      }
+    ],
+    "8. Session types and store": [
+      {
+        "executionId": "3128d629-0cdb-40f5-85a9-4e8ef128066c",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796312342752
+      }
+    ],
+    "9.1 Extend `app/api/ask/route.ts`": [
+      {
+        "executionId": "3128d629-0cdb-40f5-85a9-4e8ef128066c",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796312342887
+      },
+      {
+        "executionId": "3128d629-0cdb-40f5-85a9-4e8ef128066c",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796312431526
+      }
+    ],
+    "9.2 Write property test for one Board_Frame per segment": [
+      {
+        "executionId": "3128d629-0cdb-40f5-85a9-4e8ef128066c",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796312431781
+      },
+      {
+        "executionId": "3128d629-0cdb-40f5-85a9-4e8ef128066c",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796312574513
+      }
+    ],
+    "9.3 Write property test for provider independence": [
+      {
+        "executionId": "3128d629-0cdb-40f5-85a9-4e8ef128066c",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796312575270
+      },
+      {
+        "executionId": "3128d629-0cdb-40f5-85a9-4e8ef128066c",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796312739454
+      }
+    ],
+    "9. Ask route": [
+      {
+        "executionId": "3128d629-0cdb-40f5-85a9-4e8ef128066c",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796312739503
       }
     ]
   }

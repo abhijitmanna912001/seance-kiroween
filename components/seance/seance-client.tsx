@@ -131,6 +131,8 @@ export function SeanceClient({ initial, children }: SeanceClientProps) {
         })
         return
       }
+      // Board frames are routed in task 10.4; ignore them for now.
+      if (frame.type === "board") return
       done = true
       closing = frame.closing
       dispatch({ type: "done", exchangeId: frame.exchangeId })

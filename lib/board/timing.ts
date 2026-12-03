@@ -123,7 +123,10 @@ export function computeSequenceTiming(
 
   let hesitationMs = Math.min(
     HESITATION_MAX_MS,
-    Math.max(HESITATION_MIN_MS, options.hesitationMs)
+    Math.max(
+      HESITATION_MIN_MS,
+      Number.isNaN(options.hesitationMs) ? 0 : options.hesitationMs
+    )
   )
   const nominal = letters * (GLIDE_MS + DWELL_MS) + pauses * WORD_PAUSE_MS
 

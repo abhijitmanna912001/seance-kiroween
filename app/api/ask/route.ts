@@ -1,5 +1,6 @@
 import { cookies } from "next/headers"
 
+import { selectBoardAnswer } from "@/lib/board/answer"
 import { spiritProvider } from "@/lib/provider"
 import { SESSION_COOKIE_NAME } from "@/lib/session/cookie"
 import { sessionStore } from "@/lib/session/store"
@@ -78,7 +79,18 @@ export async function POST(request: Request): Promise<Response> {
 
   const signal = request.signal
 
+  const previousBoardAnswer = current.exchanges.at(-1)?.boardAnswer ?? null
+  const boardAnswer = selectBoardAnswer({
+    spiritId: current.spiritId,
+    question,
+    exchangeCount: current.exchangeCount,
+    sessionStatus: current.status,
+    previousBoardAnswer,
+    isClosingExchange: false,
+  })
+
   async function* run(): AsyncGenerator<Uint8Array, void, undefined> {
+    yield encodeFrame({ type: "board", answer: boardAnswer })
     let reply = ""
     let revealed = false
     for await (const piece of spiritProvider.reply(spirit!, question, {
@@ -102,6 +114,7 @@ export async function POST(request: Request): Promise<Response> {
     const exchange = sessionStore.recordExchange(sessionId!, {
       question,
       reply,
+      boardAnswer,
     })
     if (!exchange) throw new Error("Session is no longer open")
 
@@ -121,6 +134,19 @@ export async function POST(request: Request): Promise<Response> {
     let completed = false
     let finalRevealed = false
     try {
+      // Emitted once even if the final segment yields no chunks. Inside the
+      // try so a cancel at this yield still runs finishClosing.
+      yield encodeFrame({
+        type: "board",
+        answer: selectBoardAnswer({
+          spiritId: after.spiritId,
+          question,
+          exchangeCount: after.exchangeCount,
+          sessionStatus: after.status,
+          previousBoardAnswer: boardAnswer,
+          isClosingExchange: true,
+        }),
+      })
       for await (const piece of spiritProvider.closing(spirit!, {
         sessionId: sessionId!,
         exchangeCount: after.exchangeCount,

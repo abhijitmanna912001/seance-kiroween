@@ -34,9 +34,19 @@ const doneFrame = fc.record({
   closing: fc.boolean(),
 })
 
+const boardFrame = fc.record({
+  type: fc.constant("board" as const),
+  answer: fc.oneof(
+    fc.string({ unit: "grapheme" }),
+    fc.string({ unit: "binary" }),
+    fc.constantFrom("YES", "NO", "GOODBYE", "BEWARE", "LEAVE NOW", "COLD")
+  ),
+})
+
 const frameArb: fc.Arbitrary<StreamFrame> = fc.oneof(
   { weight: 4, arbitrary: chunkFrame },
-  { weight: 1, arbitrary: doneFrame }
+  { weight: 1, arbitrary: doneFrame },
+  { weight: 2, arbitrary: boardFrame }
 )
 
 function concat(parts: Uint8Array[]): Uint8Array {
@@ -101,6 +111,34 @@ describe("Property 7: Stream_Frame round trip", () => {
         const cuts = Array.from({ length: bytes.length }, (_, i) => i)
         expect(decodeSplit(bytes, cuts)).toEqual(frames)
       })
+    )
+  })
+})
+
+// Feature: ouija-board-behavior, Property 6: Board_Frame round-trips through the Frame_Codec
+// **Validates: Requirements 6.4, 17.5**
+describe("Property 6: Board_Frame round-trips through the Frame_Codec", () => {
+  it("decodes each single encoded frame back to the original", () => {
+    fc.assert(
+      fc.property(frameArb, (frame) => {
+        const text = new TextDecoder().decode(encodeFrame(frame))
+        const result = decodeFrames(text)
+        expect(result.frames).toEqual([frame])
+        expect(result.rest).toBe("")
+      })
+    )
+  })
+
+  it("decodes mixed board, chunk and done sequences split at arbitrary boundaries", () => {
+    fc.assert(
+      fc.property(
+        fc.array(frameArb, { maxLength: 40 }),
+        fc.array(fc.nat(), { maxLength: 30 }),
+        (frames, cuts) => {
+          const bytes = concat(frames.map(encodeFrame))
+          expect(decodeSplit(bytes, cuts)).toEqual(frames)
+        }
+      )
     )
   })
 })

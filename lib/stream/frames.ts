@@ -15,7 +15,12 @@ export interface DoneFrame {
   closing: boolean
 }
 
-export type StreamFrame = ChunkFrame | DoneFrame
+export interface BoardFrame {
+  type: "board"
+  answer: string
+}
+
+export type StreamFrame = ChunkFrame | DoneFrame | BoardFrame
 
 const encoder = new TextEncoder()
 

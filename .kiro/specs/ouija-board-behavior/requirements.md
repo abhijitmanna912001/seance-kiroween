@@ -112,11 +112,11 @@ The feature builds on `lib/board`, `lib/stream`, `lib/spirits`, `lib/session`, `
 
 1. THE Frame_Codec SHALL support a Board_Frame of the shape `{ "type": "board", "answer": string }`.
 2. WHEN the ask route streams a response, THE ask route SHALL send exactly one Board_Frame before the first chunk frame.
-3. WHEN the ask route streams a response for a closing exchange, THE ask route SHALL send a Board_Frame whose answer is `GOODBYE` before the first chunk frame of the final segment.
+3. WHEN the ask route streams a response for a closing exchange, THE ask route SHALL send a Board_Frame whose answer is `GOODBYE` after the done frame and before the first chunk frame of the final segment. The done frame is the segment boundary: the reply segment runs from the stream opening to the done frame, and the final segment starts after the done frame.
 4. THE Frame_Codec SHALL decode `encodeFrame(frame)` back to a frame equal to the original for every valid Board_Frame, chunk frame and done frame (round-trip property).
 5. WHEN a decoded line has a Board_Frame whose answer is not `YES`, `NO`, `GOODBYE` or a Word_Answer, THE Stream_Client SHALL discard the answer and continue rendering the Poetic_Reply without a Planchette sequence.
 6. IF the stream ends without a done frame, THEN THE Stream_Client SHALL report the stream as failed and SHALL show the existing error state, whether or not a Board_Frame was received.
-7. IF a Board_Frame arrives after the first chunk frame, THEN THE Stream_Client SHALL ignore that Board_Frame.
+7. IF a Board_Frame arrives after the first chunk frame of the same segment, THEN THE Stream_Client SHALL ignore that Board_Frame. THE Stream_Client SHALL accept a Board_Frame received before the done frame only as the reply segment's Board_Answer, SHALL accept a Board_Frame received after a done frame that announced a closing exchange only as the final segment's Board_Answer and only when its answer is `GOODBYE`, and SHALL ignore any other Board_Frame.
 
 ### Requirement 7: Planchette targets
 
@@ -185,6 +185,7 @@ The feature builds on `lib/board`, `lib/stream`, `lib/spirits`, `lib/session`, `
 12. WHEN the done frame is received before the Board_Answer is finished, THE Seance UI SHALL record the Exchange immediately and SHALL still hold the Poetic_Reply display until the Board_Answer is finished.
 13. WHEN the closing final segment is streamed, THE Seance UI SHALL start the Poetic_Reveal of the final message after the GOODBYE sequence is finished.
 14. WHEN the user submits a new question or leaves the page while a Board_Answer sequence or a Poetic_Reveal is running, THE Seance UI SHALL cancel it as specified in Requirement 15.
+15. WHEN the closing final segment's Board_Frame and chunk frames arrive while the reply's Poetic_Reveal is still in progress, THE Seance UI SHALL hold the final segment's Board_Answer and final text until the reply's Poetic_Reveal has finished or been skipped, SHALL then play the GOODBYE sequence, and SHALL then start the Poetic_Reveal of the final message (Requirement 10.13).
 
 ### Requirement 11: Persisting the board answer on the exchange
 

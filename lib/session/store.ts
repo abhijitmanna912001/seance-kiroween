@@ -8,6 +8,7 @@ const SWEEP_INTERVAL_MS = 5 * 60 * 1000
 export interface NewExchange {
   question: string
   reply: string
+  boardAnswer: string
 }
 
 /**
@@ -60,6 +61,7 @@ export class SessionStore {
       id: crypto.randomUUID(),
       question: input.question,
       reply: input.reply,
+      boardAnswer: input.boardAnswer,
       spiritId: session.spiritId,
       timestamp: now,
     }

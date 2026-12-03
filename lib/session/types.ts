@@ -5,6 +5,8 @@ export interface Exchange {
   id: string
   question: string
   reply: string
+  /** Board_Answer spelled for this exchange. Absent on legacy exchanges. */
+  boardAnswer?: string
   spiritId: string
   /** Epoch ms. */
   timestamp: number

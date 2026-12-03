@@ -102,6 +102,20 @@ describe("computeSequenceTiming worked examples", () => {
     expect(t.totalMs).toBeLessThanOrEqual(8000)
   })
 
+  it("treats a NaN hesitation like 0", () => {
+    const withNaN = computeSequenceTiming("YES", {
+      reducedMotion: false,
+      hesitationMs: NaN,
+    })
+    const withZero = computeSequenceTiming("YES", {
+      reducedMotion: false,
+      hesitationMs: 0,
+    })
+    expect(withNaN).toEqual(withZero)
+    expect(Number.isFinite(withNaN.totalMs)).toBe(true)
+    expect(withNaN.totalMs).toBeLessThanOrEqual(8000)
+  })
+
   it("reduced motion has no hesitation and no glide (Req 8.16)", () => {
     const t = computeSequenceTiming("ABCDEF GHIJK", {
       reducedMotion: true,

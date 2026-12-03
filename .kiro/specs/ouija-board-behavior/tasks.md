@@ -113,23 +113,23 @@ Constraints that apply to every task:
 - [x] 6. Checkpoint - Pure modules
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 7. Stream frame protocol
-  - [ ] 7.1 Extend `lib/stream/frames.ts`
+- [x] 7. Stream frame protocol
+  - [x] 7.1 Extend `lib/stream/frames.ts`
     - Add `BoardFrame { type: "board"; answer: string }` and include it in the `StreamFrame` union; leave `encodeFrame` and `decodeFrames` logic unchanged
     - _Requirements: 6.1_
 
-  - [ ] 7.2 Write property test for the frame codec round-trip
+  - [x] 7.2 Write property test for the frame codec round-trip
     - Extend `lib/stream/frames.roundtrip.test.ts` so the generator includes Board_Frames, chunk frames and done frames
     - **Property 6: Board_Frame round-trips through the Frame_Codec**
     - **Validates: Requirements 6.4, 17.5**
 
-- [ ] 8. Session types and store
-  - [ ] 8.1 Add `boardAnswer` to the session model
+- [x] 8. Session types and store
+  - [x] 8.1 Add `boardAnswer` to the session model
     - Add `boardAnswer?: string` to `Exchange` in `lib/session/types.ts`; add `boardAnswer: string` to `NewExchange` in `lib/session/store.ts` and copy it onto the created Exchange in `recordExchange`
     - Leave `MAX_EXCHANGES` eviction and every other field unchanged; update existing callers so the project still type-checks
     - _Requirements: 11.1, 11.2, 11.6_
 
-  - [ ] 8.2 Write property test for the store round-trip
+  - [x] 8.2 Write property test for the store round-trip
     - Create `lib/session/store.boardanswer.property.test.ts`
     - **Property 15: Recording a Board_Answer round-trips through the Session_Store**
     - **Validates: Requirements 11.2, 11.6**
@@ -138,19 +138,19 @@ Constraints that apply to every task:
     - Create `lib/session/store.boardAnswer.test.ts`: fill to the cap, add one more, confirm the previous-answer lookup reflects the latest exchange
     - _Requirements: 4.6, 11.2_
 
-- [ ] 9. Ask route
-  - [ ] 9.1 Extend `app/api/ask/route.ts`
+- [x] 9. Ask route
+  - [x] 9.1 Extend `app/api/ask/route.ts`
     - Read the relevant guide in `node_modules/next/dist/docs/` first
-    - Compute the Board_Answer with `selectBoardAnswer` (previous answer from `session.exchanges.at(-1)?.boardAnswer ?? null`) and emit one `board` frame before the first reply chunk; on closing, emit a second `board` frame with `GOODBYE` (selector called with `isClosingExchange: true`) before the final segment's first chunk
+    - Compute the Board_Answer with `selectBoardAnswer` (previous answer from `session.exchanges.at(-1)?.boardAnswer ?? null`) and emit one `board` frame before the first reply chunk; on closing, emit a second `board` frame with `GOODBYE` (selector called with `isClosingExchange: true`) after the `done` frame and before the final segment's first chunk
     - Pass `boardAnswer` to `recordExchange`; keep the route independent of the active SpiritProvider and of env vars
     - _Requirements: 5.1, 6.2, 6.3, 11.2, 12.2, 12.3_
 
-  - [ ] 9.2 Write property test for one Board_Frame per segment
+  - [x] 9.2 Write property test for one Board_Frame per segment
     - Create `app/api/ask/route.boardframe.property.test.ts`
     - **Property 7: Exactly one Board_Frame precedes the first chunk frame of each segment**
     - **Validates: Requirements 6.2, 6.3**
 
-  - [ ] 9.3 Write property test for provider independence
+  - [x] 9.3 Write property test for provider independence
     - Create `app/api/ask/route.provider.property.test.ts`
     - **Property 17: Board_Answer computation is provider-independent**
     - **Validates: Requirements 12.2, 12.3**
@@ -161,7 +161,10 @@ Constraints that apply to every task:
 
 - [ ] 10. Live exchange reducer and client stream handling
   - [ ] 10.1 Extend `lib/stream/live-exchange.ts`
-    - Add `boardAnswer: string | null` to `LiveExchange` and a `"board"` action handled only while `phase === "streaming"`, following the `"reply-chunk"` pattern
+    - Add `boardAnswer: string | null` to `LiveExchange` and `finalBoardAnswer: string | null` to `StreamState` (next to `finalText`)
+    - `"board"` action: accepted only while `phase === "streaming"`, with `reply === ""` and `boardAnswer === null`
+    - `"final-board"` action, modelled on `"final-chunk"` (not gated on the live phase): accepted only when `finalText === ""`, `finalBoardAnswer === null` and the answer is exactly `GOODBYE`
+    - The `"open"` action resets `finalBoardAnswer` to `null`
     - _Requirements: 6.5, 6.7, 10.10_
 
   - [ ] 10.2 Write property test for stream failure without a done frame
@@ -171,12 +174,13 @@ Constraints that apply to every task:
 
   - [ ] 10.3 Write property test for late Board_Frames
     - Create `lib/stream/live-exchange.ignorelate.property.test.ts`
-    - **Property 10: A Board_Frame after the first chunk frame is ignored**
+    - Cover both a reply-segment case (`boardAnswer` unchanged by a late `board` action) and a final-segment case (`finalBoardAnswer` unchanged by a late or non-`GOODBYE` `final-board` action)
+    - **Property 10: A Board_Frame after the first chunk frame of the same segment is ignored**
     - **Validates: Requirements 6.7**
 
   - [ ] 10.4 Wire the turn scope and `board` frame into the client
     - Add `turn` (a `TurnScope`) to `components/seance/seance-stream-context.tsx`
-    - In `components/seance/seance-client.tsx` `ask()`: cancel the previous scope, reset to a clean state, create one scope per question, pass `scope.signal` to `fetch`, handle `board` frames (accept only before the first chunk and only when `isValidBoardAnswer`; otherwise discard so the reply reveals with no Planchette sequence), and treat `AbortError` or `scope.cancelled` as non-errors; replace the `abortRef` check with `scope.cancelled`
+    - In `components/seance/seance-client.tsx` `ask()`: cancel the previous scope, reset to a clean state, create one scope per question, pass `scope.signal` to `fetch`, route `board` frames by the done boundary (a `board` frame before the `done` frame dispatches `"board"`; a `board` frame after a `done` frame with `closing: true` dispatches `"final-board"`; any other `board` frame is dropped; both routes require `isValidBoardAnswer`, and a discarded frame lets the reply reveal with no Planchette sequence), and treat `AbortError` or `scope.cancelled` as non-errors; replace the `abortRef` check with `scope.cancelled`
     - _Requirements: 6.5, 6.6, 6.7, 10.10, 10.12, 15.2, 15.3, 15.5_
 
 - [ ] 11. Board sequence driver
@@ -214,8 +218,8 @@ Constraints that apply to every task:
   - [ ] 13.4 Update `components/seance/board.tsx`
     - Add a `useBoardSequence`-style state (finished flag from the driver's `onFinished`, `active` flag) and pass `boardAnswer` and `active` to `OuijaBoard`
     - Replace the direct `ApparitionText` usage for the reply with `PoeticReveal`: `canStart` is true when the sequence finished or no valid Board_Frame was accepted, `complete` is true once the done frame was seen, `scope` is `turn` from the stream context
-    - Keep the Exchange recorded immediately when `done` arrives early, while display stays gated; closing final text starts its reveal after the GOODBYE sequence finishes
-    - _Requirements: 10.1, 10.2, 10.6, 10.8, 10.10, 10.12, 10.13, 16.3_
+    - Keep the Exchange recorded immediately when `done` arrives early, while display stays gated; for a closing exchange, hold the final board answer and final text until the reply's Poetic_Reveal has finished or been skipped, then play the GOODBYE sequence, then reveal the final text
+    - _Requirements: 10.1, 10.2, 10.6, 10.8, 10.10, 10.12, 10.13, 10.15, 16.3_
 
   - [ ] 13.5 Write property test for Skip
     - Create `components/seance/board.skip.property.test.ts` with fake timers: no pre-Skip timer fires afterwards, the final state equals a natural finish, a second Skip changes nothing, the request is not aborted, at most one `moveTo` and one `glow` are reported, `GOODBYE` drifts off immediately

@@ -631,8 +631,9 @@ eviction since it only ever looks at the last stored element, Requirement
 input and stores it on the `Exchange`.
 
 For the closing branch, after `sessionStore.beginClosing`, the route emits
-a second `board` frame with `answer: "GOODBYE"` before the final segment's
-first chunk (Requirement 6.3), calling `selectBoardAnswer` with
+a second `board` frame with `answer: "GOODBYE"` after the `done` frame and
+before the final segment's first chunk (Requirement 6.3; the `done` frame is
+the segment boundary), calling `selectBoardAnswer` with
 `isClosingExchange: true` so the exempt-from-no-repeat rule falls out of
 the same function rather than a special case in the route.
 
@@ -682,6 +683,12 @@ new `useBoardSequence` hook wrapping `createBoardSequenceDriver`) and
 `complete` to "a done frame (or the stream's end) has been seen for this
 segment."
 
+**Hold rule for the closing final segment (Requirement 10.15).** The final
+segment's board answer (`finalBoardAnswer`) and final text (`finalText`)
+are held, not shown and not fed to the driver, until the reply's
+Poetic_Reveal has finished or been skipped. Then the GOODBYE sequence plays.
+When it finishes, the final text's Poetic_Reveal starts (Requirement 10.13).
+
 ### `components/seance/ouija-board.tsx` (updated)
 
 Replaces `createBoardDriver` (old character-queue driver) with
@@ -700,6 +707,11 @@ renders the "Skip" `Button`. All three call `turn.skip()`. OuijaBoard
 subscribes `driver.settle` to `scope.onSkip`. `settle` moves the Planchette
 with `moveTo(finalPosition, 0)` and reports one glow.
 
+For a closing exchange, `OuijaBoard` receives the final segment's
+`finalBoardAnswer` only after the reply's Poetic_Reveal has finished or been
+skipped (hold rule, Requirement 10.15), so the GOODBYE sequence never
+overlaps the reply reveal.
+
 ### `components/seance/board.tsx` (updated)
 
 `Board` owns the `turn` scope from the stream context and wires the Skip: it
@@ -714,10 +726,15 @@ available words at once.
 `StreamFrame` handling in `ask()` gains a branch for `frame.type ===
 "board"`:
 
-- Accepted only if no chunk frame has been seen yet for the current `live`
-  exchange (Requirement 6.7 — "ignore a Board_Frame arriving after the
-  first chunk frame"); tracked with a `boardAccepted` boolean reset on
-  `open`, mirroring the existing `done`/`closing` local booleans in `ask()`.
+- **Done-boundary routing (Requirement 6.7).** The `done` frame is the
+  segment boundary: the reply segment runs from stream open to the `done`
+  frame, the final segment starts after it. `ask()` routes by the existing
+  local `done`/`closing` booleans (reset on `open`): a `board` frame received
+  before `done` is dispatched as the `"board"` action; a `board` frame
+  received after a `done` frame with `closing: true` is dispatched as the
+  `"final-board"` action; any other `board` frame is dropped. There is no
+  `boardAccepted` boolean. The reducer enforces "after the first chunk frame
+  of the same segment" itself (see below).
 - Accepted only if `frame.answer` matches one of `YES`, `NO`, `GOODBYE`, or
   the Word_Answer shape (`/^[A-Z]+( [A-Z]+)?$/` with length ≤ 12) —
   validated by a new pure `isValidBoardAnswer` export of
@@ -725,8 +742,17 @@ available words at once.
   renders with no Planchette sequence, `canStart` becomes `true`
   immediately (Requirement 6.5).
 - `live-exchange.ts`'s `StreamAction`/`StreamState` gain `boardAnswer:
-  string | null` on `LiveExchange` and a `"board"` action, with the same
-  pattern as `"reply-chunk"`: ignored unless `phase === "streaming"`.
+  string | null` on `LiveExchange`, a `finalBoardAnswer: string | null`
+  field on `StreamState` (next to `finalText`), and two actions:
+  - `"board"`: accepted only while `phase === "streaming"`, with
+    `reply === ""` (no chunk yet) and `boardAnswer === null`; otherwise
+    ignored.
+  - `"final-board"`: modelled on `"final-chunk"` (not gated on the live
+    phase, because the exchange is already in `reconciling` after `done`);
+    accepted only when `finalText === ""`, `finalBoardAnswer === null` and
+    the answer is exactly `GOODBYE`; otherwise ignored.
+  - `"open"` resets `finalBoardAnswer` to `null`.
+  Both routes in `ask()` still require `isValidBoardAnswer`.
 
 Requirement 6.6 (stream ends without done ⇒ failed) needs no new branch:
 the existing `if (!done) throw new Error(...)` / `dispatch({ type: "fail"
@@ -818,9 +844,12 @@ export interface LiveExchange {
   /** New. Null until a valid board frame is accepted. */
   boardAnswer: string | null
 }
+// StreamState (new field, next to `finalText`; reset to null by "open"):
+//   finalBoardAnswer: string | null  // the closing segment's GOODBYE
 export type StreamAction =
   | { type: "open"; question: string; spiritId: string; spiritName: string }
-  | { type: "board"; answer: string } // new
+  | { type: "board"; answer: string } // new, reply segment
+  | { type: "final-board"; answer: string } // new, final segment (GOODBYE)
   | { type: "reply-chunk"; chunk: string }
   | { type: "final-chunk"; chunk: string }
   | { type: "done"; exchangeId: string }
@@ -949,7 +978,7 @@ the sequence of frames yielded by the ask route's generator contains
 exactly one `board` frame before the first `chunk` frame of the reply
 segment, and, when the exchange closes the session, exactly one further
 `board` frame with `answer: "GOODBYE"` before the first `chunk` frame of
-the final segment.
+the final segment, which is emitted after the `done` frame.
 
 **Validates: Requirements 6.2, 6.3**
 
@@ -972,12 +1001,19 @@ does not depend on whether a `board` frame was present.
 
 **Validates: Requirements 6.6**
 
-### Property 10: A Board_Frame after the first chunk frame is ignored
+### Property 10: A Board_Frame after the first chunk frame of the same segment is ignored
 
-For all frame sequences in which at least one `chunk` frame precedes a
-`board` frame, the client's handling of that later `board` frame has no
-effect on `LiveExchange.boardAnswer` (it keeps whatever value, including
-`null`, it already had).
+Reply-segment case: for all frame sequences in which at least one `chunk`
+frame precedes a `board` frame before the `done` frame, the client's
+handling of that later `board` frame has no effect on
+`LiveExchange.boardAnswer` (it keeps whatever value, including `null`, it
+already had).
+
+Final-segment case: for all frame sequences of a closing exchange in which at
+least one final `chunk` frame (after the `done` frame) precedes a `board`
+frame, that `board` frame has no effect on `StreamState.finalBoardAnswer`.
+The same holds for a final-segment `board` frame whose answer is not
+`GOODBYE`, and for a `board` frame after a `done` frame without `closing`.
 
 **Validates: Requirements 6.7**
 
@@ -1140,6 +1176,11 @@ nothing.
   `skipped`/`finished` flags (Property 19). A skip on a scope that was already
   cancelled does nothing, because `TurnScope.skip()` is a no-op once
   `cancelled` is true.
+- **Late or misrouted `board` frame** (a `board` frame after the first chunk
+  frame of its segment, a second `board` frame in the same segment, a
+  final-segment `board` frame that is not `GOODBYE`, or a `board` frame after
+  a `done` frame without `closing`): dropped by `ask()` routing and the
+  reducer guards; no error is raised (Property 10 / Requirement 6.7).
 - **Late timer registration**: calling `scope.setTimeout` on a cancelled scope
   returns `-1` and schedules nothing, so a late async caller cannot leave a
   timer behind (Property 14).
@@ -1232,7 +1273,7 @@ below):
 - `app/api/ask/route.boardframe.property.test.ts` → Property 7
 - `lib/board/answer.validation.property.test.ts` → Property 8
 - `lib/stream/live-exchange.failstate.property.test.ts` → Property 9
-- `lib/stream/live-exchange.ignorelate.property.test.ts` → Property 10
+- `lib/stream/live-exchange.ignorelate.property.test.ts` → Property 10 (reply-segment and final-segment cases)
 - `lib/board/sequence.targets.property.test.ts` → Property 11 (targets and 8 s cap)
 - `lib/board/timing.reveal.property.test.ts` → Property 12
 - `components/seance/poetic-reveal.pacing.property.test.ts` (fake timers)
