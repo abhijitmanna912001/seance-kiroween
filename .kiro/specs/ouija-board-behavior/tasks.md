@@ -60,19 +60,19 @@ Constraints that apply to every task:
     - Create `lib/board/answer-lists.test.ts` (at least 4 entries per category, entry shape, per-spirit unique entry)
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 3.2, 3.3, 3.6, 4.2_
 
-- [ ] 2. Board timing module
-  - [ ] 2.1 Replace `lib/board/timing.ts`
+- [x] 2. Board timing module
+  - [x] 2.1 Replace `lib/board/timing.ts`
     - Export all constants from the design (`GLIDE_MS`, `DWELL_MS`, `WORD_PAUSE_MS`, hesitation bounds, minimums, `BOARD_ANSWER_MAX_MS`, `REDUCED_DWELL_MS`, `WORD_INTERVAL_MS`, `WORD_FADE_DURATION_MS`, `MAX_REVEAL_DURATION_MS`, `REDUCED_REVEAL_DURATION_MS`) and keep `BOARD_FADE_MS`, `DRIFT_OFF_MS` and `GOODBYE_HOLD_MS` with unchanged names and values
     - Implement `computeRevealTiming(wordCount, reducedMotion)` and `computeSequenceTiming(boardAnswer, { reducedMotion, hesitationMs })` with uniform scaling, floors, hesitation clamp and the 8000 ms cap
     - Remove the import from `lib/stream/pacing`. Keep the legacy reveal-derived exports (`REST_AFTER_MS`, `BOARD_REVEAL_DELAY_MS`, `PLANCHETTE_GLIDE_MS`, `LETTER_GLOW_DELAY_MS`, `LETTER_GLOW_MS`) only if the old driver and `ouija-board.tsx` still import them, with fixed literal values, and mark them for removal in task 16.3 so the project keeps compiling
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.8, 8.9, 8.10, 8.11, 8.12, 8.13, 8.14, 8.15, 8.16, 8.17_
 
-  - [ ] 2.2 Write property test for reveal timing
+  - [x] 2.2 Write property test for reveal timing
     - Create `lib/board/timing.reveal.property.test.ts`
     - **Property 12: Reveal timing is always bounded and consistent with the formula**
     - **Validates: Requirements 8.8, 8.9, 8.10, 10.3, 10.4, 10.7, 17.8**
 
-  - [ ]* 2.3 Write unit tests for timing
+  - [x]* 2.3 Write unit tests for timing
     - Create `lib/board/timing.test.ts`: every fixed constant value and the worked `computeSequenceTiming` examples (4 letters nominal 7600 ms, 5 letters, 12 letters scaled, two words with 11 letters, reduced motion)
     - _Requirements: 8.2, 8.3, 8.4, 8.8, 8.9, 8.11, 8.12, 8.16_
 

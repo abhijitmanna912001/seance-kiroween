@@ -3,6 +3,10 @@
     "1.7 Write property test for the closing answer": {
       "status": "passed",
       "lastRunTimestamp": 1796309918601
+    },
+    "2.2 Write property test for reveal timing": {
+      "status": "passed",
+      "lastRunTimestamp": 1796310468898
     }
   },
   "executionHistory": {
@@ -132,6 +136,71 @@
         "executionId": "1337ff8a-7837-4265-b0fb-0f09278f3970",
         "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
         "timestamp": 1796310047909
+      }
+    ],
+    "1.9 Write unit tests for answer and answer lists": [
+      {
+        "executionId": "4de2895b-6612-48ac-83fc-525a53b91649",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796310142027
+      },
+      {
+        "executionId": "4de2895b-6612-48ac-83fc-525a53b91649",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796310186150
+      }
+    ],
+    "2.1 Replace `lib/board/timing.ts`": [
+      {
+        "executionId": "4de2895b-6612-48ac-83fc-525a53b91649",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796310186193
+      },
+      {
+        "executionId": "4de2895b-6612-48ac-83fc-525a53b91649",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796310384168
+      }
+    ],
+    "2.2 Write property test for reveal timing": [
+      {
+        "executionId": "4de2895b-6612-48ac-83fc-525a53b91649",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796310390160
+      },
+      {
+        "executionId": "4de2895b-6612-48ac-83fc-525a53b91649",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796310490194
+      },
+      {
+        "executionId": "4de2895b-6612-48ac-83fc-525a53b91649",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796310638025
+      },
+      {
+        "executionId": "4de2895b-6612-48ac-83fc-525a53b91649",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796310752642
+      }
+    ],
+    "2. Board timing module": [
+      {
+        "executionId": "4de2895b-6612-48ac-83fc-525a53b91649",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796310490226
+      }
+    ],
+    "2.3 Write unit tests for timing": [
+      {
+        "executionId": "4de2895b-6612-48ac-83fc-525a53b91649",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796310496155
+      },
+      {
+        "executionId": "4de2895b-6612-48ac-83fc-525a53b91649",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796310583975
       }
     ]
   }
