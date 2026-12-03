@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { Ghost, WarningCircle } from "@phosphor-icons/react"
+import { ArrowRight, Ghost, WarningCircle } from "@phosphor-icons/react"
 
 import { cn } from "@/lib/utils"
 import type { Spirit } from "@/lib/spirits/catalog"
@@ -43,7 +43,7 @@ function SpiritPickerInner({ spirits }: { spirits: readonly Spirit[] }) {
       <div
         role="radiogroup"
         aria-labelledby="spirit-picker-label"
-        className="grid gap-4 md:grid-cols-3"
+        className="grid gap-6 lg:grid-cols-3"
       >
         {spirits.map((spirit) => {
           const selected = pendingId === spirit.id
@@ -51,10 +51,24 @@ function SpiritPickerInner({ spirits }: { spirits: readonly Spirit[] }) {
             <label
               key={spirit.id}
               className={cn(
-                "relative flex cursor-pointer flex-col gap-3 border border-border bg-card p-5 text-card-foreground transition-colors hover:bg-muted has-focus-visible:ring-4 has-focus-visible:ring-ring/35 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
-                selected && "border-glow bg-muted"
+                "group relative flex cursor-pointer flex-col gap-3 border border-border bg-card p-6 text-card-foreground transition-transform duration-300 ease-out hover:-translate-y-1 hover:bg-muted has-focus-visible:-translate-y-1 motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:has-focus-visible:translate-y-0 has-focus-visible:ring-4 has-focus-visible:ring-ring/35 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
+                selected && "bg-muted"
               )}
             >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "pointer-events-none absolute -inset-4 -z-10 bg-[radial-gradient(closest-side,var(--glow),transparent)] opacity-0 transition-opacity duration-300 group-hover:opacity-25 group-has-focus-visible:opacity-25 motion-reduce:transition-none",
+                  selected && "opacity-30"
+                )}
+              />
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "pointer-events-none absolute inset-0 border border-glow opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-has-focus-visible:opacity-100 motion-reduce:transition-none",
+                  selected && "opacity-100"
+                )}
+              />
               <input
                 type="radio"
                 name="spirit"
@@ -77,6 +91,13 @@ function SpiritPickerInner({ spirits }: { spirits: readonly Spirit[] }) {
               </span>
               <span className="text-sm leading-relaxed text-muted-foreground">
                 {spirit.personality}
+              </span>
+              <span
+                aria-hidden="true"
+                className="mt-auto flex items-center gap-1.5 pt-2 text-xs tracking-widest text-glow uppercase opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-has-focus-visible:opacity-100 motion-reduce:transition-none"
+              >
+                Summon
+                <ArrowRight className="size-3.5" />
               </span>
             </label>
           )
