@@ -325,7 +325,7 @@ Long-running processes: do not start `next dev` from an automated task. `npm run
     - Add any needed shadcn components with `npx shadcn@latest add <component>` rather than hand-writing them
     - _Requirements: 9.9, 10.1, 10.5, 10.6, 11.3_
 
-  - [ ] 13.2 Create `components/seance/veil-meter.tsx`
+  - [x] 13.2 Create `components/seance/veil-meter.tsx`
     - Takes `value` (0 to 100); shows the number and a visual bar; `role="meter"` with `aria-valuemin={0}`, `aria-valuemax={100}`, `aria-valuenow`; applies the thin-veil state when value is at most 30; no transition under reduced motion
     - _Requirements: 9.6, 9.7, 9.9, 10.2_
 
