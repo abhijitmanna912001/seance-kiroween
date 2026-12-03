@@ -369,6 +369,18 @@
         "chatSessionId": "sess_f965c4e1-2805-4f97-8f15-2698603bf4cf",
         "timestamp": 1796278845327
       }
+    ],
+    "15.1 Create `components/seance/seance-client.tsx` and the stream context": [
+      {
+        "executionId": "31fa200b-3aca-4eb8-8e7b-bc890c913b1e",
+        "chatSessionId": "sess_be17d678-7a56-4474-b15d-beac2f0324e2",
+        "timestamp": 1796279214964
+      },
+      {
+        "executionId": "31fa200b-3aca-4eb8-8e7b-bc890c913b1e",
+        "chatSessionId": "sess_be17d678-7a56-4474-b15d-beac2f0324e2",
+        "timestamp": 1796279361419
+      }
     ]
   }
 }

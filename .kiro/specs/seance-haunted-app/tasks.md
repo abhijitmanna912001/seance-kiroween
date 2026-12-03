@@ -358,7 +358,7 @@ Long-running processes: do not start `next dev` from an automated task. `npm run
     - _Requirements: 2.2, 2.5, 2.6, 12.5, 12.12_
 
 - [ ] 15. Build the Seance_Screen
-  - [ ] 15.1 Create `components/seance/seance-client.tsx` and the stream context
+  - [x] 15.1 Create `components/seance/seance-client.tsx` and the stream context
     - Client Component that owns `useReducer(streamReducer)`, the `AbortController`, the fetch stream reader loop (decode with `decodeFrames`), reduced-motion detection with `matchMedia`, and `useTransition` around `router.refresh()`; exposes state, session status, veil thickness, and the reduced-motion flag through `SeanceStreamContext`
     - Dispatch `open` on a 200 response, `reply-chunk` and `final-chunk` by segment, `done` on the `done` frame (update veil thickness from the frame), and `fail` on error, abort, or a stream that ends without `done`
     - Refresh after `done`; defer the refresh until the `final` segment ends when `closing` is true; retry up to two more times if the id is missing, then show the notice "The log could not be refreshed"; on 401 redirect to `/`
