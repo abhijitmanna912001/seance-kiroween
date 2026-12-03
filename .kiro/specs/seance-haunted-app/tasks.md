@@ -309,7 +309,7 @@ Long-running processes: do not start `next dev` from an automated task. `npm run
     - File `app/api/ask/route.status.test.ts`: 200 plus streamed UTF-8 body, 400, 401 for an unknown Session, 409 for `closing` and `closed`, provider not called on rejection, abort cancels the provider and records nothing, closing Exchange is followed by `final` frames in the same stream and then the Session is `closed`, a second in-flight request records nothing once the Session is `closing`
     - _Requirements: 4.1, 4.2, 4.8, 12.4, 12.11, 13.13_
 
-- [ ] 12. Checkpoint - Ensure all tests pass
+- [x] 12. Checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 13. Build shared presentational UI
