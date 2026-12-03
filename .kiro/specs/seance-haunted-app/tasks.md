@@ -380,7 +380,7 @@ Long-running processes: do not start `next dev` from an automated task. `npm run
     - Text input and submit control; trim the value; empty after trim shows a validation message and sends nothing; submit disabled while streaming and while the Session is `closing` or `closed`; input cleared and submit re-enabled when the reply completes
     - _Requirements: 3.1, 3.2, 3.3, 3.5, 3.6, 13.9_
 
-  - [ ] 15.5 Create the live log row, log shell, Spirit_Log Server Component, and fallback
+  - [x] 15.5 Create the live log row, log shell, Spirit_Log Server Component, and fallback
     - `live-exchange-row.tsx`: stateless; renders the In_Progress_Exchange through `ExchangeCard`; `aria-busy="true"` while streaming, no live-region attribute
     - `spirit-log-shell.tsx` (Client): renders the live row above `children`, hides it when `visibleLiveExchange(state, recordedIds)` is null, dispatches `reconciled(recordedIds)` in a layout effect, shows the in-character empty state only when `recordedCount === 0` and no live row is visible
     - `spirit-log.tsx` (async Server Component): calls `await cookies()` first (read only, never `.set` or `.delete`), then reads Exchanges from the store newest first, renders `SpiritLogShell` around `SpiritLogList`; it is always rendered inside its own `<Suspense>` boundary, and no segment config is exported
