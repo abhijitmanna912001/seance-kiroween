@@ -27,7 +27,7 @@ export function ApparitionFallback() {
           <div
             key={index}
             aria-hidden="true"
-            className="animate-pulse-glow rounded-lg border border-dashed border-border bg-card/40 p-4 motion-reduce:animate-none"
+            className="animate-pulse-glow rounded-xl border border-dashed border-border bg-card/40 p-4 motion-reduce:animate-none"
           >
             <div className="h-3 w-1/3 rounded-full bg-muted" />
             <div className="mt-3 h-3 w-5/6 rounded-full bg-muted" />

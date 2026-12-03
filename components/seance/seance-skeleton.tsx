@@ -22,7 +22,7 @@ export function SeanceSkeleton() {
           </section>
           <div
             aria-hidden="true"
-            className="flex flex-col gap-2 rounded-lg border border-border bg-card p-3"
+            className="flex flex-col gap-2 rounded-xl border border-border bg-card p-3"
           >
             <div className="h-4 w-12 rounded-full bg-muted" />
             <div className="h-2 w-full rounded-full bg-veil" />

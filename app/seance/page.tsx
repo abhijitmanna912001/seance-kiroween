@@ -19,7 +19,7 @@ export default function SeancePage() {
         <header className="flex flex-col items-start gap-4">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 rounded-full border border-border bg-card/60 px-3.5 py-1.5 text-sm text-muted-foreground backdrop-blur-sm transition-colors hover:bg-card hover:text-foreground motion-reduce:transition-none"
+            className="inline-flex items-center gap-2 rounded-4xl border border-border bg-card/60 px-3.5 py-1.5 text-sm text-muted-foreground backdrop-blur-sm transition-colors hover:bg-card hover:text-foreground motion-reduce:transition-none"
           >
             <ArrowLeftIcon aria-hidden="true" className="size-4" />
             Choose another spirit

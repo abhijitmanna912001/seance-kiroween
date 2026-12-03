@@ -56,7 +56,7 @@ function SpiritPickerInner({ spirits }: { spirits: readonly Spirit[] }) {
             <label
               key={spirit.id}
               className={cn(
-                "group relative flex cursor-pointer flex-col gap-3 border border-border bg-card/60 p-5 text-card-foreground backdrop-blur-md transition-transform duration-300 ease-out hover:-translate-y-1 hover:bg-card/80 has-focus-visible:-translate-y-1 has-focus-visible:ring-4 has-focus-visible:ring-ring/35 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:has-focus-visible:translate-y-0 lg:min-h-96 lg:gap-4 lg:p-6 2xl:min-h-[30rem] 2xl:gap-6 2xl:p-10",
+                "group relative flex cursor-pointer flex-col gap-3 rounded-xl border border-border bg-card/60 p-5 text-card-foreground backdrop-blur-md transition-transform duration-300 ease-out hover:-translate-y-1 hover:bg-card/80 has-focus-visible:-translate-y-1 has-focus-visible:ring-4 has-focus-visible:ring-ring/35 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:has-focus-visible:translate-y-0 lg:min-h-96 lg:gap-4 lg:p-6 2xl:min-h-[30rem] 2xl:gap-6 2xl:p-10",
                 ACCENT_VARS[spirit.accent ?? "primary"],
                 selected && "bg-card/80"
               )}
@@ -71,7 +71,7 @@ function SpiritPickerInner({ spirits }: { spirits: readonly Spirit[] }) {
               <span
                 aria-hidden="true"
                 className={cn(
-                  "pointer-events-none absolute inset-0 border border-(--spirit-accent) opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-has-focus-visible:opacity-100 motion-reduce:transition-none",
+                  "pointer-events-none absolute inset-0 rounded-xl border border-(--spirit-accent) opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-has-focus-visible:opacity-100 motion-reduce:transition-none",
                   selected && "opacity-100"
                 )}
               />

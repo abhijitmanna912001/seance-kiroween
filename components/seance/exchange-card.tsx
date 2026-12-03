@@ -19,7 +19,7 @@ export function ExchangeCard({
   return (
     <article
       className={cn(
-        "flex flex-col gap-3 rounded-lg border border-border bg-card p-4 text-card-foreground",
+        "flex flex-col gap-3 rounded-xl border border-border bg-card p-4 text-card-foreground",
         inProgress && "border-primary",
         className
       )}

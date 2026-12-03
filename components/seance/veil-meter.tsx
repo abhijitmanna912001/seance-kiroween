@@ -24,7 +24,7 @@ export function VeilMeter({ value, className }: VeilMeterProps) {
   return (
     <div
       className={cn(
-        "flex flex-col gap-2 rounded-lg border border-border bg-card p-3 text-card-foreground",
+        "flex flex-col gap-2 rounded-xl border border-border bg-card p-3 text-card-foreground",
         thin && "veil-thin",
         className
       )}

@@ -55,29 +55,31 @@ export function QuestionForm() {
       aria-label="Ask the spirit"
     >
       <div className="flex items-center gap-2">
-        <Input
-          type="text"
-          name="question"
-          value={value}
-          onChange={(event) => {
-            setValue(event.target.value)
-            if (validation) setValidation(null)
-          }}
-          disabled={disabled}
-          autoComplete="off"
-          placeholder="Ask the spirit a question…"
-          aria-label="Your question for the spirit"
-          aria-invalid={validation ? true : undefined}
-          aria-describedby={
-            [
-              validation ? "question-validation" : null,
-              showCounter ? "question-count" : null,
-            ]
-              .filter(Boolean)
-              .join(" ") || undefined
-          }
-          maxLength={MAX_QUESTION_LENGTH}
-        />
+        <div className="min-w-0 flex-1 rounded-lg bg-card/50 px-3">
+          <Input
+            type="text"
+            name="question"
+            value={value}
+            onChange={(event) => {
+              setValue(event.target.value)
+              if (validation) setValidation(null)
+            }}
+            disabled={disabled}
+            autoComplete="off"
+            placeholder="Ask the spirit a question…"
+            aria-label="Your question for the spirit"
+            aria-invalid={validation ? true : undefined}
+            aria-describedby={
+              [
+                validation ? "question-validation" : null,
+                showCounter ? "question-count" : null,
+              ]
+                .filter(Boolean)
+                .join(" ") || undefined
+            }
+            maxLength={MAX_QUESTION_LENGTH}
+          />
+        </div>
         <Button type="submit" disabled={disabled}>
           <PaperPlaneRight aria-hidden="true" data-icon="inline-start" />
           Ask
