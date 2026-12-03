@@ -29,8 +29,8 @@ Long-running processes: do not start `next dev` from an automated task. `npm run
     - Run `npm run test` and confirm exit status 0
     - _Requirements: 1.3, 1.4, 1.5_
 
-- [ ] 2. Enable Cache Components and verify the starter app still builds
-  - [ ] 2.1 Enable `cacheComponents` in `next.config.ts`, then verify with `npm run build`
+- [x] 2. Enable Cache Components and verify the starter app still builds
+  - [x] 2.1 Enable `cacheComponents` in `next.config.ts`, then verify with `npm run build`
     - Read `node_modules/next/dist/docs/01-app/03-api-reference/05-config/01-next-config-js/cacheComponents.md`, `01-app/01-getting-started/08-caching.md`, `01-app/02-guides/streaming.md` and `01-app/02-guides/migrating-to-cache-components.md` first
     - Update `next.config.ts` (currently an empty config) to export `{ cacheComponents: true, partialPrefetching: true }` typed as `NextConfig`, exactly as in the design section "Cache Components and Suspense Boundaries", subsection 1; `partialPrefetching` is set explicitly so no warning is logged
     - Do not add `dynamic`, `runtime`, `revalidate`, `fetchCache` or `experimental_ppr` exports anywhere under `app/`

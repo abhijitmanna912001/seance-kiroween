@@ -36,6 +36,25 @@
         "chatSessionId": "sess_9ad408c7-7788-4531-b30e-272701d1bac3",
         "timestamp": 1796269127771
       }
+    ],
+    "2.1 Enable `cacheComponents` in `next.config.ts`, then verify with `npm run build`": [
+      {
+        "executionId": "186fb937-467d-4da3-81c9-d1fe14e14ed8",
+        "chatSessionId": "sess_fb3ace62-082b-4777-875c-a7b49a46ddee",
+        "timestamp": 1796269328600
+      },
+      {
+        "executionId": "186fb937-467d-4da3-81c9-d1fe14e14ed8",
+        "chatSessionId": "sess_fb3ace62-082b-4777-875c-a7b49a46ddee",
+        "timestamp": 1796269394218
+      }
+    ],
+    "2. Enable Cache Components and verify the starter app still builds": [
+      {
+        "executionId": "186fb937-467d-4da3-81c9-d1fe14e14ed8",
+        "chatSessionId": "sess_fb3ace62-082b-4777-875c-a7b49a46ddee",
+        "timestamp": 1796269394269
+      }
     ]
   }
 }
