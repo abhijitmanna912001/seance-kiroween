@@ -228,8 +228,8 @@ Long-running processes: do not start `next dev` from an automated task. `npm run
 - [x] 9. Checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 10. Implement the Session_Route_Handler
-  - [ ] 10.1 Create `app/api/session/route.ts`
+- [x] 10. Implement the Session_Route_Handler
+  - [x] 10.1 Create `app/api/session/route.ts`
     - Read `node_modules/next/dist/docs/01-app/03-api-reference/03-file-conventions/route.md`, `01-app/01-getting-started/15-route-handlers.md` and `.../04-functions/cookies.md` first
     - Export only `POST`; do not export `dynamic` or any other segment config (design section "Cache Components and Suspense Boundaries", subsection 4); `POST` is never cached, and it may read and set cookies directly
     - `POST` with `{ spiritId }` creates a Session and sets the cookie (`HttpOnly`, `SameSite=Lax`); it first removes any Session named by the incoming cookie; it validates `spiritId` by calling the cached `getSpirit(id)` from the handler body (not a `"use cache"` directive in the handler); unknown `spiritId` returns a non-2xx JSON error
