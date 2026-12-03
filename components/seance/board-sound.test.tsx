@@ -145,9 +145,13 @@ describe("Board sound wiring", () => {
     const glides = events.filter((e) => e.kind === "glide")
     const dwells = events.filter((e) => e.kind === "dwell")
     expect(engine.playHesitation.mock.calls).toEqual([[HESITATION_MIN_MS]])
-    expect(engine.playSlide.mock.calls).toEqual(
-      glides.map((e) => [e.durationMs])
-    )
+    // One glide, from the rest position (50, 43) to YES at (15, 13).
+    expect(glides).toHaveLength(1)
+    expect(engine.playSlide).toHaveBeenCalledTimes(1)
+    const [slideMs, slideOptions] = engine.playSlide.mock.calls[0]
+    expect(slideMs).toBe(glides[0].durationMs)
+    expect(slideOptions?.x).toBe(15)
+    expect(slideOptions?.distance).toBeCloseTo(46.1, 1)
     expect(engine.playChime.mock.calls).toEqual(
       dwells.map((e) => [e.durationMs])
     )

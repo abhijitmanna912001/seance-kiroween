@@ -1,4 +1,5 @@
 import { clampVeil } from "@/lib/board/atmosphere"
+import { BOARD_WIDTH } from "@/lib/board/layout"
 
 /** Master_Gain_Cap. Master gain never exceeds this. */
 export const MASTER_GAIN_CAP = 0.3
@@ -52,4 +53,117 @@ export function soundMapping(veilThickness: number): SoundMappingResult {
 export function veilCrossings(previous: number, next: number): number[] {
   if (!(next <= previous)) return []
   return VEIL_CROSSING_THRESHOLDS.filter((t) => previous > t && t >= next)
+}
+
+// ---- Planchette scrape and stereo position (pure) ---------------------------
+
+/** Widest stereo pan for a slide, at the board's left and right edges. */
+export const PAN_MAX = 0.8
+/** Board units per millisecond that map to the top of the scrape band. */
+export const SCRAPE_SPEED_MAX = 0.1
+/** Speed used when a slide has no distance (board units per millisecond). */
+export const DEFAULT_SLIDE_SPEED = 0.04
+export const SCRAPE_CENTRE_HZ_MIN = 300
+export const SCRAPE_CENTRE_HZ_MAX = 1800
+/** Stick-slip segment lengths in milliseconds. */
+export const SCRAPE_SEGMENT_MS_MIN = 25
+export const SCRAPE_SEGMENT_MS_MAX = 90
+/** Level ranges (0 to 1) for the sticking and slipping segments. */
+export const SCRAPE_STICK_LEVEL_MIN = 0.1
+export const SCRAPE_STICK_LEVEL_MAX = 0.35
+export const SCRAPE_SLIP_LEVEL_MIN = 0.65
+export const SCRAPE_SLIP_LEVEL_MAX = 1
+/** Chance that a segment slips instead of sticks. */
+export const SCRAPE_SLIP_PROBABILITY = 0.5
+const SCRAPE_MAX_STEPS = 200
+
+/** Pan for a board x position (0 to BOARD_WIDTH): -PAN_MAX to PAN_MAX. */
+export function panForBoardX(x: number): number {
+  if (Number.isNaN(x)) return 0
+  const clamped = Math.min(Math.max(x, 0), BOARD_WIDTH)
+  // Each step is monotone, so floating-point rounding cannot reverse the order.
+  return PAN_MAX * ((2 * clamped - BOARD_WIDTH) / BOARD_WIDTH)
+}
+
+/** Board units per millisecond; the default when the input is unusable. */
+export function slideSpeed(
+  distance: number | undefined,
+  durationMs: number
+): number {
+  if (
+    distance === undefined ||
+    !Number.isFinite(distance) ||
+    distance < 0 ||
+    !(durationMs > 0)
+  ) {
+    return DEFAULT_SLIDE_SPEED
+  }
+  return distance / durationMs
+}
+
+/** Band-pass centre for a planchette speed. NaN and negatives give the floor. */
+export function scrapeCentreHz(speed: number): number {
+  const unit = Number.isFinite(speed)
+    ? Math.min(Math.max(speed / SCRAPE_SPEED_MAX, 0), 1)
+    : speed === Infinity
+      ? 1
+      : 0
+  return (
+    SCRAPE_CENTRE_HZ_MIN + (SCRAPE_CENTRE_HZ_MAX - SCRAPE_CENTRE_HZ_MIN) * unit
+  )
+}
+
+/** Small deterministic generator (mulberry32) for tests and fixed seeds. */
+export function createSeededRandom(seed: number): () => number {
+  let state = seed >>> 0
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0
+    let t = state
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+export interface ScrapeStep {
+  /** Start of the segment, from 0 up to but not including the duration. */
+  atMs: number
+  /** Amplitude factor from 0 to 1. */
+  level: number
+  /** Band-pass centre, from SCRAPE_CENTRE_HZ_MIN to SCRAPE_CENTRE_HZ_MAX. */
+  centreHz: number
+}
+
+/**
+ * Stick-slip friction for one glide: irregular segments that alternate between
+ * low "stick" and high "slip" levels, with a centre frequency that follows a
+ * bell-shaped speed profile whose mean is `averageSpeed`. All randomness comes
+ * from `random`, so the same generator state gives the same schedule.
+ */
+export function scrapeSchedule(
+  durationMs: number,
+  averageSpeed: number,
+  random: () => number
+): ScrapeStep[] {
+  if (!(durationMs > 0) || !Number.isFinite(durationMs)) return []
+  const peakSpeed = (Math.max(averageSpeed, 0) * Math.PI) / 2
+  const steps: ScrapeStep[] = []
+  let at = 0
+  while (at < durationMs && steps.length < SCRAPE_MAX_STEPS) {
+    const slip = random() < SCRAPE_SLIP_PROBABILITY
+    const [low, high] = slip
+      ? [SCRAPE_SLIP_LEVEL_MIN, SCRAPE_SLIP_LEVEL_MAX]
+      : [SCRAPE_STICK_LEVEL_MIN, SCRAPE_STICK_LEVEL_MAX]
+    steps.push({
+      atMs: at,
+      level: low + (high - low) * random(),
+      centreHz: scrapeCentreHz(
+        peakSpeed * Math.sin(Math.PI * (at / durationMs))
+      ),
+    })
+    at +=
+      SCRAPE_SEGMENT_MS_MIN +
+      (SCRAPE_SEGMENT_MS_MAX - SCRAPE_SEGMENT_MS_MIN) * random()
+  }
+  return steps
 }

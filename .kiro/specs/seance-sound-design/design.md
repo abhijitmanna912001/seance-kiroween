@@ -401,6 +401,35 @@ reduced motion (where the driver reports glides of 0 ms and no hesitation) plays
 chimes only and no sound is muted by the preference (Requirement 12.1). With
 sound off, `engineRef.current` is null and every report is a no-op.
 
+### Atmosphere: reverb, scrape, pan and dead air
+`createSoundEngine(context, { random })` takes an injected random generator
+(default `Math.random`). Tests pass `createSeededRandom(seed)` from
+`lib/sound/mapping.ts`, so the noise buffer, the impulse response and every
+scrape schedule are deterministic.
+- **Room reverb (Requirement 16).** At creation the engine fills one stereo
+  `AudioBuffer` of 2.5 s with noise times `exp(-6.9 * i / N)` (-60 dB), puts it
+  in one `ConvolverNode` that feeds the master, and creates a wet send gain of
+  0.3 (`REVERB_WET`, never above `REVERB_WET_MAX` 0.35) into it. `startVoice`
+  connects each Event_Sound envelope to the master (dry, unity) and to the wet
+  send. Creaks, beats and the swell are dry.
+- **Scrape (Requirement 17).** `scrapeSchedule(durationMs, averageSpeed,
+  random)` in `lib/sound/mapping.ts` returns steps `{ atMs, level, centreHz }`.
+  Segments last 25 to 90 ms and alternate at random between stick levels (0.1
+  to 0.35) and slip levels (0.65 to 1). `centreHz` is `scrapeCentreHz` of a
+  bell-shaped speed `mean * pi/2 * sin(pi * t / T)`, 300 Hz at rest to 1800 Hz at
+  0.1 units per ms. The slide graph is noise, band-pass, a friction gain that
+  takes the levels with 4 ms jumps, a stereo panner, then the voice envelope
+  (peak 0.45), so the level never exceeds the ceiling.
+- **Pan (Requirement 18).** `panForBoardX(x)` maps 0 to `BOARD_WIDTH` to -0.8 to
+  0.8 (clamped, 0 for NaN). The `glide` Board_Event carries `x` and `distance`
+  from `moveTo` (the distance is measured from the motion values before the
+  animation starts). The hook calls `playSlide(durationMs, { x, distance })`
+  and keeps the one-argument call when the event has neither.
+- **Dead air (Requirement 19).** One `duck` gain sits after the drone and wind
+  gains, so `setVeil` and `closingFade` keep driving those gains. A hesitation
+  voice ramps `duck` to 0.1 over 150 ms. When the last live hesitation voice is
+  cleaned up, `duck` ramps to 1 over 400 ms. `releaseEventSounds` ramps it to 1
+  over 5 ms, because skip and cancel mark the voices as releasing first.
 #### Skip, cancel and gating
 
 `TurnScope.skip()` finishes everything at once: the board settles with one

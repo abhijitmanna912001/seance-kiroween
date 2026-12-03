@@ -88,6 +88,19 @@ describe("useSoundEngineEvents", () => {
     vi.useRealTimers()
   })
 
+  it("passes the planchette position and distance of a glide to the slide", () => {
+    const { engine, result } = setup()
+    result.current.reportBoardEvent({
+      type: "glide",
+      durationMs: 600,
+      x: 15,
+      distance: 46,
+    })
+    expect(engine!.playSlide).toHaveBeenCalledWith(600, {
+      x: 15,
+      distance: 46,
+    })
+  })
   it("forwards board events to the matching engine methods without re-rendering", () => {
     const { engine, counter, result } = setup()
     const before = counter.renders

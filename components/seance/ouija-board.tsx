@@ -200,7 +200,12 @@ export function OuijaBoard({
     const driver = createBoardSequenceDriver({
       moveTo(position, durationMs = 0) {
         if (!alive) return
-        reportRef.current?.({ type: "glide", durationMs })
+        reportRef.current?.({
+          type: "glide",
+          durationMs,
+          x: position.x,
+          distance: Math.hypot(position.x - x.get(), position.y - y.get()),
+        })
         x.stop()
         y.stop()
         if (reducedRef.current || durationMs <= 0) {

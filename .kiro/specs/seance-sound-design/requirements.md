@@ -285,6 +285,33 @@ Assumption: the AudioContext is created and resumed synchronously inside the ges
 6. WHEN a skip or a cancel occurs, THE Audio_Engine SHALL leave the ambient layer, the heartbeat, the veil creaks and the swell unchanged, since they follow the Veil_Thickness and the closing rules and not the Turn_Scope.
 7. WHEN a skip or a cancel occurs more than once, or a cancel follows a skip, or no Event_Sound is live, THE Audio_Engine SHALL do nothing further and raise no error.
 
+### Requirement 16: Room reverb
+**User Story:** As a visitor, I want the event sounds to sound as if they happen in a large empty room, so that the board feels haunted and not like a UI.
+#### Acceptance Criteria
+1. THE Audio_Engine SHALL generate one stereo impulse response in code, from decaying noise of about 2.5 seconds and from no audio file, and SHALL use it in one ConvolverNode.
+2. THE Audio_Engine SHALL send each Event_Sound (hesitation creak, slide, chime and word tick) to the ConvolverNode through a wet send whose gain is greater than 0 and at most 0.35, and SHALL send no veil creak, heartbeat beat, swell or ambient layer to it.
+3. THE dry and wet balance SHALL be set by named constants, the dry path being the voice itself at unity gain.
+4. THE reverb SHALL NOT change the Master_Gain cap, the Event_Sound_Cap or the Voice_Cap, and the impulse response SHALL be built with the engine's injected random generator, so a seeded generator gives the same response.
+### Requirement 17: Planchette scrape
+**User Story:** As a visitor, I want the planchette to scrape across the board, so that the slide sounds like friction and not a sweep.
+#### Acceptance Criteria
+1. THE slide SHALL be band-passed noise whose amplitude jumps irregularly between low "stick" levels (0.1 to 0.35) and high "slip" levels (0.65 to 1) in segments of 25 to 90 ms.
+2. THE centre frequency of the slide's band-pass SHALL follow the planchette speed, from 300 Hz at rest to 1800 Hz at 0.1 board units per millisecond, along a bell-shaped speed profile over the glide with the mean speed given by the distance divided by `durationMs`, and SHALL use a default speed when the distance is unknown.
+3. THE slide SHALL keep a peak gain of 0.45 before Master_Gain at most, and its length SHALL equal `durationMs` (at most `GLIDE_MS`).
+4. THE stick-slip schedule SHALL come from a pure function of the duration, the speed and a random generator, so a seeded generator gives the same schedule.
+### Requirement 18: Slide stereo position
+**User Story:** As a visitor with earphones, I want the scrape to move with the planchette, so that I hear where it is.
+#### Acceptance Criteria
+1. THE Audio_Engine SHALL play each slide through a stereo panner set from the planchette x position, from -0.8 at the left edge of the board to 0.8 at the right edge, clamped for positions outside the board, clamped also for infinities, with 0 for no position or NaN.
+2. WHEN the Board_Driver calls `moveTo(position, durationMs)`, THE Seance_App SHALL report the target x position and the distance from the current position with the glide Board_Event, and SHALL leave the schedule and the actuator calls unchanged.
+### Requirement 19: Dead air
+**User Story:** As a visitor, I want the room to go quiet while the planchette hesitates, so that the hesitation feels tense.
+#### Acceptance Criteria
+1. WHILE a hesitation creak plays, THE Audio_Engine SHALL duck the drone and the wind to 10% of their level over 150 ms, through one shared gain after them, so the veil mapping of those layers is unchanged.
+2. WHEN the hesitation ends, THE Audio_Engine SHALL restore the drone and the wind over 400 ms, and WHEN several hesitations overlap, only after the last one ends.
+3. WHEN a skip or a cancel releases the Event_Sounds, THE Audio_Engine SHALL restore the drone and the wind at once, with only a click-free ramp of 5 ms.
+4. A slide, a chime and a word tick SHALL NOT duck the ambient layer.
+
 ## Out of Scope
 
 - Recorded audio files and music.

@@ -12,20 +12,28 @@ import {
   WORD_TICK_MIN_GAP_MS,
   createSoundEngine,
 } from "@/lib/sound/engine"
-import { FADE_TIME_MS, MASTER_GAIN_CAP } from "@/lib/sound/mapping"
+import {
+  FADE_TIME_MS,
+  MASTER_GAIN_CAP,
+  createSeededRandom,
+} from "@/lib/sound/mapping"
 import {
   FakeAudioContext,
   FakeBiquad,
   FakeBufferSource,
   FakeCompressor,
+  FakeConvolver,
+  FakePanner,
   FakeGain,
   FakeOscillator,
   asAudioContext,
 } from "@/lib/sound/test-support/fake-audio"
 
-function setup() {
+function setup(seed = 7) {
   const ctx = new FakeAudioContext((ms) => vi.advanceTimersByTime(ms))
-  const engine = createSoundEngine(asAudioContext(ctx))
+  const engine = createSoundEngine(asAudioContext(ctx), {
+    random: createSeededRandom(seed),
+  })
   const master = ctx.created[0] as FakeGain
   const baseline = new Set(ctx.created)
   // Gains created by ambient setup: master, drone gain, wind gain.
@@ -453,14 +461,16 @@ describe("sound engine audibility on small speakers", () => {
     }
   )
 
-  it("sweeps the slide's band-pass noise from 300 to 1800 Hz", () => {
+  it("builds the slide from band-passed noise with a stick-slip gain", () => {
     const t = setup()
-    const [env] = t.newVoices(() => t.engine.playSlide(600))
+    const [env] = t.newVoices(() => t.engine.playSlide(900))
     const { filters, noise, oscillators } = upstream(t, env)
     const bp = filters.find((f) => f.type === "bandpass")
     expect(noise).toHaveLength(1)
     expect(oscillators).toHaveLength(0)
-    expect(bp?.frequency.events.map((e) => e.value)).toEqual([300, 1800])
+    const hz = bp!.frequency.events.map((e) => e.value)
+    expect(Math.min(...hz)).toBeGreaterThanOrEqual(300)
+    expect(Math.max(...hz)).toBeLessThanOrEqual(1800)
   })
 
   it("builds the chime from partials near 880 and 1320 Hz", () => {
@@ -557,5 +567,290 @@ describe("sound engine audibility on small speakers", () => {
     t.engine.playSwell()
     for (let i = 0; i < 20; i++) t.engine.playCreak()
     expect(t.voices().length).toBeLessThanOrEqual(12)
+  })
+})
+
+/** Atmosphere: reverb, scrape, pan and dead air. Literal values throughout;
+ * the engine gets a seeded random generator so every run is the same. */
+describe("sound engine atmosphere", () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+  type Graph = ReturnType<typeof setup>
+  const convolverOf = (t: Graph) =>
+    t.ctx.created.find((n): n is FakeConvolver => n instanceof FakeConvolver)!
+  const wetSendOf = (t: Graph) => {
+    const convolver = convolverOf(t)
+    return t.ctx.created.find(
+      (n): n is FakeGain => n instanceof FakeGain && n.outputs.has(convolver)
+    )!
+  }
+  const duckOf = (t: Graph) => [...t.droneGain.outputs][0] as FakeGain
+  /** Nodes that feed `env`. */
+  function feeders(t: Graph, env: FakeGain) {
+    const reaches = (node: unknown, seen = new Set<unknown>()): boolean => {
+      if (node === env) return true
+      if (seen.has(node)) return false
+      seen.add(node)
+      return [...(node as FakeGain).outputs].some((n) => reaches(n, seen))
+    }
+    return t.ctx.created.filter((n) => n !== env && reaches(n))
+  }
+  /** The stick-slip gain: the plain gain between the band-pass and panner. */
+  function frictionOf(t: Graph, env: FakeGain) {
+    return feeders(t, env).find(
+      (n): n is FakeGain =>
+        n instanceof FakeGain &&
+        [...n.outputs].some((o) => o instanceof FakePanner)
+    )!
+  }
+  const bandpassOf = (t: Graph, env: FakeGain) =>
+    feeders(t, env).find(
+      (n): n is FakeBiquad => n instanceof FakeBiquad && n.type === "bandpass"
+    )!
+
+  describe("room reverb", () => {
+    it("generates one 2.5 s stereo impulse response in code", () => {
+      const t = setup()
+      expect(t.ctx.impulseBuffersCreated).toBe(1)
+      const buffer = convolverOf(t).buffer!
+      // The fake context runs at 8000 Hz.
+      expect(buffer.length).toBe(20000)
+      expect(buffer.numberOfChannels).toBe(2)
+    })
+
+    it("decays: the start is much louder than the tail", () => {
+      const t = setup()
+      const data = convolverOf(t).buffer!.getChannelData(0)
+      const rms = (from: number, to: number) => {
+        let sum = 0
+        for (let i = from; i < to; i++) sum += data[i] * data[i]
+        return Math.sqrt(sum / (to - from))
+      }
+      const head = rms(0, 2000)
+      const tail = rms(18000, 20000)
+      expect(head).toBeGreaterThan(0.1)
+      expect(tail).toBeLessThan(head / 20)
+    })
+
+    it("is deterministic for a seed and differs between seeds", () => {
+      const a = convolverOf(setup(1)).buffer!.getChannelData(0)
+      const b = convolverOf(setup(1)).buffer!.getChannelData(0)
+      const c = convolverOf(setup(2)).buffer!.getChannelData(0)
+      expect(Array.from(a.slice(0, 50))).toEqual(Array.from(b.slice(0, 50)))
+      expect(Array.from(a.slice(0, 50))).not.toEqual(Array.from(c.slice(0, 50)))
+    })
+
+    it("keeps the wet send above 0 and at most 0.35, into the master", () => {
+      const t = setup()
+      const send = wetSendOf(t)
+      expect(send.gain.value).toBeGreaterThanOrEqual(0.2)
+      expect(send.gain.value).toBeLessThanOrEqual(0.35)
+      expect(convolverOf(t).outputs.has(t.master)).toBe(true)
+    })
+
+    it("sends event sounds to the reverb and nothing else", () => {
+      const t = setup()
+      t.engine.setVeil(10)
+      const send = wetSendOf(t)
+      const eventPlays = [
+        () => t.engine.playHesitation(500),
+        () => t.engine.playSlide(500),
+        () => t.engine.playChime(500),
+        () => t.engine.playWordTick(),
+      ]
+      for (const play of eventPlays) {
+        const [env] = t.newVoices(play)
+        expect(env.outputs.has(send)).toBe(true)
+        expect(env.outputs.has(t.master)).toBe(true)
+      }
+      const others = [
+        () => t.engine.playCreak(),
+        () => t.engine.setHeartbeatActive(true),
+        () => t.engine.playSwell(),
+      ]
+      for (const play of others) {
+        const [env] = t.newVoices(play)
+        expect(env.outputs.has(send)).toBe(false)
+      }
+    })
+
+    it("keeps the master cap at 0.3", () => {
+      const t = setup()
+      t.engine.fadeIn()
+      expect(t.master.gain.peak()).toBeLessThanOrEqual(0.3)
+    })
+  })
+
+  describe("scrape", () => {
+    it("keeps the 0.45 peak ceiling and the length from durationMs", () => {
+      const t = setup()
+      const [env] = t.newVoices(() => t.engine.playSlide(700, { x: 20 }))
+      expect(env.gain.peak()).toBeCloseTo(0.45, 2)
+      expect(env.gain.peak()).toBeLessThanOrEqual(0.45 + 1e-9)
+      expect(t.lengthMs(env)).toBe(700)
+    })
+
+    it("jumps irregularly between sticking and slipping levels", () => {
+      const t = setup()
+      const [env] = t.newVoices(() => t.engine.playSlide(900))
+      const levels = frictionOf(t, env)
+        .gain.events.filter((e) => e.type === "linear" || e.time === 0)
+        .map((e) => e.value)
+      expect(levels.length).toBeGreaterThanOrEqual(8)
+      for (const level of levels) {
+        expect(level).toBeGreaterThanOrEqual(0.1)
+        expect(level).toBeLessThanOrEqual(1)
+      }
+      expect(new Set(levels.map((v) => v.toFixed(3))).size).toBeGreaterThan(5)
+      // Both low (sticking) and high (slipping) segments occur.
+      expect(levels.every((v) => v <= 0.35 || v >= 0.65)).toBe(true)
+      expect(Math.min(...levels)).toBeLessThanOrEqual(0.35)
+      expect(Math.max(...levels)).toBeGreaterThanOrEqual(0.65)
+    })
+
+    it("is deterministic for a seed", () => {
+      const run = (seed: number) => {
+        const t = setup(seed)
+        const [env] = t.newVoices(() => t.engine.playSlide(900))
+        return frictionOf(t, env).gain.events.map((e) => e.value)
+      }
+      expect(run(3)).toEqual(run(3))
+      expect(run(3)).not.toEqual(run(4))
+    })
+
+    it("lets the centre frequency follow the planchette speed", () => {
+      const centreRange = (distance: number) => {
+        const t = setup()
+        const [env] = t.newVoices(() =>
+          t.engine.playSlide(900, { x: 50, distance })
+        )
+        const hz = bandpassOf(t, env).frequency.events.map((e) => e.value)
+        return { min: Math.min(...hz), max: Math.max(...hz) }
+      }
+      const slow = centreRange(5)
+      const fast = centreRange(90)
+      expect(slow.min).toBeGreaterThanOrEqual(300)
+      expect(slow.max).toBeLessThan(600)
+      expect(fast.max).toBeGreaterThanOrEqual(1700)
+      expect(fast.max).toBeLessThanOrEqual(1800)
+      // The sweep rises and falls with the bell-shaped speed.
+      const t = setup()
+      const [env] = t.newVoices(() =>
+        t.engine.playSlide(900, { x: 50, distance: 90 })
+      )
+      const hz = bandpassOf(t, env).frequency.events.map((e) => e.value)
+      expect(hz[hz.length - 1]).toBeLessThan(Math.max(...hz))
+      expect(hz[0]).toBeLessThan(Math.max(...hz))
+    })
+  })
+
+  describe("stereo pan", () => {
+    const panOf = (x: number | undefined) => {
+      const t = setup()
+      const [env] = t.newVoices(() =>
+        t.engine.playSlide(500, x === undefined ? {} : { x })
+      )
+      const panner = feeders(t, env).find(
+        (n): n is FakePanner => n instanceof FakePanner
+      )!
+      expect(panner.outputs.has(env)).toBe(true)
+      return panner.pan.value
+    }
+    it("pans by the planchette x position from -0.8 to 0.8", () => {
+      expect(panOf(0)).toBeCloseTo(-0.8, 5)
+      expect(panOf(15)).toBeCloseTo(-0.56, 5)
+      expect(panOf(50)).toBeCloseTo(0, 5)
+      expect(panOf(85)).toBeCloseTo(0.56, 5)
+      expect(panOf(100)).toBeCloseTo(0.8, 5)
+    })
+    it("clamps off-board positions and centres a missing one", () => {
+      expect(panOf(-40)).toBeCloseTo(-0.8, 5)
+      expect(panOf(240)).toBeCloseTo(0.8, 5)
+      expect(panOf(Number.NaN)).toBe(0)
+      expect(panOf(undefined)).toBe(0)
+    })
+  })
+
+  describe("dead air", () => {
+    it("ducks drone and wind to 10% over 150 ms while a hesitation plays", () => {
+      const t = setup()
+      const duck = duckOf(t)
+      expect(duck.gain.value).toBe(1)
+      expect(t.windGain.outputs.has(duck)).toBe(true)
+      const start = t.ctx.currentTime
+      t.engine.playHesitation(1000)
+      const last = duck.gain.lastEvent()
+      expect(last?.value).toBeCloseTo(0.1, 5)
+      expect(last?.time).toBeCloseTo(start + 0.15, 5)
+    })
+
+    it("restores over 400 ms when the hesitation ends", () => {
+      const t = setup()
+      const duck = duckOf(t)
+      t.engine.playHesitation(1000)
+      t.ctx.advance(1000)
+      const last = duck.gain.lastEvent()
+      expect(last?.value).toBe(1)
+      expect(last?.time).toBeCloseTo(1 + 0.4, 2)
+    })
+
+    it.each(["skip", "cancel"] as const)("restores at once on %s", (mode) => {
+      const t = setup()
+      const duck = duckOf(t)
+      t.engine.playHesitation(1000)
+      t.ctx.advance(300)
+      const now = t.ctx.currentTime
+      t.engine.releaseEventSounds(mode)
+      const last = duck.gain.lastEvent()
+      expect(last?.value).toBe(1)
+      expect(last!.time - now).toBeLessThanOrEqual(0.01)
+      // The later cleanup of the faded voice does not duck again.
+      t.ctx.advance(500)
+      expect(duck.gain.lastEvent()?.value).toBe(1)
+    })
+
+    it("restores only when the last overlapping hesitation ends", () => {
+      const t = setup()
+      const duck = duckOf(t)
+      t.engine.playHesitation(600)
+      t.ctx.advance(300)
+      t.engine.playHesitation(600)
+      t.ctx.advance(400)
+      expect(duck.gain.lastEvent()?.value).toBeCloseTo(0.1, 5)
+      t.ctx.advance(300)
+      expect(duck.gain.lastEvent()?.value).toBe(1)
+    })
+
+    it("restores when the hesitation ends even if a slide, chime or tick still plays", () => {
+      const t = setup()
+      const duck = duckOf(t)
+      t.engine.playHesitation(500)
+      t.engine.playSlide(900)
+      t.engine.playChime(700)
+      t.engine.playWordTick()
+      t.ctx.advance(500)
+      expect(duck.gain.lastEvent()?.value).toBe(1)
+      expect(duck.gain.lastEvent()?.time).toBeCloseTo(0.5 + 0.4, 2)
+    })
+
+    it("leaves the drone and wind levels to the veil, and other voices alone", () => {
+      const t = setup()
+      const duck = duckOf(t)
+      t.engine.playSlide(500)
+      t.engine.playChime(500)
+      t.engine.playWordTick()
+      t.engine.playHesitation(0)
+      expect(duck.gain.events).toHaveLength(0)
+      t.engine.playHesitation(1000)
+      const duckEvents = duck.gain.events.length
+      const droneBefore = t.droneGain.gain.lastEvent()!.value
+      t.engine.setVeil(10)
+      expect(duck.gain.events).toHaveLength(duckEvents)
+      expect(t.droneGain.gain.lastEvent()!.value).toBeGreaterThan(droneBefore)
+    })
   })
 })

@@ -78,6 +78,13 @@ export class FakeBiquad extends FakeNode {
   gain = new FakeParam(0)
 }
 
+export class FakePanner extends FakeNode {
+  pan = new FakeParam(0)
+}
+export class FakeConvolver extends FakeNode {
+  buffer: FakeBuffer | null = null
+  normalize = true
+}
 export class FakeCompressor extends FakeNode {
   threshold = new FakeParam(-24)
   knee = new FakeParam(30)
@@ -113,12 +120,18 @@ export class FakeBufferSource extends FakeSource {
 }
 
 export class FakeBuffer {
-  private readonly data: Float32Array
-  constructor(readonly length: number) {
-    this.data = new Float32Array(length)
+  private readonly data: Float32Array[]
+  constructor(
+    readonly length: number,
+    readonly numberOfChannels = 1
+  ) {
+    this.data = Array.from(
+      { length: numberOfChannels },
+      () => new Float32Array(length)
+    )
   }
-  getChannelData() {
-    return this.data
+  getChannelData(channel = 0) {
+    return this.data[channel]
   }
 }
 
@@ -127,7 +140,10 @@ export class FakeAudioContext {
   state: "running" | "suspended" | "closed" = "running"
   destination = new FakeNode(this)
   created: FakeNode[] = []
+  /** Mono buffers only: the shared noise buffer (Property 7). */
   buffersCreated = 0
+  /** Multi-channel buffers: the generated reverb impulse response. */
+  impulseBuffersCreated = 0
   private nowMs = 0
   private activeSources = new Set<FakeSource>()
 
@@ -159,9 +175,16 @@ export class FakeAudioContext {
   createDynamicsCompressor() {
     return this.register(new FakeCompressor(this))
   }
-  createBuffer(_channels: number, length: number) {
-    this.buffersCreated++
-    return new FakeBuffer(length)
+  createStereoPanner() {
+    return this.register(new FakePanner(this))
+  }
+  createConvolver() {
+    return this.register(new FakeConvolver(this))
+  }
+  createBuffer(channels: number, length: number) {
+    if (channels === 1) this.buffersCreated++
+    else this.impulseBuffersCreated++
+    return new FakeBuffer(length, channels)
   }
 
   async resume() {

@@ -167,6 +167,19 @@ Colors come from theme tokens only, and the Next.js docs in `node_modules/next/d
 - [x] 6. Final checkpoint - Ensure all tests pass
   - Run `npm run test`, `npm run typecheck` and `npm run lint`. Confirm `package.json` gained no dependencies, `git diff` shows no change under `lib/board/` or to `lib/sound/mapping.ts`, `app/layout.tsx` has no `"use client"`, and no `useMemo`, `useCallback` or `React.memo` appears under `components/sound` or `lib/sound`. Ensure all tests pass, ask the user if questions arise.
 
+- [x] 7. Atmosphere: reverb, scrape, pan and dead air
+  - [x] 7.1 Add pure helpers to `lib/sound/mapping.ts`: `panForBoardX`, `scrapeCentreHz`, `slideSpeed`, `scrapeSchedule`, `createSeededRandom` and their named constants
+    - _Requirements: 17.1, 17.2, 17.4, 18.1_
+  - [x] 7.2 Add the room reverb to `lib/sound/engine.ts`: generated 2.5 s stereo impulse response, `ConvolverNode`, wet send of at most 0.35 from Event_Sounds, injected `random`
+    - _Requirements: 16.1, 16.2, 16.3, 16.4_
+  - [x] 7.3 Rebuild the slide as stick-slip scrape with the centre frequency following the speed
+    - _Requirements: 17.1, 17.2, 17.3_
+  - [x] 7.4 Pan the slide: `StereoPannerNode` in the slide, `SlideOptions`, `x` and `distance` on the glide event, reported from `moveTo` in `ouija-board.tsx` and forwarded by the hook
+    - _Requirements: 18.1, 18.2_
+  - [x] 7.5 Add dead air: shared `duck` gain, duck while a hesitation plays, restore over 400 ms, restore at once on skip and cancel
+    - _Requirements: 19.1, 19.2, 19.3, 19.4_
+  - [x] 7.6 Write tests with literal values and seeded randomness: `lib/sound/mapping.scrape.test.ts` (examples and properties), the atmosphere block in `lib/sound/engine.test.ts`, the hook and board wiring tests; re-run the mutation checks
+    - _Requirements: 16 to 19_
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for a faster MVP; the seven property tests (1.2 to 1.7 and 2.3) are required.
@@ -193,7 +206,10 @@ Colors come from theme tokens only, and the Next.js docs in `node_modules/next/d
     { "id": 11, "tasks": ["5.5"] },
     { "id": 12, "tasks": ["5.6"] },
     { "id": 13, "tasks": ["5.7"] },
-    { "id": 14, "tasks": ["6"] }
+    { "id": 14, "tasks": ["6"] },
+    { "id": 15, "tasks": ["7.1"] },
+    { "id": 16, "tasks": ["7.2", "7.3", "7.4", "7.5"] },
+    { "id": 17, "tasks": ["7.6"] }
   ]
 }
 ```

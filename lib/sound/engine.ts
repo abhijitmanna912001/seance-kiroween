@@ -7,6 +7,10 @@ import {
 import {
   FADE_TIME_MS,
   MASTER_GAIN_CAP,
+  SCRAPE_CENTRE_HZ_MIN,
+  panForBoardX,
+  scrapeSchedule,
+  slideSpeed,
   soundMapping,
 } from "@/lib/sound/mapping"
 
@@ -24,12 +28,23 @@ export const WORD_TICK_MIN_GAP_MS = 80
 /** Minimum gap between veil creak start times (Req 6.3). */
 export const CREAK_MIN_GAP_MS = 500
 
+/** Where a slide happens on the board. Both fields are optional. */
+export interface SlideOptions {
+  /** Board x position (0 to BOARD_WIDTH) the planchette moves to. */
+  x?: number
+  /** Board distance of the move, in board units. */
+  distance?: number
+}
+export interface SoundEngineOptions {
+  /** Source of randomness in [0, 1). Tests inject a seeded generator. */
+  random?: () => number
+}
 export interface AmbientSoundHandle {
   /** Ramp Drone_Gain / Wind_Filter_Frequency from the Sound_Mapping. */
   setVeil(veilThickness: number): void
   /** Event_Sounds. Each no-ops past the caps. Lengths follow the arguments. */
   playHesitation(durationMs: number): void
-  playSlide(durationMs: number): void
+  playSlide(durationMs: number, options?: SlideOptions): void
   playChime(durationMs?: number): void
   playWordTick(): void
   /** Veil creak (not an Event_Sound). */
@@ -81,10 +96,26 @@ const CREAK_NOISE_Q = 1.5
 const CREAK_WEIGHT_FUNDAMENTAL = 0.5
 const CREAK_WEIGHT_DETUNED = 0.3
 const CREAK_WEIGHT_NOISE = 0.2
-// Slide: bandpassed noise sweep.
-const SLIDE_SWEEP_HZ_START = 300
-const SLIDE_SWEEP_HZ_END = 1800
-const SLIDE_Q = 2
+// Slide: stick-slip scrape. Segment levels, lengths and the centre-frequency
+// range come from lib/sound/mapping.ts (scrapeSchedule, scrapeCentreHz).
+const SCRAPE_Q = 2
+/** Ramp that turns each stick-slip jump into a fast, click-free step. */
+const SCRAPE_JUMP_MS = 4
+// Room reverb: a generated impulse response and a wet send from event sounds.
+// The dry path is the voice itself at unity, so the wet send level is the
+// balance. It stays at or below REVERB_WET_MAX.
+const REVERB_SECONDS = 2.5
+const REVERB_CHANNELS = 2
+/** Amplitude decay over the whole response: 6.9 is -60 dB. */
+const REVERB_DECAY_RATE = 6.9
+const REVERB_WET_MAX = 0.35
+const REVERB_WET = 0.3
+// Dead air: drone and wind duck while the planchette hesitates.
+const DEAD_AIR_LEVEL = 0.1
+const DEAD_AIR_DUCK_MS = 150
+const DEAD_AIR_RESTORE_MS = 400
+/** Skip and cancel restore at once, with only a click-free ramp. */
+const DEAD_AIR_IMMEDIATE_MS = 5
 // Chime: two partials with a soft exponential decay.
 const CHIME_PARTIAL_HZ_LOW = 880
 const CHIME_PARTIAL_HZ_HIGH = 1320
@@ -173,6 +204,9 @@ interface VoiceBuilder {
   /** Tracks a source; it is started at t0 and stopped at t1. */
   oscillator: (type: OscillatorType, frequencyHz: number) => OscillatorNode
   noise: () => AudioBufferSourceNode
+  /** Randomness for this voice; the engine's injected generator. */
+  random: () => number
+  panner: (pan: number) => StereoPannerNode
   filter: (
     type: BiquadFilterType,
     frequencyHz: number,
@@ -193,7 +227,11 @@ function safely(fn: () => void) {
  * The engine never creates the context and never touches window, document or
  * React. It fades Master_Gain in on creation. Throws if node creation fails.
  */
-export function createSoundEngine(context: AudioContext): AmbientSoundHandle {
+export function createSoundEngine(
+  context: AudioContext,
+  options: SoundEngineOptions = {}
+): AmbientSoundHandle {
+  const random = options.random ?? Math.random
   const ambientNodes: AudioNode[] = []
   const ambientSources: Source[] = []
 
@@ -216,6 +254,8 @@ export function createSoundEngine(context: AudioContext): AmbientSoundHandle {
   let droneGain: GainNode
   let windGain: GainNode
   let windFilter: BiquadFilterNode
+  let duck: GainNode
+  let wetSend: GainNode
 
   function rampMaster(target: number, ms: number) {
     ramp(master.gain, Math.min(Math.max(target, 0), MASTER_GAIN_CAP), ms)
@@ -238,14 +278,13 @@ export function createSoundEngine(context: AudioContext): AmbientSoundHandle {
     const data = noiseBuffer.getChannelData(0)
     let last = 0
     for (let i = 0; i < data.length; i++) {
-      last = (last + 0.04 * (Math.random() * 2 - 1)) / 1.04
+      last = (last + 0.04 * (random() * 2 - 1)) / 1.04
       data[i] = last * 12
     }
 
     const t = context.currentTime
     droneGain = ambientTrack(context.createGain())
     droneGain.gain.setValueAtTime(0, t)
-    droneGain.connect(master)
     for (const hz of [55, 55.7]) {
       const osc = ambientTrack(context.createOscillator())
       osc.type = "sine"
@@ -257,7 +296,6 @@ export function createSoundEngine(context: AudioContext): AmbientSoundHandle {
 
     windGain = ambientTrack(context.createGain())
     windGain.gain.setValueAtTime(0, t)
-    windGain.connect(master)
     windFilter = ambientTrack(context.createBiquadFilter())
     windFilter.type = "lowpass"
     windFilter.connect(windGain)
@@ -267,6 +305,34 @@ export function createSoundEngine(context: AudioContext): AmbientSoundHandle {
     wind.connect(windFilter)
     wind.start(t)
     ambientSources.push(wind)
+    // Dead air: one shared gain after the drone and the wind.
+    duck = ambientTrack(context.createGain())
+    droneGain.connect(duck)
+    windGain.connect(duck)
+    duck.connect(master)
+    // Reverb: generated impulse response, wet send into the master.
+    const irLength = Math.max(
+      1,
+      Math.floor(context.sampleRate * REVERB_SECONDS)
+    )
+    const impulse = context.createBuffer(
+      REVERB_CHANNELS,
+      irLength,
+      context.sampleRate
+    )
+    for (let channel = 0; channel < REVERB_CHANNELS; channel++) {
+      const ir = impulse.getChannelData(channel)
+      for (let i = 0; i < ir.length; i++) {
+        ir[i] =
+          (random() * 2 - 1) * Math.exp((-REVERB_DECAY_RATE * i) / irLength)
+      }
+    }
+    const convolver = ambientTrack(context.createConvolver())
+    convolver.buffer = impulse
+    convolver.connect(master)
+    wetSend = ambientTrack(context.createGain())
+    wetSend.gain.value = Math.min(REVERB_WET, REVERB_WET_MAX)
+    wetSend.connect(convolver)
   } catch (error) {
     for (const s of ambientSources) safely(() => s.stop())
     for (const n of ambientNodes) safely(() => n.disconnect())
@@ -298,6 +364,22 @@ export function createSoundEngine(context: AudioContext): AmbientSoundHandle {
   const tails = new Set<Voice>()
   let nextVoiceId = 1
 
+  /** True while the drone and wind are ducked for a hesitation. */
+  let ducked = false
+  /** Ducks while a hesitation voice plays and restores when none is left. */
+  function syncDeadAir(restoreMs: number) {
+    if (disposed) return
+    const active = [...voices.values()].some(
+      (v) => v.kind === "hesitation" && !v.releasing && !v.done
+    )
+    if (active && !ducked) {
+      ducked = true
+      ramp(duck.gain, DEAD_AIR_LEVEL, DEAD_AIR_DUCK_MS)
+    } else if (!active && ducked) {
+      ducked = false
+      ramp(duck.gain, 1, restoreMs)
+    }
+  }
   function cleanup(voice: Voice) {
     if (voice.done) return
     voice.done = true
@@ -311,6 +393,7 @@ export function createSoundEngine(context: AudioContext): AmbientSoundHandle {
     safely(() => voice.env.disconnect())
     voices.delete(voice.id)
     tails.delete(voice)
+    if (voice.kind === "hesitation") syncDeadAir(DEAD_AIR_RESTORE_MS)
   }
 
   function releaseVoice(voice: Voice, ms: number) {
@@ -428,6 +511,7 @@ export function createSoundEngine(context: AudioContext): AmbientSoundHandle {
     try {
       applyEnvelope(voice.env.gain, shape, peak, t0, t1, attackMs / 1000)
       voice.env.connect(master)
+      if (isEvent(kind)) voice.env.connect(wetSend)
       const track = <T extends AudioNode>(node: T): T => {
         voice.nodes.push(node)
         return node
@@ -444,6 +528,12 @@ export function createSoundEngine(context: AudioContext): AmbientSoundHandle {
           o.frequency.value = frequencyHz
           voice.sources.push(o)
           return o
+        },
+        random,
+        panner(pan) {
+          const p = track(context.createStereoPanner())
+          p.pan.value = pan
+          return p
         },
         noise() {
           const s = track(context.createBufferSource())
@@ -471,6 +561,7 @@ export function createSoundEngine(context: AudioContext): AmbientSoundHandle {
         lengthSec * 1000 + CLEANUP_SLACK_MS
       )
       voices.set(voice.id, voice)
+      if (kind === "hesitation") syncDeadAir(DEAD_AIR_RESTORE_MS)
       return voice
     } catch {
       cleanup(voice)
@@ -525,17 +616,38 @@ export function createSoundEngine(context: AudioContext): AmbientSoundHandle {
       )
     )
   }
-  function playSlide(durationMs: number) {
+  function playSlide(durationMs: number, slide: SlideOptions = {}) {
     const len = clampedLength(durationMs, GLIDE_MS)
     if (len === null) return
+    const pan = slide.x === undefined ? 0 : panForBoardX(slide.x)
+    const speed = slideSpeed(slide.distance, len)
     startVoice("slide", len, PEAK_SLIDE, "linear", len * 0.35, (b) => {
-      const bp = b.filter("bandpass", SLIDE_SWEEP_HZ_START, SLIDE_Q)
-      glide(bp.frequency, SLIDE_SWEEP_HZ_START, SLIDE_SWEEP_HZ_END, b)
-      bp.connect(b.out)
+      const panner = b.panner(pan)
+      panner.connect(b.out)
+      // Stick-slip: irregular level jumps on a gain after the band-pass.
+      const friction = b.track(context.createGain())
+      friction.connect(panner)
+      const bp = b.filter("bandpass", SCRAPE_CENTRE_HZ_MIN, SCRAPE_Q)
+      bp.connect(friction)
       b.noise().connect(bp)
+      let previous: number | null = null
+      for (const step of scrapeSchedule(len, speed, b.random)) {
+        const at = b.t0 + step.atMs / 1000
+        if (previous === null) {
+          friction.gain.setValueAtTime(step.level, at)
+          bp.frequency.setValueAtTime(step.centreHz, at)
+        } else {
+          friction.gain.setValueAtTime(previous, at)
+          friction.gain.linearRampToValueAtTime(
+            step.level,
+            at + SCRAPE_JUMP_MS / 1000
+          )
+          bp.frequency.linearRampToValueAtTime(step.centreHz, at)
+        }
+        previous = step.level
+      }
     })
   }
-
   function playChime(durationMs: number = DWELL_MS) {
     if (Number.isNaN(durationMs)) return
     const len = Math.min(Math.max(durationMs, MIN_VOICE_MS), DWELL_MS)
@@ -696,6 +808,8 @@ export function createSoundEngine(context: AudioContext): AmbientSoundHandle {
     if (closeTimer !== null) clearTimeout(closeTimer)
     closeTimer = null
     stopAllVoices()
+    ducked = false
+    ramp(duck.gain, 1, FADE_TIME_MS)
     ramp(windGain.gain, WIND_LEVEL, FADE_TIME_MS)
   }
 
@@ -735,6 +849,8 @@ export function createSoundEngine(context: AudioContext): AmbientSoundHandle {
       for (const v of [...voices.values()]) {
         if (isEvent(v.kind)) releaseVoice(v, ms)
       }
+      // Skip and cancel end the dead air at once.
+      syncDeadAir(DEAD_AIR_IMMEDIATE_MS)
     },
     fadeIn() {
       if (disposed) return

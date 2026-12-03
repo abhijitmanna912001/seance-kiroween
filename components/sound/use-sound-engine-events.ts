@@ -8,7 +8,7 @@ import { soundMapping, veilCrossings } from "@/lib/sound/mapping"
 
 export type BoardSoundEvent =
   | { type: "hesitate"; durationMs: number }
-  | { type: "glide"; durationMs: number }
+  | { type: "glide"; durationMs: number; x?: number; distance?: number }
   | { type: "glow"; durationMs?: number }
   | { type: "word" }
   | { type: "drift-off" }
@@ -75,7 +75,14 @@ export function useSoundEngineEvents({
           engine.playHesitation(event.durationMs)
           break
         case "glide":
-          engine.playSlide(event.durationMs)
+          if (event.x === undefined && event.distance === undefined) {
+            engine.playSlide(event.durationMs)
+          } else {
+            engine.playSlide(event.durationMs, {
+              x: event.x,
+              distance: event.distance,
+            })
+          }
           break
         case "glow":
           engine.playChime(event.durationMs)
