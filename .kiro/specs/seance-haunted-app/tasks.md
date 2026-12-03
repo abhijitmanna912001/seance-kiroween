@@ -48,7 +48,7 @@ Long-running processes: do not start `next dev` from an automated task. `npm run
     - File `app/segment-config.test.ts` (`// @vitest-environment node`): scan every `.ts` and `.tsx` file under `app/` and assert that none exports `dynamic`, `runtime`, `revalidate`, `fetchCache` or `experimental_ppr`
     - _Requirements: 11.5_
 
-- [ ] 3. Implement the Spirit_Catalog
+- [x] 3. Implement the Spirit_Catalog
   - [x] 3.1 Create the Spirit types and catalog in `lib/spirits/catalog.ts`
     - Plain data and types module with no Next.js imports, so engine, provider and property tests can import it directly
     - Define `ReplyTemplate` (id, text, optional category `love | death | future | generic`) and `Spirit` (id, name, era, personality, script, finalMessage); keep `Spirit` and `ReplyTemplate` serializable (strings, string arrays, plain objects only)
@@ -57,7 +57,7 @@ Long-running processes: do not start `next dev` from an automated task. `npm run
     - Keep keyword `RegExp` maps out of this module (they belong to `lib/spirits/engine.ts`)
     - _Requirements: 2.1, 6.1, 6.3, 13.2_
 
-  - [ ] 3.2 Create `lib/spirits/cached-catalog.ts` with `"use cache"` and `cacheLife`
+  - [x] 3.2 Create `lib/spirits/cached-catalog.ts` with `"use cache"` and `cacheLife`
     - Read `node_modules/next/dist/docs/01-app/03-api-reference/01-directives/use-cache.md` and `.../04-functions/cacheLife.md` first
     - Export `async function getSpirits(): Promise<readonly Spirit[]>` and `async function getSpirit(spiritId: string): Promise<Spirit | undefined>`, each beginning with the function-level `"use cache"` directive and calling `cacheLife("max")`, returning data from `SPIRITS` as in the design section "Spirit_Catalog is cached with `use cache`"
     - No `cookies()`, `headers()`, Session_Store, time or randomness inside these functions, and no argument other than the one `string`
