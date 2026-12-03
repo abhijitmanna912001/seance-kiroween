@@ -76,14 +76,14 @@ Constraints that apply to every task:
     - Create `lib/board/timing.test.ts`: every fixed constant value and the worked `computeSequenceTiming` examples (4 letters nominal 7600 ms, 5 letters, 12 letters scaled, two words with 11 letters, reduced motion)
     - _Requirements: 8.2, 8.3, 8.4, 8.8, 8.9, 8.11, 8.12, 8.16_
 
-- [ ] 3. Planchette sequence builder
-  - [ ] 3.1 Create `lib/board/sequence.ts`
+- [x] 3. Planchette sequence builder
+  - [x] 3.1 Create `lib/board/sequence.ts`
     - Export `PlanchetteEvent` and `buildSequence(boardAnswer, { reducedMotion, hesitationMs })`; use only `computeSequenceTiming` output for durations and offsets
     - Letters become `glide` + `dwell`, spaces become `wordPause`, `YES`/`NO`/`GOODBYE` become one target, `hesitate` first (omitted under reduced motion), `rest` last with `atMs === totalMs`
     - Resolve targets with `letterToPosition` from `lib/board/layout.ts` (read-only)
     - _Requirements: 7.1, 7.2, 7.3, 8.17, 9.1, 9.2, 9.3, 9.4_
 
-  - [ ] 3.2 Write property test for targets and the 8 s cap
+  - [x] 3.2 Write property test for targets and the 8 s cap
     - Create `lib/board/sequence.targets.property.test.ts`: every non-space character of every `selectBoardAnswer` output has `letterToPosition(c).kind === "slot"`, and the total is at most 8000 ms with floors respected and no value above nominal, for both reduced-motion values
     - **Property 11: Board_Answer targets are defined and the sequence respects the 8 s cap**
     - **Validates: Requirements 7.1, 7.2, 7.3, 8.5, 8.6, 8.11, 8.12, 8.13, 8.14, 8.15, 8.16, 8.17, 17.6, 17.7**
@@ -92,8 +92,8 @@ Constraints that apply to every task:
     - Create `lib/board/sequence.test.ts`: single-target `YES`, `NO` and `GOODBYE` schedules, a two-word answer, reduced motion without `hesitate`
     - _Requirements: 7.3, 9.1, 9.3, 13.1_
 
-- [ ] 4. Poetic reveal helpers
-  - [ ] 4.1 Create `lib/board/reveal.ts`
+- [x] 4. Poetic reveal helpers
+  - [x] 4.1 Create `lib/board/reveal.ts`
     - Implement `splitRevealWords(text)` (maximal non-whitespace runs) and `wordStartOffsetMs(index, revealIntervalMs)`; keep the module pure and free of React and timers
     - _Requirements: 10.2, 10.3, 10.5, 10.9_
 
@@ -101,16 +101,16 @@ Constraints that apply to every task:
     - Create `lib/board/reveal.test.ts`: splitting with multiple spaces, newlines and empty text; offsets for index 0 and later indices
     - _Requirements: 10.2, 10.9_
 
-- [ ] 5. Turn cancellation scope
-  - [ ] 5.1 Create `lib/board/turn-scope.ts`
+- [x] 5. Turn cancellation scope
+  - [x] 5.1 Create `lib/board/turn-scope.ts`
     - Implement `TurnScope` and `createTurnScope()` per the design: one `AbortController`, a timer-id set, `setTimeout` (no-op returning `-1` after cancel), `clearTimers`, `onSkip` with unsubscribe, idempotent `skip()` (clears timers, notifies listeners once, never aborts), idempotent `cancel()`, `cancelled`
     - _Requirements: 15.1, 15.2, 15.4, 15.9, 16.6, 16.7, 16.9_
 
-  - [ ]* 5.2 Write unit tests for the turn scope
+  - [x]* 5.2 Write unit tests for the turn scope
     - Create `lib/board/turn-scope.test.ts` with fake timers: timers fire when not cancelled, `clearTimers`, `cancel` aborts the signal, double `cancel`, `setTimeout` after `cancel`, `skip` notifies once without aborting, `onSkip` unsubscribe
     - _Requirements: 15.1, 15.4, 15.9, 16.6, 16.7, 16.9_
 
-- [ ] 6. Checkpoint - Pure modules
+- [x] 6. Checkpoint - Pure modules
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 7. Stream frame protocol

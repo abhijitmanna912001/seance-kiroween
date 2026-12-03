@@ -202,6 +202,94 @@
         "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
         "timestamp": 1796310583975
       }
+    ],
+    "3.1 Create `lib/board/sequence.ts`": [
+      {
+        "executionId": "0b4e2c41-0fc1-4103-b843-d3ea8a29c371",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796310922300
+      },
+      {
+        "executionId": "0b4e2c41-0fc1-4103-b843-d3ea8a29c371",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796311011874
+      }
+    ],
+    "3.2 Write property test for targets and the 8 s cap": [
+      {
+        "executionId": "0b4e2c41-0fc1-4103-b843-d3ea8a29c371",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796311012565
+      },
+      {
+        "executionId": "0b4e2c41-0fc1-4103-b843-d3ea8a29c371",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796311135799
+      }
+    ],
+    "3. Planchette sequence builder": [
+      {
+        "executionId": "0b4e2c41-0fc1-4103-b843-d3ea8a29c371",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796311135865
+      }
+    ],
+    "4.1 Create `lib/board/reveal.ts`": [
+      {
+        "executionId": "0b4e2c41-0fc1-4103-b843-d3ea8a29c371",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796311142951
+      },
+      {
+        "executionId": "0b4e2c41-0fc1-4103-b843-d3ea8a29c371",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796311205558
+      }
+    ],
+    "4. Poetic reveal helpers": [
+      {
+        "executionId": "0b4e2c41-0fc1-4103-b843-d3ea8a29c371",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796311205593
+      }
+    ],
+    "5.1 Create `lib/board/turn-scope.ts`": [
+      {
+        "executionId": "0b4e2c41-0fc1-4103-b843-d3ea8a29c371",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796311206148
+      },
+      {
+        "executionId": "0b4e2c41-0fc1-4103-b843-d3ea8a29c371",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796311275739
+      }
+    ],
+    "5. Turn cancellation scope": [
+      {
+        "executionId": "0b4e2c41-0fc1-4103-b843-d3ea8a29c371",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796311275768
+      }
+    ],
+    "5.2 Write unit tests for the turn scope": [
+      {
+        "executionId": "0b4e2c41-0fc1-4103-b843-d3ea8a29c371",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796311275947
+      },
+      {
+        "executionId": "0b4e2c41-0fc1-4103-b843-d3ea8a29c371",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796311353186
+      }
+    ],
+    "6. Checkpoint - Pure modules": [
+      {
+        "executionId": "0b4e2c41-0fc1-4103-b843-d3ea8a29c371",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796311380605
+      }
     ]
   }
 }
