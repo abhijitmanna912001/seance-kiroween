@@ -15,7 +15,8 @@ type VeilMeterProps = {
 /**
  * Fog bar. The fill scales from the left (transform only, never width) and a
  * soft glowing edge rides its leading end, flickering like a candle. The
- * edge moves with a translate of its own wrapper, so only transform and
+ * edge is a narrow element moved by a translate in container width units
+ * (1cqw), so its box never extends past the track and only transform and
  * opacity animate.
  */
 export function VeilMeter({ value, className }: VeilMeterProps) {
@@ -43,7 +44,7 @@ export function VeilMeter({ value, className }: VeilMeterProps) {
         aria-valuemax={100}
         aria-valuenow={now}
         aria-valuetext={`Veil thickness ${now} of 100`}
-        className="relative h-3 w-full rounded-full bg-veil"
+        className="@container relative h-3 w-full overflow-x-clip rounded-full bg-veil"
       >
         <div
           className={cn(
@@ -62,16 +63,12 @@ export function VeilMeter({ value, className }: VeilMeterProps) {
         </div>
         <div
           aria-hidden="true"
-          className="veil-meter-bar pointer-events-none absolute inset-0 transition-transform duration-700 ease-out motion-reduce:transition-none"
-          style={{ transform: `translateX(${now}%)` }}
-        >
-          <div
-            className={cn(
-              "animate-flicker absolute inset-y-0 left-0 w-5 -translate-x-1/2 rounded-full blur-[3px] motion-reduce:animate-none",
-              thin ? "bg-destructive" : "bg-glow"
-            )}
-          />
-        </div>
+          className={cn(
+            "veil-meter-bar animate-flicker pointer-events-none absolute inset-y-0 left-0 w-5 -translate-x-1/2 rounded-full blur-[3px] transition-transform duration-700 ease-out motion-reduce:animate-none motion-reduce:transition-none",
+            thin ? "bg-destructive" : "bg-glow"
+          )}
+          style={{ transform: `translateX(calc(${now} * 1cqw))` }}
+        />
       </div>
     </div>
   )

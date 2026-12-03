@@ -315,7 +315,9 @@ export function OuijaBoard({
   } as CSSProperties
 
   return (
-    <div className="relative">
+    // Sized by viewport height (the board keeps its 100:72 ratio) and capped
+    // at the column width, so board, reply, veil and input fit one screen.
+    <div className="relative mx-auto w-full max-w-[max(20rem,calc((100dvh-30rem)*100/72))]">
       {/* The surface click is a pointer shortcut; Escape and the Skip button
         are the keyboard paths. Idle clicks do nothing. */}
       <div

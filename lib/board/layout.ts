@@ -57,8 +57,8 @@ export const BOARD_SLOTS: readonly BoardSlot[] = [
   ...arc(LETTERS.slice(0, 13), 42, 55),
   ...arc(LETTERS.slice(13), 32, 52),
   ...row(DIGITS, 54, 22, 78),
-  { key: "YES", x: 15, y: 9 },
-  { key: "NO", x: 85, y: 9 },
+  { key: "YES", x: 15, y: 13 },
+  { key: "NO", x: 85, y: 13 },
   { key: "GOODBYE", x: 50, y: 62.5 },
 ]
 
