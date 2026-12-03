@@ -263,6 +263,12 @@ Long-running processes: do not start `next dev` from an automated task. `npm run
     - Pass the abort signal through so the provider iteration is cancelled
     - _Requirements: 3.4, 4.1, 4.2, 4.6, 4.7, 4.8, 4.11, 4.13, 5.7, 11.5, 13.3, 13.4, 13.6, 13.7, 13.8, 13.12, 13.13_
 
+  - [x] 11.1a Pace the reply stream in `app/api/ask/route.ts`
+    - Add `lib/stream/pacing.ts` exporting the single constant `REVEAL_DELAY_MS = 35` and `pause(signal, ms = REVEAL_DELAY_MS)`, which resolves after `ms` or immediately when `signal` aborts, and resolves at once without a timer when `ms <= 0`
+    - In the route, `await pause(request.signal)` between consecutive chunks of the `reply` segment and of the `final` segment (not before the first chunk and not after the last), then re-check `signal.aborted` and throw as before; the abort-then-record check stays free of `await`
+    - Tests set the delay to zero by mocking `@/lib/stream/pacing` (`REVEAL_DELAY_MS: 0`) or by calling `pause(signal, 0)`
+    - Server side only: no delay is added on the client and task 15.3 is unchanged
+    - _Requirements: 4.1, 4.8, 11.5_
   - [ ]* 11.2 Write property test for over-length questions
     - File `app/api/ask/route.length.test.ts`
     - **Property 5: Over-length questions are rejected with 400**
@@ -470,7 +476,7 @@ Long-running processes: do not start `next dev` from an automated task. `npm run
     { "id": 8, "tasks": ["10.1", "11.1"] },
     {
       "id": 9,
-      "tasks": ["10.2", "10.3", "10.4", "11.2", "11.3", "11.4", "11.5", "11.6", "11.7", "11.8", "11.9", "11.10"]
+      "tasks": ["10.2", "10.3", "10.4", "11.1a", "11.2", "11.3", "11.4", "11.5", "11.6", "11.7", "11.8", "11.9", "11.10"]
     },
     { "id": 10, "tasks": ["12"] },
     { "id": 11, "tasks": ["13.1", "13.2", "13.4", "14.1", "15.1", "15.2", "15.6"] },

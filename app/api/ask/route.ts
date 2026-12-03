@@ -6,6 +6,7 @@ import { sessionStore } from "@/lib/session/store"
 import { getSpirit } from "@/lib/spirits/cached-catalog"
 import { chunkText } from "@/lib/stream/chunker"
 import { encodeFrame } from "@/lib/stream/frames"
+import { pause } from "@/lib/stream/pacing"
 
 const MAX_QUESTION_LENGTH = 280
 
@@ -79,6 +80,7 @@ export async function POST(request: Request): Promise<Response> {
 
   async function* run(): AsyncGenerator<Uint8Array, void, undefined> {
     let reply = ""
+    let revealed = false
     for await (const piece of spiritProvider.reply(spirit!, question, {
       sessionId: sessionId!,
       exchangeCount: current!.exchangeCount,
@@ -86,6 +88,11 @@ export async function POST(request: Request): Promise<Response> {
       if (signal.aborted) throw new Error("Request aborted")
       reply += piece
       for (const chunk of chunkText(piece)) {
+        if (revealed) {
+          await pause(signal)
+          if (signal.aborted) throw new Error("Request aborted")
+        }
+        revealed = true
         yield encodeFrame({ type: "chunk", segment: "reply", chunk })
       }
     }
@@ -112,6 +119,7 @@ export async function POST(request: Request): Promise<Response> {
     sessionStore.beginClosing(sessionId!)
     let finalMessage = ""
     let completed = false
+    let finalRevealed = false
     try {
       for await (const piece of spiritProvider.closing(spirit!, {
         sessionId: sessionId!,
@@ -120,6 +128,11 @@ export async function POST(request: Request): Promise<Response> {
         if (signal.aborted) throw new Error("Request aborted")
         finalMessage += piece
         for (const chunk of chunkText(piece)) {
+          if (finalRevealed) {
+            await pause(signal)
+            if (signal.aborted) throw new Error("Request aborted")
+          }
+          finalRevealed = true
           yield encodeFrame({ type: "chunk", segment: "final", chunk })
         }
       }

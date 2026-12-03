@@ -125,6 +125,7 @@ lib/
   stream/
     chunker.ts                  Stream_Chunker
     frames.ts                   Stream_Frame encode/decode (chunk frames + done control frame)
+    pacing.ts                   REVEAL_DELAY_MS (35) and pause(signal, ms): abortable delay between chunks
     live-exchange.ts            Pure streamReducer + visibleLiveExchange selector (no React)
   session/
     types.ts                    Session, Exchange types
@@ -154,6 +155,7 @@ lib/
    a. Resolve the bound Spirit with the cached `getSpirit(session.spiritId)`; the cookie and Session_Store were read in the handler, outside the cached scope, and only the plain `spiritId` string is passed in. Then call `Spirit_Engine.selectReply(spirit, question)` to get reply text (pure, no I/O).
    b. Call `SpiritProvider.reply(spirit, question, sessionContext)`, which for `ScriptedSpiritProvider` yields the already-selected text as a single async value (see Components section) — the provider boundary exists so a future provider can yield real network chunks.
    c. Pipe the provider's output through `Stream_Chunker` (one Unicode code point per chunk) and `Stream_Frame` encoding with segment `"reply"`, enqueueing each frame.
+   c2. Pacing: between consecutive chunks (not before the first, not after the last) the generator awaits `pause(signal)` from `lib/stream/pacing.ts`, then re-checks `signal.aborted`. The delay is the single constant `REVEAL_DELAY_MS` (35 ms). `pause` resolves immediately when the signal aborts, and at once without a timer when the delay is 0, so tests mock the module with `REVEAL_DELAY_MS: 0`. The same pacing applies to `final` chunks. The client adds no delay; it renders chunks as they arrive.
    d. On normal completion of the reply segment: check `signal.aborted` and, with no `await` between the check and the call, record the Exchange in `Session_Store` (this assigns the Exchange `id`, advances `exchangeCount` and recomputes `Veil_Thickness` via `Spirit_Engine`). The Exchange is recorded **before** the `done` frame is enqueued.
    d2. Enqueue one `done` control frame `{"type":"done","segment":"reply","exchangeId":"<id>","veilThickness":<n>,"closing":<bool>}`. It is the last frame of the reply segment and tells the client that the recorded Exchange exists and what its id is (see "In-Progress Exchange and the Live Spirit_Log Row").
    e. If recording this Exchange brings `Veil_Thickness` to 0: mark the Session `closing` (the `done` frame carries `closing: true`), obtain the Final_Message via `SpiritProvider.closing(spirit, sessionContext)`, chunk and frame it with segment `"final"`, and enqueue those frames in the same stream, after the `done` frame and all `"reply"` frames (13.3, 4.13). On completion of this segment, mark the Session `closed`. No `done` frame is sent for the `final` segment because the Final_Message is not an Exchange (13.8).
@@ -398,7 +400,7 @@ export function decodeFrames(buffer: string): { frames: StreamFrame[]; rest: str
 ### Route Handlers
 
 - `app/api/session/route.ts`: exports only `POST` (no `dynamic`, `runtime` or other segment config, see "Cache Components and Suspense Boundaries"); `POST` handles both "create" (body has `spiritId`) and "new séance" (body has `action: "new"`) per the flows above; only this module (and `app/api/ask/route.ts`, which only reads the cookie) touches `cookies().set` / `cookies().delete`.
-- `app/api/ask/route.ts`: exports only `POST` (no segment config); `POST` implements the streaming flow above using the `iteratorToStream` pattern from the Next.js docs, adapted to pull from `SpiritProvider` → `Stream_Chunker` → `encodeFrame`.
+- `app/api/ask/route.ts`: exports only `POST` (no segment config); `POST` implements the streaming flow above using the `iteratorToStream` pattern from the Next.js docs, adapted to pull from `SpiritProvider` → `Stream_Chunker` → `encodeFrame`, with an abortable `pause` between chunks (step c2).
 
 ### Server Components
 
