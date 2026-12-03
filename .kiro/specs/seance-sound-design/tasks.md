@@ -59,8 +59,8 @@ Colors come from theme tokens only, and the Next.js docs in `node_modules/next/d
     - Create `lib/sound/mapping.test.ts`: anchors at 100, 20 and 0, `NaN` equals the value for 100, and `veilCrossings` examples (rise, cross 50, cross 20, both in one jump, already below both)
     - _Requirements: 6.1, 6.2, 6.4, 13.3, 13.9_
 
-- [ ] 2. Implement the Audio_Engine
-  - [ ] 2.1 Create `lib/sound/engine.ts` core: master gain, ambient layer, fades, teardown
+- [x] 2. Implement the Audio_Engine
+  - [x] 2.1 Create `lib/sound/engine.ts` core: master gain, ambient layer, fades, teardown
     - Export `AmbientSoundHandle` and `createSoundEngine(context: AudioContext)`; the engine never creates the context and never touches `window`, `document` or React
     - Build `Master_Gain` (ramps from 0 to `MASTER_GAIN_CAP` over `FADE_TIME_MS`, never above the cap) routed to `context.destination`
     - Build the single shared noise buffer, the two-oscillator detuned drone and the looping lowpass-filtered wind, all with attack and release of at least 5 ms
@@ -68,7 +68,7 @@ Colors come from theme tokens only, and the Next.js docs in `node_modules/next/d
     - Wrap node creation in try/catch so a failure surfaces to the caller as a thrown error the provider can handle
     - _Requirements: 4.1, 4.2, 4.6, 4.7, 7.4, 8.1, 8.2, 8.3, 8.7, 8.8, 9.3, 11.3_
 
-  - [ ] 2.2 Add One_Shot_Voices and voice admission to `lib/sound/engine.ts`
+  - [x] 2.2 Add One_Shot_Voices and voice admission to `lib/sound/engine.ts`
     - Export `EVENT_SOUND_CAP` (8), `VOICE_CAP` (12), `SKIP_FADE_MS` (150), `CANCEL_RELEASE_MS` (30) and `WORD_TICK_MIN_GAP_MS` (80); import `HESITATION_MAX_MS`, `GLIDE_MS`, `DWELL_MS` and `BOARD_FADE_MS` from `lib/board/timing.ts`
     - Event_Sounds: `playHesitation(durationMs)` (soft low creak, length `durationMs` up to `HESITATION_MAX_MS`), `playSlide(durationMs)` (soft noise slide from the shared buffer, length `durationMs` up to `GLIDE_MS`), `playChime(durationMs)` (quiet chime, 20 ms to `DWELL_MS`, default `DWELL_MS`), `playWordTick()` (60 ms or less, dropped when closer than `WORD_TICK_MIN_GAP_MS` to the previous one). Hesitation and slide play nothing for a duration of 0 or less
     - Peak gains ordered: word tick below chime, chime below slide and hesitation creak
@@ -81,17 +81,17 @@ Colors come from theme tokens only, and the Next.js docs in `node_modules/next/d
     - Make `setPreference` off, closing fade completion and `dispose` stop and disconnect every live voice and clear every voice timer
     - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.6, 5.7, 5.8, 6.1, 6.2, 6.3, 6.5, 6.8, 6.9, 7.1, 7.2, 7.3, 9.1, 9.2, 9.4, 9.5, 9.6, 9.7, 14.1, 14.4, 14.5, 14.6, 14.7_
 
-  - [ ] 2.3 Write property test for voice lifecycle and resource caps
+  - [x] 2.3 Write property test for voice lifecycle and resource caps
     - Create `lib/sound/engine.property.test.ts` with a minimal fake `AudioContext`, `AudioNode`, `AudioParam` and `AudioBufferSourceNode` that record `connect`, `disconnect`, `start`, `stop` and `createBuffer` calls, plus a virtual clock and `vi.useFakeTimers()`
     - Generate arrays of at least 200 events (hesitation, slide, chime, wordTick, creak, heartbeat, skip, cancel, swell, with at least one swell), at least 100 runs; assert live node count equals the Ambient_Baseline after all voices end, the Voice_Cap and Event_Sound_Cap were never exceeded, the swell was never dropped, no Event_Sound started before a skip or cancel is still live after that release's fade, and exactly one noise buffer was created
     - **Property 7: Voice lifecycle and resource caps**
     - **Validates: Requirements 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 9.8, 14.1, 14.4, 14.5**
 
-  - [ ]* 2.4 Write unit tests for the engine
+  - [x]* 2.4 Write unit tests for the engine
     - Create `lib/sound/engine.test.ts` using the same fake context: peak gain order (word tick, chime, slide and hesitation creak), hesitation, slide and chime lengths follow `durationMs` with the clamps in 5.1 to 5.4, a duration of 0 plays no slide or hesitation, a word tick inside `WORD_TICK_MIN_GAP_MS` is dropped, master gain never above `MASTER_GAIN_CAP`, `fadeIn` and `fadeOut` ramp over `FADE_TIME_MS`, `closingFade` ramps over `BOARD_FADE_MS`, `releaseEventSounds` fades over `SKIP_FADE_MS` or `CANCEL_RELEASE_MS` and leaves ambient, heartbeat, veil creaks and swell running, `dispose` stops sources and closes the context, two creaks start at least 500 ms apart
     - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.6, 5.7, 6.3, 7.2, 8.1, 8.2, 8.3, 8.8, 14.1, 14.4, 14.6_
 
-- [ ] 3. Checkpoint - Mapping and engine
+- [x] 3. Checkpoint - Mapping and engine
   - Run `npm run test`, `npm run typecheck` and `npm run lint`. Ensure all pass, ask the user if questions arise.
 
 - [ ] 4. Implement the client sound layer
