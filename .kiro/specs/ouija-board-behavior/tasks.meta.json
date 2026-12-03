@@ -15,6 +15,10 @@
     "10.2 Write property test for stream failure without a done frame": {
       "status": "passed",
       "lastRunTimestamp": 1796312981265
+    },
+    "13.2 Write property test for reveal pacing independence": {
+      "status": "passed",
+      "lastRunTimestamp": 1796314706427
     }
   },
   "executionHistory": {
@@ -467,6 +471,80 @@
         "executionId": "fd711cd5-e18a-4522-97d7-75fdb7f09e6b",
         "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
         "timestamp": 1796313212777
+      }
+    ],
+    "13.1 Create `components/seance/poetic-reveal.tsx`": [
+      {
+        "executionId": "04a2eed7-74ca-411a-952c-77fcc903c623",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796313775875
+      },
+      {
+        "executionId": "04a2eed7-74ca-411a-952c-77fcc903c623",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796313908189
+      }
+    ],
+    "13.2 Write property test for reveal pacing independence": [
+      {
+        "executionId": "04a2eed7-74ca-411a-952c-77fcc903c623",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796313908389
+      },
+      {
+        "executionId": "04a2eed7-74ca-411a-952c-77fcc903c623",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796314728033
+      }
+    ],
+    "11.1 Replace `lib/board/driver.ts`": [
+      {
+        "executionId": "04a2eed7-74ca-411a-952c-77fcc903c623",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796314728091
+      },
+      {
+        "executionId": "04a2eed7-74ca-411a-952c-77fcc903c623",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796314860722
+      }
+    ],
+    "11. Board sequence driver": [
+      {
+        "executionId": "04a2eed7-74ca-411a-952c-77fcc903c623",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796314860752
+      }
+    ],
+    "13.3 Update `components/seance/ouija-board.tsx`": [
+      {
+        "executionId": "04a2eed7-74ca-411a-952c-77fcc903c623",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796314860844
+      },
+      {
+        "executionId": "04a2eed7-74ca-411a-952c-77fcc903c623",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796315147084
+      }
+    ],
+    "13.4 Update `components/seance/board.tsx`": [
+      {
+        "executionId": "04a2eed7-74ca-411a-952c-77fcc903c623",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796315147141
+      },
+      {
+        "executionId": "04a2eed7-74ca-411a-952c-77fcc903c623",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796315385204
+      }
+    ],
+    "12. Checkpoint - Protocol, server and driver": [
+      {
+        "executionId": "04a2eed7-74ca-411a-952c-77fcc903c623",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796315412641
       }
     ]
   }

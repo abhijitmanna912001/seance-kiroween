@@ -183,8 +183,8 @@ Constraints that apply to every task:
     - In `components/seance/seance-client.tsx` `ask()`: cancel the previous scope, reset to a clean state, create one scope per question, pass `scope.signal` to `fetch`, route `board` frames by the done boundary (a `board` frame before the `done` frame dispatches `"board"`; a `board` frame after a `done` frame with `closing: true` dispatches `"final-board"`; any other `board` frame is dropped; both routes require `isValidBoardAnswer`, and a discarded frame lets the reply reveal with no Planchette sequence), and treat `AbortError` or `scope.cancelled` as non-errors; replace the `abortRef` check with `scope.cancelled`
     - _Requirements: 6.5, 6.6, 6.7, 10.10, 10.12, 15.2, 15.3, 15.5_
 
-- [ ] 11. Board sequence driver
-  - [ ] 11.1 Replace `lib/board/driver.ts`
+- [x] 11. Board sequence driver
+  - [x] 11.1 Replace `lib/board/driver.ts`
     - Implement `createBoardSequenceDriver(actuator)` with `play`, `settle`, `isFinished` and `onFinished`; `BoardActuator` keeps `moveTo`, `glow`, `driftOff` and gains optional duration arguments plus `hesitate(durationMs)`
     - Sample `hesitationMs` (0 under reduced motion), use `buildSequence`, and schedule every timer with `scope.setTimeout`; a new `play` cancels the running sequence and starts from the current position; `GOODBYE` calls `driftOff` after `GOODBYE_HOLD_MS`; `settle` makes one `moveTo(final, 0)` and one `glow`, fires `onFinished`, and drifts off immediately for `GOODBYE`
     - Remove the old reveal queue (`push`, `reset`, `dispose`); update `lib/board/driver.test.ts` so it covers the new API
@@ -194,28 +194,28 @@ Constraints that apply to every task:
     - Update `lib/board/driver.test.ts` with a mock actuator: `hesitate`, `glide` to `moveTo` with duration, `dwell` to `glow` with duration, `wordPause` makes no call, `rest` triggers `onFinished`, then `driftOff` after `GOODBYE_HOLD_MS` for `GOODBYE`; `moveTo` is only called with Board_Answer-derived targets
     - _Requirements: 7.4, 9.1, 9.2, 9.3, 9.4_
 
-- [ ] 12. Checkpoint - Protocol, server and driver
+- [x] 12. Checkpoint - Protocol, server and driver
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 13. Board UI: PoeticReveal, OuijaBoard, Board and Skip
-  - [ ] 13.1 Create `components/seance/poetic-reveal.tsx`
+  - [x] 13.1 Create `components/seance/poetic-reveal.tsx`
     - Client component with props `text`, `complete`, `canStart`, `reducedMotion`, `scope`, `className`; reveal words via a `scope.setTimeout` chain started once when `canStart` is true and a complete word exists, using `computeRevealTiming` and `wordStartOffsetMs` only (never chunk arrival times); re-arm with a short poll when a scheduled word is not yet complete; each word is its own `<span>` with a fade (instant under reduced motion); on `scope.onSkip` set `revealAll` so every complete word, including later ones, shows at once without a fade
     - Use theme tokens only; no `useMemo`, `useCallback` or `React.memo`
     - _Requirements: 10.1, 10.2, 10.5, 10.6, 10.7, 10.8, 10.9, 10.10, 10.13, 16.4, 16.5_
 
-  - [ ] 13.2 Write property test for reveal pacing independence
+  - [x] 13.2 Write property test for reveal pacing independence
     - Create `components/seance/poetic-reveal.pacing.property.test.ts` with fake timers; random chunk partitions must give identical word start times and no character may appear before the board finishes
     - **Property 13: Poetic_Reveal pacing is independent of chunk arrival timing and never leaks early**
     - **Validates: Requirements 10.1, 10.2, 10.5, 10.6, 10.8, 10.9, 10.10, 10.13, 17.9**
 
-  - [ ] 13.3 Update `components/seance/ouija-board.tsx`
+  - [x] 13.3 Update `components/seance/ouija-board.tsx`
     - Replace `createBoardDriver` with `createBoardSequenceDriver`; take a `boardAnswer: string | null` prop and call `driver.play(boardAnswer, { reducedMotion, scope: turn })` when it changes to a non-null value; subscribe `driver.settle` to `scope.onSkip`
     - The actuator implements `moveTo(position, durationMs)`, `glow(key, durationMs)`, `driftOff()` and `hesitate(durationMs)`; use a static highlight for the glow under reduced motion
     - Keep the sound spec's calls intact (see Notes): `reportBoardEvent` in the `moveTo`, `glow` and `driftOff` callbacks and the `hesitate` method
     - Add the Skip entry points on the board surface while active: surface `onClick`, an Escape `keydown` handler, and a keyboard-reachable "Skip" `Button` from `components/ui` that renders only while active; all call `turn.skip()`
     - _Requirements: 2.5, 5.2, 7.4, 9.1, 9.5, 13.1, 13.2, 13.3, 14.3, 16.1, 16.10, 16.11, 16.12, 16.13_
 
-  - [ ] 13.4 Update `components/seance/board.tsx`
+  - [x] 13.4 Update `components/seance/board.tsx`
     - Add a `useBoardSequence`-style state (finished flag from the driver's `onFinished`, `active` flag) and pass `boardAnswer` and `active` to `OuijaBoard`
     - Replace the direct `ApparitionText` usage for the reply with `PoeticReveal`: `canStart` is true when the sequence finished or no valid Board_Frame was accepted, `complete` is true once the done frame was seen, `scope` is `turn` from the stream context
     - Keep the Exchange recorded immediately when `done` arrives early, while display stays gated; for a closing exchange, hold the final board answer and final text until the reply's Poetic_Reveal has finished or been skipped, then play the GOODBYE sequence, then reveal the final text

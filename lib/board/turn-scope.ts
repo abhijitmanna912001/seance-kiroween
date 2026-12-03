@@ -18,6 +18,8 @@ export interface TurnScope {
   /** Clears timers and aborts the signal. Idempotent. */
   cancel(): void
   readonly cancelled: boolean
+  /** True once `skip()` has taken effect. Lets late stages honor a Skip. */
+  readonly skipped: boolean
 }
 
 export function createTurnScope(): TurnScope {
@@ -39,6 +41,9 @@ export function createTurnScope(): TurnScope {
     },
     get cancelled() {
       return controller.signal.aborted
+    },
+    get skipped() {
+      return skipped
     },
     setTimeout(fn, ms) {
       if (controller.signal.aborted) return -1

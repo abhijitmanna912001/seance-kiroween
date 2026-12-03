@@ -1,137 +1,162 @@
+import { letterToPosition, type SlotKey } from "@/lib/board/layout"
+import { buildSequence } from "@/lib/board/sequence"
 import {
-  letterToPosition,
-  REST_POSITION,
-  type SlotKey,
-} from "@/lib/board/layout"
-import {
-  BOARD_REVEAL_DELAY_MS,
   GOODBYE_HOLD_MS,
-  REST_AFTER_MS,
+  HESITATION_MAX_MS,
+  HESITATION_MIN_MS,
 } from "@/lib/board/timing"
+import type { TurnScope } from "@/lib/board/turn-scope"
 
 /** What the driver can do to the board. The React side implements it. */
 export interface BoardActuator {
-  moveTo(position: { x: number; y: number }): void
-  glow(key: SlotKey): void
+  moveTo(position: { x: number; y: number }, durationMs?: number): void
+  glow(key: SlotKey, durationMs?: number): void
   driftOff(): void
+  /** The slow hesitation wobble before the first glide. */
+  hesitate(durationMs: number): void
 }
 
-export interface BoardDriver {
-  /** Appends newly received characters to the reveal queue. */
-  push(text: string): void
-  /** Drops queued characters, for example when a new reply begins. */
-  reset(): void
-  /** The session closed. Says goodbye once the queue has drained. */
-  closed(): void
-  dispose(): void
+export interface BoardPlayOptions {
+  reducedMotion: boolean
+  scope: TurnScope
+  /** Fixed hesitation in ms. When omitted, the driver's sampler is used. */
+  hesitationMs?: number
 }
 
-export interface BoardDriverOptions {
-  delayMs?: number
-  restAfterMs?: number
-  goodbyeHoldMs?: number
+export interface BoardSequenceDriver {
+  /** Starts a sequence. A sequence still running is cancelled first. */
+  play(boardAnswer: string, options: BoardPlayOptions): void
+  /** Jumps to the final state. Idempotent. Never aborts anything. */
+  settle(): void
+  isFinished(): boolean
+  /** Subscribes to sequence completion. Returns an unsubscribe function. */
+  onFinished(listener: () => void): () => void
 }
 
-const LETTER = /^\p{L}$/u
+export interface BoardSequenceDriverOptions {
+  /** Replaces the default random hesitation sampler (tests inject this). */
+  sampleHesitationMs?: () => number
+}
 
-/**
- * Reveals characters one per `delayMs`, the same cadence the server paces
- * them at. Characters that are not on the board (spaces, punctuation) use up
- * their beat but leave the planchette where it is. After a quiet spell the
- * planchette returns to rest. A completed word "yes" or "no" also visits the
- * YES or NO corner.
- */
-export function createBoardDriver(
+/** The only place in the board code that uses randomness. */
+function defaultSampleHesitationMs(): number {
+  return (
+    HESITATION_MIN_MS + Math.random() * (HESITATION_MAX_MS - HESITATION_MIN_MS)
+  )
+}
+
+export function createBoardSequenceDriver(
   actuator: BoardActuator,
-  options: BoardDriverOptions = {}
-): BoardDriver {
-  const delayMs = options.delayMs ?? BOARD_REVEAL_DELAY_MS
-  const restAfterMs = options.restAfterMs ?? REST_AFTER_MS
-  const goodbyeHoldMs = options.goodbyeHoldMs ?? GOODBYE_HOLD_MS
+  options: BoardSequenceDriverOptions = {}
+): BoardSequenceDriver {
+  const sampleHesitationMs =
+    options.sampleHesitationMs ?? defaultSampleHesitationMs
+  const listeners = new Set<() => void>()
 
-  let queue: string[] = []
-  let timer: ReturnType<typeof setTimeout> | null = null
-  let restTimer: ReturnType<typeof setTimeout> | null = null
-  let goodbyeTimer: ReturnType<typeof setTimeout> | null = null
-  let word = ""
-  let isClosed = false
-  let saidGoodbye = false
+  // Incremented by every play. Timers of an older run check it and do nothing.
+  let runId = 0
+  let finished = false
+  let driftPending = false
+  let finalKey: SlotKey | null = null
 
-  function clearRest() {
-    if (restTimer !== null) clearTimeout(restTimer)
-    restTimer = null
+  function notifyFinished() {
+    for (const listener of [...listeners]) listener()
   }
 
-  function visit(key: string) {
-    const position = letterToPosition(key)
-    if (position.kind !== "slot") return
-    actuator.moveTo(position)
-    actuator.glow(position.key)
-  }
-
-  function reveal(char: string) {
-    clearRest()
-    const position = letterToPosition(char)
-    if (position.kind === "slot") {
-      word = LETTER.test(char) ? word + char : ""
-      visit(char)
-      return
+  function finish(isGoodbye: boolean, scope: TurnScope, token: number) {
+    finished = true
+    driftPending = isGoodbye
+    if (isGoodbye) {
+      scope.setTimeout(() => {
+        if (token !== runId || !driftPending) return
+        driftPending = false
+        actuator.driftOff()
+      }, GOODBYE_HOLD_MS)
     }
-    const finished = word.toUpperCase()
-    word = ""
-    if (finished === "YES" || finished === "NO") visit(finished)
-  }
-
-  function farewell() {
-    if (saidGoodbye) return
-    saidGoodbye = true
-    clearRest()
-    visit("GOODBYE")
-    goodbyeTimer = setTimeout(() => actuator.driftOff(), goodbyeHoldMs)
-  }
-
-  function onIdle() {
-    if (isClosed) {
-      farewell()
-      return
-    }
-    restTimer = setTimeout(() => {
-      restTimer = null
-      actuator.moveTo(REST_POSITION)
-    }, restAfterMs)
-  }
-
-  function step() {
-    const char = queue.shift()
-    if (char === undefined) {
-      timer = null
-      onIdle()
-      return
-    }
-    reveal(char)
-    timer = setTimeout(step, delayMs)
+    notifyFinished()
   }
 
   return {
-    push(text) {
-      if (text.length === 0) return
-      queue.push(...Array.from(text))
-      if (timer === null) step()
-    },
-    reset() {
-      queue = []
-      word = ""
-    },
-    closed() {
-      isClosed = true
-      if (timer === null && queue.length === 0) farewell()
-    },
-    dispose() {
-      for (const t of [timer, restTimer, goodbyeTimer]) {
-        if (t !== null) clearTimeout(t)
+    play(boardAnswer, { reducedMotion, scope, hesitationMs }) {
+      const token = ++runId
+      finished = false
+      driftPending = false
+      finalKey = null
+
+      const sampled = reducedMotion ? 0 : (hesitationMs ?? sampleHesitationMs())
+      const events = buildSequence(boardAnswer, {
+        reducedMotion,
+        hesitationMs: sampled,
+      })
+      const isGoodbye = boardAnswer === "GOODBYE"
+
+      for (const event of events) {
+        if (event.kind === "glide" || event.kind === "dwell") {
+          finalKey = event.target
+        }
       }
-      timer = restTimer = goodbyeTimer = null
-      queue = []
+
+      for (const event of events) {
+        scope.setTimeout(() => {
+          if (token !== runId || finished) return
+          switch (event.kind) {
+            case "hesitate":
+              actuator.hesitate(event.durationMs)
+              break
+            case "glide": {
+              const position = letterToPosition(event.target)
+              if (position.kind === "slot") {
+                actuator.moveTo(position, event.durationMs)
+              }
+              break
+            }
+            case "dwell":
+              actuator.glow(event.target, event.durationMs)
+              break
+            case "wordPause":
+              break
+            case "rest":
+              finish(isGoodbye, scope, token)
+              break
+          }
+        }, event.atMs)
+      }
+    },
+
+    settle() {
+      if (finished) {
+        // Skip clears the scope's timers, which would strand a pending
+        // goodbye hold. Drift off now instead, without the hold.
+        if (driftPending) {
+          driftPending = false
+          actuator.driftOff()
+        }
+        return
+      }
+      if (runId === 0) return // nothing was ever played
+      const isGoodbye = finalKey === "GOODBYE"
+      if (finalKey !== null) {
+        const position = letterToPosition(finalKey)
+        if (position.kind === "slot") actuator.moveTo(position, 0)
+        actuator.glow(finalKey)
+      }
+      finished = true
+      driftPending = false
+      if (isGoodbye) actuator.driftOff()
+      notifyFinished()
+    },
+
+    isFinished() {
+      return finished
+    },
+
+    onFinished(listener) {
+      listeners.add(listener)
+      // Already finished: report it now so a late subscriber is not stuck.
+      if (finished) listener()
+      return () => {
+        listeners.delete(listener)
+      }
     },
   }
 }

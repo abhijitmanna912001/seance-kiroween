@@ -9,7 +9,12 @@ import {
   useVelocity,
 } from "motion/react"
 import type { VeilAtmosphereLevels, BoardPhase } from "@/lib/board/atmosphere"
-import { createBoardDriver, type BoardDriver } from "@/lib/board/driver"
+import { Button } from "@/components/ui/button"
+import { useSeanceStream } from "@/components/seance/seance-stream-context"
+import {
+  createBoardSequenceDriver,
+  type BoardSequenceDriver,
+} from "@/lib/board/driver"
 import {
   ARC_GUIDES,
   BOARD_HEIGHT,
@@ -18,21 +23,12 @@ import {
   OFF_BOARD_POSITION,
   REST_POSITION,
 } from "@/lib/board/layout"
-import {
-  BOARD_FADE_MS,
-  DRIFT_OFF_MS,
-  LETTER_GLOW_DELAY_MS,
-  LETTER_GLOW_MS,
-  PLANCHETTE_GLIDE_MS,
-} from "@/lib/board/timing"
+import { BOARD_FADE_MS, DRIFT_OFF_MS, LETTER_GLOW_MS } from "@/lib/board/timing"
 import { cn } from "@/lib/utils"
 
 const VIEW_BOX = `0 0 ${BOARD_WIDTH} ${BOARD_HEIGHT}`
-const PLANCHETTE_SPRING = {
-  type: "spring",
-  duration: PLANCHETTE_GLIDE_MS / 1000,
-  bounce: 0.2,
-} as const
+/** Sideways wobble of the planchette while it hesitates, in board units. */
+const HESITATE_AMPLITUDE = 0.7
 /** Board opacity while the final message is being spoken. */
 const CLOSING_OPACITY = 0.5
 const CLOSING_FADE_S = 6
@@ -134,9 +130,12 @@ function BoardFace({ registerGlow }: { registerGlow: RegisterGlow }) {
 }
 
 interface OuijaBoardProps {
-  /** Reply and final message so far. Only new characters drive the board. */
-  reply: string
-  finalText: string
+  /** The Board_Answer to spell. A new non-null value starts a sequence. */
+  boardAnswer: string | null
+  /** True while a sequence or reveal runs: enables the Skip entry points. */
+  active: boolean
+  /** Called when the sequence finishes, by playing out or by Skip. */
+  onSequenceFinished?: () => void
   phase: BoardPhase
   levels: VeilAtmosphereLevels
   reducedMotion: boolean
@@ -149,12 +148,14 @@ interface OuijaBoardProps {
  * values and the Web Animations API (transform and opacity only).
  */
 export function OuijaBoard({
-  reply,
-  finalText,
+  boardAnswer,
+  active,
+  onSequenceFinished,
   phase,
   levels,
   reducedMotion,
 }: OuijaBoardProps) {
+  const { turn } = useSeanceStream()
   const x = useMotionValue<number>(
     phase === "closed" ? OFF_BOARD_POSITION.x : REST_POSITION.x
   )
@@ -173,50 +174,62 @@ export function OuijaBoard({
 
   const glowNodes = useRef(new Map<string, SVGGElement>())
   const reducedRef = useRef(reducedMotion)
-  const initialPhase = useRef(phase)
-  const seen = useRef<{ reply: number | null; final: number | null }>({
-    reply: null,
-    final: null,
-  })
+  const finishedRef = useRef(onSequenceFinished)
 
   useEffect(() => {
     reducedRef.current = reducedMotion
-  }, [reducedMotion])
+    finishedRef.current = onSequenceFinished
+  }, [reducedMotion, onSequenceFinished])
 
   function registerGlow(key: string, node: SVGGElement | null) {
     if (node) glowNodes.current.set(key, node)
     else glowNodes.current.delete(key)
   }
 
-  const driverRef = useRef<BoardDriver | null>(null)
+  const driverRef = useRef<BoardSequenceDriver | null>(null)
 
   useEffect(() => {
-    const driver = createBoardDriver({
-      moveTo(position) {
-        if (reducedRef.current) {
+    // Timers of a disposed driver may still fire; this flag mutes them.
+    let alive = true
+    const driver = createBoardSequenceDriver({
+      moveTo(position, durationMs = 0) {
+        if (!alive) return
+        x.stop()
+        y.stop()
+        if (reducedRef.current || durationMs <= 0) {
           x.set(position.x)
           y.set(position.y)
           return
         }
-        animate(x, position.x, PLANCHETTE_SPRING)
-        animate(y, position.y, PLANCHETTE_SPRING)
+        const glide = {
+          type: "spring",
+          duration: durationMs / 1000,
+          bounce: 0.2,
+        } as const
+        animate(x, position.x, glide)
+        animate(y, position.y, glide)
       },
-      glow(key) {
+      glow(key, durationMs = LETTER_GLOW_MS) {
+        if (!alive) return
+        // One highlight at a time, so a settled board shows a single letter.
+        for (const other of glowNodes.current.values()) {
+          if (typeof other.getAnimations !== "function") continue
+          for (const running of other.getAnimations()) running.cancel()
+        }
         const node = glowNodes.current.get(key)
         if (!node || typeof node.animate !== "function") return
-        const reduced = reducedRef.current
         node.animate(
-          reduced
-            ? [{ opacity: 1 }, { opacity: 0 }]
+          reducedRef.current
+            ? // Static highlight: fully lit for the dwell, no fade.
+              [{ opacity: 1 }, { opacity: 1 }]
             : [{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 0 }],
-          {
-            duration: LETTER_GLOW_MS,
-            delay: reduced ? 0 : LETTER_GLOW_DELAY_MS,
-            easing: "ease-out",
-          }
+          { duration: Math.max(durationMs, 1), easing: "ease-out" }
         )
       },
       driftOff() {
+        if (!alive) return
+        x.stop()
+        y.stop()
         if (reducedRef.current) {
           x.set(OFF_BOARD_POSITION.x)
           y.set(OFF_BOARD_POSITION.y)
@@ -233,45 +246,63 @@ export function OuijaBoard({
           ease: "easeInOut",
         })
       },
+      hesitate(durationMs) {
+        if (!alive || reducedRef.current || durationMs <= 0) return
+        const from = x.get()
+        animate(
+          x,
+          [
+            from,
+            from - HESITATE_AMPLITUDE,
+            from + HESITATE_AMPLITUDE,
+            from - HESITATE_AMPLITUDE / 2,
+            from,
+          ],
+          { duration: durationMs / 1000, ease: "easeInOut" }
+        )
+      },
     })
+    const unsubscribe = driver.onFinished(() => finishedRef.current?.())
     driverRef.current = driver
     return () => {
-      driver.dispose()
+      alive = false
+      unsubscribe()
       driverRef.current = null
     }
   }, [x, y, planchetteOpacity, faceOpacity])
 
-  // Feed only the characters that arrived since the last render. The first
-  // run seeds the counters, so a reloaded message is not replayed.
+  // Start a sequence when the answer changes to a non-null value. Nothing
+  // happens before the first question, when there is no turn yet.
   useEffect(() => {
     const driver = driverRef.current
-    if (!driver) return
-    for (const [kind, text] of [
-      ["reply", reply],
-      ["final", finalText],
-    ] as const) {
-      const previous = seen.current[kind]
-      if (previous === null) {
-        seen.current[kind] = text.length
-        continue
-      }
-      let from = previous
-      if (text.length < previous) {
-        driver.reset()
-        from = 0
-      }
-      if (text.length > from) driver.push(text.slice(from))
-      seen.current[kind] = text.length
+    if (!driver || !turn || boardAnswer === null) return
+    driver.play(boardAnswer, { reducedMotion: reducedRef.current, scope: turn })
+    // Skip is one-shot per turn. A later stage (the GOODBYE of a closing
+    // exchange) honors a Skip that already happened by settling at once.
+    if (turn.skipped) driver.settle()
+  }, [boardAnswer, turn])
+
+  // Skip jumps the board to its final state.
+  useEffect(() => {
+    if (!turn) return
+    return turn.onSkip(() => driverRef.current?.settle())
+  }, [turn])
+
+  // Escape skips from anywhere while active. A document listener does not
+  // trap focus and works wherever the keyboard focus currently is.
+  useEffect(() => {
+    if (!active || !turn) return
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") turn?.skip()
     }
-  }, [reply, finalText])
+    document.addEventListener("keydown", onKeyDown)
+    return () => document.removeEventListener("keydown", onKeyDown)
+  }, [active, turn])
 
   useEffect(() => {
     if (phase === "closing") {
       if (reducedRef.current) faceOpacity.set(CLOSING_OPACITY)
       else animate(faceOpacity, CLOSING_OPACITY, { duration: CLOSING_FADE_S })
-    }
-    if (phase === "closed" && initialPhase.current !== "closed") {
-      driverRef.current?.closed()
     }
   }, [phase, faceOpacity])
 
@@ -283,54 +314,73 @@ export function OuijaBoard({
   } as CSSProperties
 
   return (
-    <div
-      aria-hidden="true"
-      style={stageStyle}
-      className={cn(
-        "relative overflow-hidden rounded-xl",
-        motionOn && levels.glitch > 0 && "board-glitch"
-      )}
-    >
-      <motion.div style={{ opacity: faceOpacity }} className="relative">
-        <div className={cn(motionOn && levels.flicker > 0 && "board-flicker")}>
-          <BoardFace registerGlow={registerGlow} />
-        </div>
-        <div className="board-candle pointer-events-none absolute inset-0 rounded-xl" />
-        <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl">
-          <div className="vignette-layer" />
-        </div>
-      </motion.div>
-      <svg
-        viewBox={VIEW_BOX}
-        className="pointer-events-none absolute inset-0 size-full"
-        focusable="false"
+    <div className="relative">
+      {/* The surface click is a pointer shortcut; Escape and the Skip button
+        are the keyboard paths. Idle clicks do nothing. */}
+      <div
         aria-hidden="true"
+        style={stageStyle}
+        onClick={active ? () => turn?.skip() : undefined}
+        className={cn(
+          "relative overflow-hidden rounded-xl",
+          active && "cursor-pointer",
+          motionOn && levels.glitch > 0 && "board-glitch"
+        )}
       >
-        <motion.g
-          style={{
-            x,
-            y,
-            opacity: planchetteOpacity,
-            rotate: reducedMotion ? 0 : tilt,
-          }}
+        <motion.div style={{ opacity: faceOpacity }} className="relative">
+          <div
+            className={cn(motionOn && levels.flicker > 0 && "board-flicker")}
+          >
+            <BoardFace registerGlow={registerGlow} />
+          </div>
+          <div className="board-candle pointer-events-none absolute inset-0 rounded-xl" />
+          <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl">
+            <div className="vignette-layer" />
+          </div>
+        </motion.div>
+        <svg
+          viewBox={VIEW_BOX}
+          className="pointer-events-none absolute inset-0 size-full"
+          focusable="false"
+          aria-hidden="true"
         >
-          <path
-            d="M 0 -9.5 C 3 -6.5 9.5 -5 9.5 1.5 C 9.5 6.8 5.2 9.5 0 9.5 C -5.2 9.5 -9.5 6.8 -9.5 1.5 C -9.5 -5 -3 -6.5 0 -9.5 Z"
-            className="fill-card/70 stroke-glow"
-            strokeWidth="0.5"
-          />
-          <path
-            d="M 0 -6.4 C 2 -4.6 6.4 -3.4 6.4 1.2 C 6.4 4.8 3.6 6.6 0 6.6 C -3.6 6.6 -6.4 4.8 -6.4 1.2 C -6.4 -3.4 -2 -4.6 0 -6.4 Z"
-            className="fill-none stroke-glow/40"
-            strokeWidth="0.25"
-          />
-          <circle
-            r="3.4"
-            className="fill-glow/10 stroke-glow"
-            strokeWidth="0.45"
-          />
-        </motion.g>
-      </svg>
+          <motion.g
+            style={{
+              x,
+              y,
+              opacity: planchetteOpacity,
+              rotate: reducedMotion ? 0 : tilt,
+            }}
+          >
+            <path
+              d="M 0 -9.5 C 3 -6.5 9.5 -5 9.5 1.5 C 9.5 6.8 5.2 9.5 0 9.5 C -5.2 9.5 -9.5 6.8 -9.5 1.5 C -9.5 -5 -3 -6.5 0 -9.5 Z"
+              className="fill-card/70 stroke-glow"
+              strokeWidth="0.5"
+            />
+            <path
+              d="M 0 -6.4 C 2 -4.6 6.4 -3.4 6.4 1.2 C 6.4 4.8 3.6 6.6 0 6.6 C -3.6 6.6 -6.4 4.8 -6.4 1.2 C -6.4 -3.4 -2 -4.6 0 -6.4 Z"
+              className="fill-none stroke-glow/40"
+              strokeWidth="0.25"
+            />
+            <circle
+              r="3.4"
+              className="fill-glow/10 stroke-glow"
+              strokeWidth="0.45"
+            />
+          </motion.g>
+        </svg>
+      </div>
+      {active ? (
+        <Button
+          type="button"
+          variant="outline"
+          size="xs"
+          onClick={() => turn?.skip()}
+          className="absolute right-2 bottom-2 bg-card/80"
+        >
+          Skip
+        </Button>
+      ) : null}
     </div>
   )
 }
