@@ -1,0 +1,117 @@
+{
+  "pbtResults": {
+    "1.3 Write property test for Sound_Mapping bounds": {
+      "status": "passed",
+      "lastRunTimestamp": 1796295205042
+    },
+    "1.4 Write property test for Drone_Gain monotonicity": {
+      "status": "passed",
+      "lastRunTimestamp": 1796295491033
+    },
+    "1.5 Write property test for Wind_Filter_Frequency monotonicity": {
+      "status": "passed",
+      "lastRunTimestamp": 1796295582456
+    },
+    "1.6 Write property test for Heartbeat_Rate monotonicity and anchors": {
+      "status": "passed",
+      "lastRunTimestamp": 1796295694154
+    },
+    "1.7 Write property test for agreement with clampVeil": {
+      "status": "passed",
+      "lastRunTimestamp": 1796295767396
+    }
+  },
+  "executionHistory": {
+    "1.1 Create `lib/sound/mapping.ts`": [
+      {
+        "executionId": "4df9c5ed-55e1-464d-80f7-d2afedc2a18e",
+        "chatSessionId": "sess_30b0eaef-5126-4fcb-ab00-4c33272ad30e",
+        "timestamp": 1796295024280
+      },
+      {
+        "executionId": "4df9c5ed-55e1-464d-80f7-d2afedc2a18e",
+        "chatSessionId": "sess_30b0eaef-5126-4fcb-ab00-4c33272ad30e",
+        "timestamp": 1796295080712
+      }
+    ],
+    "1.2 Write property test for Sound_Mapping totality": [
+      {
+        "executionId": "4df9c5ed-55e1-464d-80f7-d2afedc2a18e",
+        "chatSessionId": "sess_30b0eaef-5126-4fcb-ab00-4c33272ad30e",
+        "timestamp": 1796295080753
+      },
+      {
+        "executionId": "4df9c5ed-55e1-464d-80f7-d2afedc2a18e",
+        "chatSessionId": "sess_30b0eaef-5126-4fcb-ab00-4c33272ad30e",
+        "timestamp": 1796295166518
+      }
+    ],
+    "1.3 Write property test for Sound_Mapping bounds": [
+      {
+        "executionId": "4df9c5ed-55e1-464d-80f7-d2afedc2a18e",
+        "chatSessionId": "sess_30b0eaef-5126-4fcb-ab00-4c33272ad30e",
+        "timestamp": 1796295167069
+      },
+      {
+        "executionId": "4df9c5ed-55e1-464d-80f7-d2afedc2a18e",
+        "chatSessionId": "sess_30b0eaef-5126-4fcb-ab00-4c33272ad30e",
+        "timestamp": 1796295219307
+      }
+    ],
+    "1.4 Write property test for Drone_Gain monotonicity": [
+      {
+        "executionId": "4df9c5ed-55e1-464d-80f7-d2afedc2a18e",
+        "chatSessionId": "sess_30b0eaef-5126-4fcb-ab00-4c33272ad30e",
+        "timestamp": 1796295219863
+      },
+      {
+        "executionId": "4df9c5ed-55e1-464d-80f7-d2afedc2a18e",
+        "chatSessionId": "sess_30b0eaef-5126-4fcb-ab00-4c33272ad30e",
+        "timestamp": 1796295503265
+      }
+    ],
+    "1.5 Write property test for Wind_Filter_Frequency monotonicity": [
+      {
+        "executionId": "4df9c5ed-55e1-464d-80f7-d2afedc2a18e",
+        "chatSessionId": "sess_30b0eaef-5126-4fcb-ab00-4c33272ad30e",
+        "timestamp": 1796295503949
+      },
+      {
+        "executionId": "4df9c5ed-55e1-464d-80f7-d2afedc2a18e",
+        "chatSessionId": "sess_30b0eaef-5126-4fcb-ab00-4c33272ad30e",
+        "timestamp": 1796295596711
+      }
+    ],
+    "1.6 Write property test for Heartbeat_Rate monotonicity and anchors": [
+      {
+        "executionId": "4df9c5ed-55e1-464d-80f7-d2afedc2a18e",
+        "chatSessionId": "sess_30b0eaef-5126-4fcb-ab00-4c33272ad30e",
+        "timestamp": 1796295597123
+      },
+      {
+        "executionId": "4df9c5ed-55e1-464d-80f7-d2afedc2a18e",
+        "chatSessionId": "sess_30b0eaef-5126-4fcb-ab00-4c33272ad30e",
+        "timestamp": 1796295710259
+      }
+    ],
+    "1.7 Write property test for agreement with clampVeil": [
+      {
+        "executionId": "4df9c5ed-55e1-464d-80f7-d2afedc2a18e",
+        "chatSessionId": "sess_30b0eaef-5126-4fcb-ab00-4c33272ad30e",
+        "timestamp": 1796295710729
+      },
+      {
+        "executionId": "4df9c5ed-55e1-464d-80f7-d2afedc2a18e",
+        "chatSessionId": "sess_30b0eaef-5126-4fcb-ab00-4c33272ad30e",
+        "timestamp": 1796295779610
+      }
+    ],
+    "1. Implement the pure Sound_Mapping module": [
+      {
+        "executionId": "4df9c5ed-55e1-464d-80f7-d2afedc2a18e",
+        "chatSessionId": "sess_30b0eaef-5126-4fcb-ab00-4c33272ad30e",
+        "timestamp": 1796295779663
+      }
+    ]
+  }
+}

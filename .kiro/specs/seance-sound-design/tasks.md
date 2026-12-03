@@ -1,0 +1,183 @@
+# Implementation Plan: Séance Sound Design
+
+## Overview
+
+Implementation is bottom-up and in TypeScript, with no new dependencies. First the pure `lib/sound/mapping.ts` module, then the Web Audio `lib/sound/engine.ts`, then the client-side `SoundProvider`, `useSoundEngineEvents` hook and `SoundToggle`, and finally the wiring into `app/layout.tsx`, both page headers, the spirit picker, `OuijaBoard` and `Board`. Each step ends with its code connected to what came before.
+
+The fast-check property tests for the seven correctness properties in the design are required tasks. All other tests (unit, component, integration) are optional and marked with `*`.
+
+Two approved constraints apply to every task below and must be preserved in review:
+
+1. **No render-time browser access; layout stays a Server Component.** `SoundProvider` must not read `localStorage` or touch `window` or `AudioContext` during render or in `useState` initializers. It reads the stored preference and detects `AudioContext` support in a post-mount effect. `app/layout.tsx` stays a Server Component and only adds `<SoundProvider>{children}</SoundProvider>`.
+2. **Ref-and-effect event forwarding.** `useSoundEngineEvents` forwards board events to the engine through refs and effects, never through component state, so a 35 ms letter tick causes zero extra re-renders. No manual `useMemo`, `useCallback` or `React.memo` anywhere (React Compiler is on).
+
+Colors come from theme tokens only, and the Next.js docs in `node_modules/next/dist/docs/` should be consulted before writing Next.js-specific code (see `AGENTS.md`).
+
+## Tasks
+
+- [x] 1. Implement the pure Sound_Mapping module
+  - [x] 1.1 Create `lib/sound/mapping.ts`
+    - Export constants `MASTER_GAIN_CAP` (0.3), `FADE_TIME_MS` (400), `HEARTBEAT_ONSET` (20), `HEARTBEAT_BPM_AT_ONSET` (60), `HEARTBEAT_BPM_MAX` (110), `DRONE_GAIN_MIN/MAX`, `WIND_FREQ_MIN_HZ` (100), `WIND_FREQ_MAX_HZ` (8000), `VEIL_CROSSING_THRESHOLDS` ([50, 20])
+    - Implement `soundMapping(veilThickness)`: treat `NaN` as 100, clamp with `clampVeil` from `lib/board/atmosphere.ts`, then three linear interpolations (drone gain, wind filter frequency, heartbeat BPM, 0 above the onset)
+    - Implement `veilCrossings(previous, next)`, returning the thresholds crossed in order, and an empty array for a rise or no crossing
+    - No imports from React, the DOM or Web Audio
+    - _Requirements: 4.3, 4.4, 4.5, 6.4, 6.6, 6.7, 13.1, 13.2, 13.3, 13.4, 13.8, 13.9_
+
+  - [x] 1.2 Write property test for Sound_Mapping totality
+    - Create `lib/sound/mapping.property.test.ts`; use `fc.double()` including `NaN` and infinities, `numRuns >= 100`
+    - **Property 1: Sound_Mapping totality**
+    - **Validates: Requirements 4.5, 6.7, 13.2, 13.4**
+
+  - [x] 1.3 Write property test for Sound_Mapping bounds
+    - Add to `lib/sound/mapping.property.test.ts`
+    - **Property 2: Sound_Mapping bounds**
+    - **Validates: Requirements 4.5, 6.7, 13.4**
+
+  - [x] 1.4 Write property test for Drone_Gain monotonicity
+    - Add to `lib/sound/mapping.property.test.ts`; pairs of non-NaN doubles with `a <= b`
+    - **Property 3: Drone_Gain monotonicity**
+    - **Validates: Requirements 4.3, 13.5**
+
+  - [x] 1.5 Write property test for Wind_Filter_Frequency monotonicity
+    - Add to `lib/sound/mapping.property.test.ts`
+    - **Property 4: Wind_Filter_Frequency monotonicity**
+    - **Validates: Requirements 4.4, 13.6**
+
+  - [x] 1.6 Write property test for Heartbeat_Rate monotonicity and anchors
+    - Add to `lib/sound/mapping.property.test.ts`; include the linear formula for `0 <= v <= 20`
+    - **Property 5: Heartbeat_Rate monotonicity and anchors**
+    - **Validates: Requirements 6.6, 6.7, 13.7, 13.9**
+
+  - [x] 1.7 Write property test for agreement with clampVeil
+    - Add to `lib/sound/mapping.property.test.ts`; non-NaN inputs, `soundMapping(v)` deep-equals `soundMapping(clampVeil(v))`
+    - **Property 6: Sound_Mapping agrees with clampVeil**
+    - **Validates: Requirements 13.8**
+
+  - [ ]* 1.8 Write unit tests for the mapping
+    - Create `lib/sound/mapping.test.ts`: anchors at 100, 20 and 0, `NaN` equals the value for 100, and `veilCrossings` examples (rise, cross 50, cross 20, both in one jump, already below both)
+    - _Requirements: 6.1, 6.2, 6.4, 13.3, 13.9_
+
+- [ ] 2. Implement the Audio_Engine
+  - [ ] 2.1 Create `lib/sound/engine.ts` core: master gain, ambient layer, fades, teardown
+    - Export `AmbientSoundHandle` and `createSoundEngine(context: AudioContext)`; the engine never creates the context and never touches `window`, `document` or React
+    - Build `Master_Gain` (ramps from 0 to `MASTER_GAIN_CAP` over `FADE_TIME_MS`, never above the cap) routed to `context.destination`
+    - Build the single shared noise buffer, the two-oscillator detuned drone and the looping lowpass-filtered wind, all with attack and release of at least 5 ms
+    - Implement `setVeil` (parameter ramp of at least 100 ms from `soundMapping`), `fadeIn`, `fadeOut({ suspend })`, `resume` and `dispose` (ramp master to 0, stop sources, disconnect nodes, clear timers, close the context)
+    - Wrap node creation in try/catch so a failure surfaces to the caller as a thrown error the provider can handle
+    - _Requirements: 4.1, 4.2, 4.6, 4.7, 7.4, 8.1, 8.2, 8.3, 8.7, 8.8, 9.3, 11.3_
+
+  - [ ] 2.2 Add One_Shot_Voices and voice admission to `lib/sound/engine.ts`
+    - Implement `playTick` (80 ms or less, peak gain below the scrape), `playScrape` (400 ms or less), `playCreak`, heartbeat beats via `setHeartbeatActive` (rate read from the last `setVeil`, stops above `HEARTBEAT_ONSET`) and `playSwell` (rises over 2 to 4 s, idempotent per session)
+    - Implement `admitVoice(kind)` with `EVENT_SOUND_CAP = 8` and `VOICE_CAP = 12`, following the drop and eviction order in 9.4 to 9.6 (the swell is never dropped)
+    - Enforce at least 500 ms between creak start times, queueing a second creak requested during that window
+    - Schedule each voice's stop no later than the end of its release, and on `ended` or forced eviction run a single cleanup that stops sources, disconnects nodes, clears timers and removes the voice from the registry
+    - Implement the Closing_Fade: `driftOff` handling fades swell, heartbeat and ambient to silence over `BOARD_FADE_MS` from `lib/board/timing.ts` and stops the heartbeat
+    - Make `setPreference` off, closing fade completion and `dispose` stop and disconnect every live voice and clear every voice timer
+    - _Requirements: 5.1, 5.2, 5.3, 5.4, 6.1, 6.2, 6.3, 6.5, 6.8, 6.9, 7.1, 7.2, 7.3, 9.1, 9.2, 9.4, 9.5, 9.6, 9.7_
+
+  - [ ] 2.3 Write property test for voice lifecycle and resource caps
+    - Create `lib/sound/engine.property.test.ts` with a minimal fake `AudioContext`, `AudioNode`, `AudioParam` and `AudioBufferSourceNode` that record `connect`, `disconnect`, `start`, `stop` and `createBuffer` calls, plus a virtual clock and `vi.useFakeTimers()`
+    - Generate arrays of at least 200 events (tick, scrape, creak, heartbeat, swell, with at least one swell), at least 100 runs; assert live node count equals the Ambient_Baseline after all voices end, the Voice_Cap and Event_Sound_Cap were never exceeded, the swell was never dropped, and exactly one noise buffer was created
+    - **Property 7: Voice lifecycle and resource caps**
+    - **Validates: Requirements 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 9.8**
+
+  - [ ]* 2.4 Write unit tests for the engine
+    - Create `lib/sound/engine.test.ts` using the same fake context: tick peak gain below scrape peak gain, master gain never above `MASTER_GAIN_CAP`, `fadeIn` and `fadeOut` ramp over `FADE_TIME_MS`, `dispose` stops sources and closes the context, two creaks start at least 500 ms apart
+    - _Requirements: 5.3, 6.3, 8.1, 8.2, 8.3, 8.8_
+
+- [ ] 3. Checkpoint - Mapping and engine
+  - Run `npm run test`, `npm run typecheck` and `npm run lint`. Ensure all pass, ask the user if questions arise.
+
+- [ ] 4. Implement the client sound layer
+  - [ ] 4.1 Create `components/sound/sound-provider.tsx`
+    - Export `SoundPreference`, `SoundContextValue`, `SoundContext`, `SoundProvider` and `useSound`; context holds `preference`, `audioActive`, `audioAvailable`, `setPreference`, `notifyGesture` and `engineRef` (a ref, not state)
+    - Constraint 1: initial state is the literals `"off"`, `false`, `true`; no read of `localStorage`, `window` or `AudioContext` during render or in any `useState` initializer. One post-mount effect restores the preference from `localStorage` under key `seance:sound` (try/catch, unrecognized value becomes `"off"`) and detects `AudioContext` to set `audioAvailable`
+    - Gesture_Listeners effect, active only while `preference === "on" && !audioActive`: one-shot `document` `pointerdown` and `keydown`, ignoring targets inside `[data-sound-toggle]` and pure modifier keys, removed on first handled gesture, on preference off and on unmount
+    - `startAudio`: synchronously inside the gesture handler, before any `await`, construct `new AudioContext()` (no `webkitAudioContext`) and call `resume()`; then `await import("@/lib/sound/engine")` and `createSoundEngine`; on resume rejection, import failure or construction failure reset `audioActive` to false, re-attach listeners and show no error
+    - Persist the preference in try/catch; make every method a no-op when `audioAvailable` is false
+    - `visibilitychange` and `AudioContext` `onstatechange` handling (fade out and suspend when hidden, resume and fade in when visible, unrequested suspend or interrupt sets `audioActive` false, unrequested return to running sets it true and fades in)
+    - `usePathname()` effect: fade out and back in around route changes, ramp the ambient layer to `setVeil(100)` once `/` is displayed
+    - Unmount cleanup calls `engine.dispose()`; no `useMemo`, `useCallback` or `React.memo`
+    - _Requirements: 1.1, 1.2, 1.3, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10, 2.1, 2.2, 2.3, 2.4, 2.6, 2.7, 2.8, 2.9, 2.10, 2.11, 4.7, 7.4, 8.4, 8.5, 8.6, 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 11.1, 11.2, 11.3, 11.4, 12.1_
+
+  - [ ] 4.2 Create `components/sound/use-sound-engine-events.ts`
+    - Export `useSoundEngineEvents({ veilThickness, closing })` returning `{ reportBoardEvent }`
+    - Constraint 2: read `engineRef.current` at call time inside `reportBoardEvent` and call `playScrape` (move), `playTick` (glow) or the closing fade (drift-off) directly; no `setState`, nothing derived from engine state, a no-op when `engineRef.current` is `null`
+    - Mirror `veilThickness` and `closing` into refs and consume them in effects that call `setVeil`, forward `veilCrossings` as `playCreak` calls, toggle `setHeartbeatActive`, and call `playSwell` only on a transition into `closing`, never on an initial mount already `closing` or `closed`
+    - No `useMemo`, `useCallback` or `React.memo`
+    - _Requirements: 4.2, 4.6, 5.1, 5.2, 5.5, 5.6, 6.1, 6.2, 6.4, 6.5, 6.9, 7.1, 7.2, 7.3_
+
+  - [ ] 4.3 Create `components/sound/sound-toggle.tsx`
+    - Client leaf using the existing `Button` (`variant="ghost"`, `size="icon"`), Phosphor `SpeakerHigh` and `SpeakerSlash`, `data-sound-toggle=""`, `aria-pressed={audioActive}`, an accessible name that changes with state, and `aria-description` only when `audioAvailable` is false
+    - Click calls `notifyGesture()` then `setPreference(audioActive ? "off" : "on")`; no hard-coded colors
+    - _Requirements: 2.2, 2.6, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 12.2_
+
+  - [ ]* 4.4 Write component tests for SoundProvider
+    - Create `components/sound/sound-provider.test.tsx`: off by default and no `AudioContext` constructed, first-gesture activation via the toggle and via generic `pointerdown`, modifier-key `keydown` ignored, no double handling on the toggle, `localStorage` restore and throwing `localStorage`, unrecognized stored value, `AudioContext` undefined, server markup equals first client render with a stored `"on"`
+    - _Requirements: 1.2, 1.3, 1.6, 1.7, 1.8, 1.9, 2.3, 2.4, 2.6, 2.7, 11.2, 11.4_
+
+  - [ ]* 4.5 Write tests for useSoundEngineEvents
+    - Create `components/sound/use-sound-engine-events.test.tsx`: with a spy engine in `engineRef`, many `reportBoardEvent` calls cause zero re-renders of the host and call the matching engine methods; `null` engine is a no-op; swell only on transition into `closing`
+    - _Requirements: 5.5, 5.6, 7.1, 7.3_
+
+  - [ ]* 4.6 Write component tests for SoundToggle
+    - Create `components/sound/sound-toggle.test.tsx`: `aria-pressed` reflects `audioActive`, Enter and Space activate like click, `aria-description` only when unavailable
+    - _Requirements: 3.3, 3.4, 3.7, 3.9_
+
+- [ ] 5. Wire sound into the app
+  - [ ] 5.1 Mount the provider in `app/layout.tsx`
+    - Render `<SoundProvider>{children}</SoundProvider>` inside `<ThemeProvider>`; keep the layout a Server Component (no `"use client"`, no other sound code)
+    - _Requirements: 1.10, 11.4_
+
+  - [ ] 5.2 Add the toggle to both page headers
+    - Render `<SoundToggle />` in the Veil_Screen header in `app/page.tsx` and the Seance_Screen header in `app/seance/page.tsx`; both pages stay Server Components
+    - _Requirements: 3.1, 3.2, 12.2_
+
+  - [ ] 5.3 Report board events from `components/seance/ouija-board.tsx`
+    - Call `reportBoardEvent` after the existing code in the `moveTo`, `glow` and `driftOff` actuator methods; leave `lib/board/driver.ts` and reveal timing, queue behavior and actuator calls unchanged; no new component state
+    - _Requirements: 5.1, 5.2, 5.5, 5.6, 6.8, 7.2_
+
+  - [ ] 5.4 Treat spirit selection as a gesture in `components/veil-screen/spirit-picker.tsx`
+    - Call `notifyGesture()` from `useSound()` when a Spirit is selected, before navigation
+    - _Requirements: 2.4, 2.5_
+
+  - [ ] 5.5 Feed veil and phase into the sound hook from `components/seance/board.tsx`
+    - Call `useSoundEngineEvents({ veilThickness, closing: boardPhase === "closing" })` and pass the returned `reportBoardEvent` to `OuijaBoard`; reloading a `closed` session plays no swell, heartbeat or creak
+    - _Requirements: 4.6, 5.5, 6.4, 7.1, 7.3_
+
+  - [ ]* 5.6 Write integration test for board wiring
+    - Create `components/seance/board-sound.test.tsx`: with a spy engine, actuator calls reach `playScrape` and `playTick`, a veil drop across 50 and 20 plays two creaks, a closed session produces no engine calls
+    - _Requirements: 5.1, 5.2, 6.1, 6.2, 6.3, 7.3_
+
+- [ ] 6. Final checkpoint - Ensure all tests pass
+  - Run `npm run test`, `npm run typecheck` and `npm run lint`. Confirm `package.json` gained no dependencies, `app/layout.tsx` has no `"use client"`, and no `useMemo`, `useCallback` or `React.memo` appears under `components/sound` or `lib/sound`. Ensure all tests pass, ask the user if questions arise.
+
+## Notes
+
+- Tasks marked with `*` are optional and can be skipped for a faster MVP; the seven property tests (1.2 to 1.7 and 2.3) are required.
+- Each task references specific requirements for traceability.
+- Checkpoints 3 and 6 run `npm run typecheck` and `npm run lint` as well as the tests.
+- Property tests validate the universal properties in the design; unit and component tests cover examples and edge cases.
+
+## Task Dependency Graph
+
+```json
+{
+  "waves": [
+    { "id": 0, "tasks": ["1.1"] },
+    { "id": 1, "tasks": ["1.2", "2.1"] },
+    { "id": 2, "tasks": ["1.3", "2.2"] },
+    { "id": 3, "tasks": ["1.4", "1.8", "2.3", "2.4"] },
+    { "id": 4, "tasks": ["1.5"] },
+    { "id": 5, "tasks": ["1.6"] },
+    { "id": 6, "tasks": ["1.7"] },
+    { "id": 7, "tasks": ["3"] },
+    { "id": 8, "tasks": ["4.1"] },
+    { "id": 9, "tasks": ["4.2", "4.3"] },
+    { "id": 10, "tasks": ["4.4", "4.5", "4.6", "5.1", "5.2", "5.3", "5.4"] },
+    { "id": 11, "tasks": ["5.5"] },
+    { "id": 12, "tasks": ["5.6"] },
+    { "id": 13, "tasks": ["6"] }
+  ]
+}
+```
