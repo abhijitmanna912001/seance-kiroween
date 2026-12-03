@@ -18,7 +18,7 @@ const KEYWORDS: Record<KeywordCategory, RegExp> = {
 const CATEGORY_ORDER: readonly KeywordCategory[] = ["love", "death", "future"]
 
 // FNV-1a 32-bit hash over UTF-16 code units. Stable across runs and platforms.
-function stableHash(input: string): number {
+export function stableHash(input: string): number {
   let hash = 0x811c9dc5
   for (let i = 0; i < input.length; i++) {
     hash ^= input.charCodeAt(i)

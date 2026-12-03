@@ -13,44 +13,44 @@ Constraints that apply to every task:
 
 ## Tasks
 
-- [ ] 1. Answer selector and answer lists
+- [x] 1. Answer selector and answer lists
   - [x] 1.1 Create `lib/board/answer-lists.ts`
     - Export `ANSWER_LISTS` keyed by spirit id (`morwenna`, `ambrose`, `lucinda` from `lib/spirits/catalog.ts`) and `AnswerCategory` (warning, place, time, person, generic)
     - At least 4 distinct entries per spirit and category, only A-Z and single spaces, 1-2 words, at most 12 characters, written in each spirit's voice, with at least one entry unique to each spirit
     - Type `AnswerCategory` here or in `answer.ts` without creating a circular import
     - _Requirements: 3.2, 3.3, 3.6_
 
-  - [ ] 1.2 Create `lib/board/answer.ts`
+  - [x] 1.2 Create `lib/board/answer.ts`
     - Implement `isYesNoQuestion` (whole-word, Unicode-aware, total), `normalizeQuestion`, `matchAnswerCategory` (ordered regex table, default `generic`), `selectBoardAnswer` (GOODBYE for closing, YES/NO by Answer_Hash parity, otherwise Word_Answer with no-repeat advance and wrap-around), `isValidBoardAnswer`, and the shared `BOARD_SPELLED_PREFIX = "The board spelled: "`
     - Reuse the exported `stableHash` from `lib/spirits/engine.ts` (FNV-1a) over `` `${spiritId}\u0000${normalized}\u0000${exchangeCount}` ``; no network, no env vars, no randomness
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 2.1, 2.2, 2.3, 2.4, 3.1, 3.4, 3.5, 4.1, 4.2, 4.3, 4.4, 4.5, 5.1, 5.3, 12.1_
 
-  - [ ] 1.3 Write property test for yes/no detection
+  - [x] 1.3 Write property test for yes/no detection
     - Create `lib/board/answer.yesno.property.test.ts`
     - **Property 1: Yes/no detection is total and word-boundary correct**
     - **Validates: Requirements 1.1, 1.2, 1.3, 1.4, 17.1**
 
-  - [ ] 1.4 Write property test for answer shape
+  - [x] 1.4 Write property test for answer shape
     - Create `lib/board/answer.shape.property.test.ts`
     - **Property 2: Answer_Selector output is always well-formed**
     - **Validates: Requirements 2.1, 3.1, 3.3, 17.2**
 
-  - [ ] 1.5 Write property test for determinism and normalization invariance
+  - [x] 1.5 Write property test for determinism and normalization invariance
     - Create `lib/board/answer.determinism.property.test.ts`
     - **Property 3: Word_Answer determinism and normalization invariance (YES/NO and words)**
     - **Validates: Requirements 2.2, 2.3, 3.4, 3.5, 17.4**
 
-  - [ ] 1.6 Write property test for no consecutive repeated Word_Answers
+  - [x] 1.6 Write property test for no consecutive repeated Word_Answers
     - Create `lib/board/answer.norepeat.property.test.ts`; simulate sessions with a hand-rolled fake-session reducer
     - **Property 4: No consecutive repeated Word_Answers across a session**
     - **Validates: Requirements 4.1, 4.2, 4.3, 4.4, 4.5, 17.3**
 
-  - [ ] 1.7 Write property test for the closing answer
+  - [x] 1.7 Write property test for the closing answer
     - Create `lib/board/answer.goodbye.property.test.ts`
     - **Property 5: Closing exchange always answers GOODBYE**
     - **Validates: Requirements 5.1, 5.3**
 
-  - [ ] 1.8 Write property test for Board_Answer validation
+  - [x] 1.8 Write property test for Board_Answer validation
     - Create `lib/board/answer.validation.property.test.ts` against `isValidBoardAnswer`
     - **Property 8: Invalid Board_Frame answers are discarded safely**
     - **Validates: Requirements 6.5**

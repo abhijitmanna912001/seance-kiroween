@@ -1,5 +1,10 @@
 {
-  "pbtResults": {},
+  "pbtResults": {
+    "1.7 Write property test for the closing answer": {
+      "status": "passed",
+      "lastRunTimestamp": 1796309918601
+    }
+  },
   "executionHistory": {
     "1.1 Create `lib/board/answer-lists.ts`": [
       {
@@ -26,6 +31,107 @@
         "executionId": "d3847b3e-1111-4378-b07c-6cd66e36bdf1",
         "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
         "timestamp": 1796305294029
+      }
+    ],
+    "1.2 Create `lib/board/answer.ts`": [
+      {
+        "executionId": "067b615b-da05-4b44-9641-25bfacc8195f",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796309047186
+      },
+      {
+        "executionId": "067b615b-da05-4b44-9641-25bfacc8195f",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796309128129
+      }
+    ],
+    "1.3 Write property test for yes/no detection": [
+      {
+        "executionId": "1337ff8a-7837-4265-b0fb-0f09278f3970",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796309378940
+      },
+      {
+        "executionId": "1337ff8a-7837-4265-b0fb-0f09278f3970",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796309445849
+      }
+    ],
+    "1.4 Write property test for answer shape": [
+      {
+        "executionId": "1337ff8a-7837-4265-b0fb-0f09278f3970",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796309453037
+      },
+      {
+        "executionId": "1337ff8a-7837-4265-b0fb-0f09278f3970",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796309523480
+      }
+    ],
+    "1.5 Write property test for determinism and normalization invariance": [
+      {
+        "executionId": "1337ff8a-7837-4265-b0fb-0f09278f3970",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796309527899
+      },
+      {
+        "executionId": "1337ff8a-7837-4265-b0fb-0f09278f3970",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796309658198
+      },
+      {
+        "executionId": "1337ff8a-7837-4265-b0fb-0f09278f3970",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796309754118
+      },
+      {
+        "executionId": "1337ff8a-7837-4265-b0fb-0f09278f3970",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796309857586
+      }
+    ],
+    "1.6 Write property test for no consecutive repeated Word_Answers": [
+      {
+        "executionId": "1337ff8a-7837-4265-b0fb-0f09278f3970",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796309663346
+      },
+      {
+        "executionId": "1337ff8a-7837-4265-b0fb-0f09278f3970",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796309753878
+      }
+    ],
+    "1.7 Write property test for the closing answer": [
+      {
+        "executionId": "1337ff8a-7837-4265-b0fb-0f09278f3970",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796309857928
+      },
+      {
+        "executionId": "1337ff8a-7837-4265-b0fb-0f09278f3970",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796309935866
+      }
+    ],
+    "1.8 Write property test for Board_Answer validation": [
+      {
+        "executionId": "1337ff8a-7837-4265-b0fb-0f09278f3970",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796309936428
+      },
+      {
+        "executionId": "1337ff8a-7837-4265-b0fb-0f09278f3970",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796310047869
+      }
+    ],
+    "1. Answer selector and answer lists": [
+      {
+        "executionId": "1337ff8a-7837-4265-b0fb-0f09278f3970",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796310047909
       }
     ]
   }
