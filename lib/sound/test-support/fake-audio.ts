@@ -78,6 +78,13 @@ export class FakeBiquad extends FakeNode {
   gain = new FakeParam(0)
 }
 
+export class FakeCompressor extends FakeNode {
+  threshold = new FakeParam(-24)
+  knee = new FakeParam(30)
+  ratio = new FakeParam(12)
+  attack = new FakeParam(0.003)
+  release = new FakeParam(0.25)
+}
 abstract class FakeSource extends FakeNode {
   onended: (() => void) | null = null
   startedAt: number | null = null
@@ -148,6 +155,9 @@ export class FakeAudioContext {
   }
   createBiquadFilter() {
     return this.register(new FakeBiquad(this))
+  }
+  createDynamicsCompressor() {
+    return this.register(new FakeCompressor(this))
   }
   createBuffer(_channels: number, length: number) {
     this.buffersCreated++

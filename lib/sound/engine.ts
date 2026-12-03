@@ -50,16 +50,74 @@ export interface AmbientSoundHandle {
   dispose(): Promise<void>
 }
 
-// ---- Tuning constants (peak gains are starting values; the contract is
-// their order: tick < chime < slide = hesitation < creak, beat, swell) ----
+// ---- Tuning constants ---------------------------------------------------
+// Small speakers (laptops, phones) reproduce almost nothing below 120 Hz, so
+// every voice keeps its fundamental energy above SMALL_SPEAKER_MIN_HZ and
+// carries upper harmonics, a click or a mid-band layer. The contract between
+// voices is the peak order: tick < chime < slide and creak. Within a voice the
+// partial weights sum to 1, so a voice never exceeds its own peak gain.
+/** Documented floor for audible fundamentals (Req 5.x, 6.x, 7.x). */
+export const SMALL_SPEAKER_MIN_HZ = 120
+// Peak gains before the 0.3 Master_Gain.
 const PEAK_TICK = 0.04
-const PEAK_CHIME = 0.1
-const PEAK_SLIDE = 0.16
-const PEAK_HESITATION = 0.16
-const PEAK_CREAK = 0.45
-const PEAK_BEAT = 0.4
+const PEAK_CHIME = 0.35
+const PEAK_SLIDE = 0.45
+const PEAK_HESITATION = 0.4
+const PEAK_CREAK = 0.4
+const PEAK_BEAT = 0.5
 const PEAK_SWELL = 0.5
-
+// Creak (hesitation creak and veil creak share one recipe): two detuned
+// sawtooths in 140 to 220 Hz, lowpassed near 1.1 kHz for upper harmonics, plus
+// a little bandpassed noise.
+const CREAK_FUNDAMENTAL_HZ_START = 210
+const CREAK_FUNDAMENTAL_HZ_END = 150
+const HESITATION_FUNDAMENTAL_HZ_START = 200
+const HESITATION_FUNDAMENTAL_HZ_END = 160
+const CREAK_DETUNE_RATIO = 1.012
+const CREAK_LOWPASS_HZ = 1100
+const CREAK_LOWPASS_Q = 3
+const CREAK_NOISE_HZ = 1000
+const CREAK_NOISE_Q = 1.5
+const CREAK_WEIGHT_FUNDAMENTAL = 0.5
+const CREAK_WEIGHT_DETUNED = 0.3
+const CREAK_WEIGHT_NOISE = 0.2
+// Slide: bandpassed noise sweep.
+const SLIDE_SWEEP_HZ_START = 300
+const SLIDE_SWEEP_HZ_END = 1800
+const SLIDE_Q = 2
+// Chime: two partials with a soft exponential decay.
+const CHIME_PARTIAL_HZ_LOW = 880
+const CHIME_PARTIAL_HZ_HIGH = 1320
+const CHIME_WEIGHT_LOW = 0.65
+const CHIME_WEIGHT_HIGH = 0.35
+const CHIME_ATTACK_MS = 8
+// Heartbeat: low thump plus a short mid-frequency click.
+const BEAT_THUMP_HZ_START = 62
+const BEAT_THUMP_HZ_END = 40
+const BEAT_CLICK_HZ = 900
+const BEAT_CLICK_MS = 30
+const BEAT_WEIGHT_THUMP = 0.5
+const BEAT_WEIGHT_CLICK = 0.5
+// Swell: bass chord plus a rising mid-band layer (oscillator and noise).
+const SWELL_BASS_HZ = [73.4, 110, 146.8] as const
+const SWELL_BASS_LOWPASS_HZ = 500
+const SWELL_MID_HZ_START = 200
+const SWELL_MID_HZ_END = 1200
+const SWELL_MID_LOWPASS_HZ = 1400
+const SWELL_MID_NOISE_Q = 1.5
+const SWELL_WEIGHT_BASS = 0.5
+const SWELL_WEIGHT_MID_TONE = 0.3
+const SWELL_WEIGHT_MID_NOISE = 0.2
+// Master limiter. Declared peaks that can sound together at veil 0 are
+// drone 1.0 (two unit sines at DRONE_LEVEL 0.5) + wind 0.3 + swell 0.5 +
+// beat 0.5 + creak 0.4 + slide 0.45 + chime 0.35 = 3.5. Master_Gain 0.3 turns
+// that into 1.05 of full scale, above 1.0 before any noise crest factor, so
+// the master bus ends in a limiter.
+const LIMITER_THRESHOLD_DB = -3
+const LIMITER_KNEE_DB = 6
+const LIMITER_RATIO = 20
+const LIMITER_ATTACK_S = 0.003
+const LIMITER_RELEASE_S = 0.25
 const DRONE_LEVEL = 0.5
 const WIND_LEVEL = 0.3
 const AMBIENT_ATTACK_MS = 200
@@ -153,6 +211,7 @@ export function createSoundEngine(context: AudioContext): AmbientSoundHandle {
 
   // ---- Master and ambient ------------------------------------------------
   let master: GainNode
+  let limiter: DynamicsCompressorNode
   let noiseBuffer: AudioBuffer
   let droneGain: GainNode
   let windGain: GainNode
@@ -165,7 +224,14 @@ export function createSoundEngine(context: AudioContext): AmbientSoundHandle {
   try {
     master = ambientTrack(context.createGain())
     master.gain.setValueAtTime(0, context.currentTime)
-    master.connect(context.destination)
+    limiter = ambientTrack(context.createDynamicsCompressor())
+    limiter.threshold.value = LIMITER_THRESHOLD_DB
+    limiter.knee.value = LIMITER_KNEE_DB
+    limiter.ratio.value = LIMITER_RATIO
+    limiter.attack.value = LIMITER_ATTACK_S
+    limiter.release.value = LIMITER_RELEASE_S
+    master.connect(limiter)
+    limiter.connect(context.destination)
 
     const length = Math.max(1, Math.floor(context.sampleRate * NOISE_SECONDS))
     noiseBuffer = context.createBuffer(1, length, context.sampleRate)
@@ -412,6 +478,36 @@ export function createSoundEngine(context: AudioContext): AmbientSoundHandle {
     }
   }
 
+  /** A tracked gain that scales one partial of a voice. */
+  function mix(b: VoiceBuilder, weight: number, target: AudioNode): GainNode {
+    const g = b.track(context.createGain())
+    g.gain.value = weight
+    g.connect(target)
+    return g
+  }
+  function glide(param: AudioParam, from: number, to: number, b: VoiceBuilder) {
+    param.setValueAtTime(from, b.t0)
+    param.linearRampToValueAtTime(to, b.t1)
+  }
+  /** Groan with its fundamental above 120 Hz and harmonics up to ~1.1 kHz. */
+  function buildCreak(b: VoiceBuilder, startHz: number, endHz: number) {
+    const lp = b.filter("lowpass", CREAK_LOWPASS_HZ, CREAK_LOWPASS_Q)
+    lp.connect(b.out)
+    const fundamental = b.oscillator("sawtooth", startHz)
+    glide(fundamental.frequency, startHz, endHz, b)
+    fundamental.connect(mix(b, CREAK_WEIGHT_FUNDAMENTAL, lp))
+    const detuned = b.oscillator("sawtooth", startHz * CREAK_DETUNE_RATIO)
+    glide(
+      detuned.frequency,
+      startHz * CREAK_DETUNE_RATIO,
+      endHz * CREAK_DETUNE_RATIO,
+      b
+    )
+    detuned.connect(mix(b, CREAK_WEIGHT_DETUNED, lp))
+    const bp = b.filter("bandpass", CREAK_NOISE_HZ, CREAK_NOISE_Q)
+    bp.connect(mix(b, CREAK_WEIGHT_NOISE, lp))
+    b.noise().connect(bp)
+  }
   // ---- Event_Sounds -------------------------------------------------------
   function clampedLength(durationMs: number, maxMs: number): number | null {
     if (Number.isNaN(durationMs) || durationMs <= 0) return null
@@ -421,32 +517,20 @@ export function createSoundEngine(context: AudioContext): AmbientSoundHandle {
   function playHesitation(durationMs: number) {
     const len = clampedLength(durationMs, HESITATION_MAX_MS)
     if (len === null) return
-    startVoice("hesitation", len, PEAK_HESITATION, "linear", len * 0.3, (b) => {
-      const lp = b.filter("lowpass", 240, 1)
-      lp.connect(b.out)
-      for (const [hz, detune] of [
-        [58, 0],
-        [58, 2.5],
-      ]) {
-        const o = b.oscillator("sawtooth", hz + detune)
-        o.frequency.setValueAtTime(hz + detune, b.t0)
-        o.frequency.linearRampToValueAtTime(
-          (hz + detune) * 0.9,
-          b.t0 + b.lengthSec / 2
-        )
-        o.frequency.linearRampToValueAtTime((hz + detune) * 0.96, b.t1)
-        o.connect(lp)
-      }
-    })
+    startVoice("hesitation", len, PEAK_HESITATION, "linear", len * 0.3, (b) =>
+      buildCreak(
+        b,
+        HESITATION_FUNDAMENTAL_HZ_START,
+        HESITATION_FUNDAMENTAL_HZ_END
+      )
+    )
   }
-
   function playSlide(durationMs: number) {
     const len = clampedLength(durationMs, GLIDE_MS)
     if (len === null) return
     startVoice("slide", len, PEAK_SLIDE, "linear", len * 0.35, (b) => {
-      const bp = b.filter("bandpass", 300, 2)
-      bp.frequency.setValueAtTime(300, b.t0)
-      bp.frequency.linearRampToValueAtTime(1800, b.t1)
+      const bp = b.filter("bandpass", SLIDE_SWEEP_HZ_START, SLIDE_Q)
+      glide(bp.frequency, SLIDE_SWEEP_HZ_START, SLIDE_SWEEP_HZ_END, b)
       bp.connect(b.out)
       b.noise().connect(bp)
     })
@@ -455,15 +539,15 @@ export function createSoundEngine(context: AudioContext): AmbientSoundHandle {
   function playChime(durationMs: number = DWELL_MS) {
     if (Number.isNaN(durationMs)) return
     const len = Math.min(Math.max(durationMs, MIN_VOICE_MS), DWELL_MS)
-    startVoice("chime", len, PEAK_CHIME, "exp", 8, (b) => {
-      const partial = b.track(context.createGain())
-      partial.gain.value = 0.35
-      partial.connect(b.out)
-      b.oscillator("sine", 880).connect(b.out)
-      b.oscillator("sine", 1320).connect(partial)
+    startVoice("chime", len, PEAK_CHIME, "exp", CHIME_ATTACK_MS, (b) => {
+      b.oscillator("sine", CHIME_PARTIAL_HZ_LOW).connect(
+        mix(b, CHIME_WEIGHT_LOW, b.out)
+      )
+      b.oscillator("sine", CHIME_PARTIAL_HZ_HIGH).connect(
+        mix(b, CHIME_WEIGHT_HIGH, b.out)
+      )
     })
   }
-
   let lastTickAt = -Infinity
   function playWordTick() {
     const now = context.currentTime
@@ -478,19 +562,10 @@ export function createSoundEngine(context: AudioContext): AmbientSoundHandle {
 
   // ---- Veil creaks, heartbeat, swell --------------------------------------
   function startCreak() {
-    startVoice("creak", CREAK_MS, PEAK_CREAK, "linear", 120, (b) => {
-      const lp = b.filter("lowpass", 420, 6)
-      lp.connect(b.out)
-      const saw = b.oscillator("sawtooth", 90)
-      saw.frequency.setValueAtTime(90, b.t0)
-      saw.frequency.linearRampToValueAtTime(48, b.t1)
-      saw.connect(lp)
-      const bp = b.filter("bandpass", 220, 3)
-      bp.connect(lp)
-      b.noise().connect(bp)
-    })
+    startVoice("creak", CREAK_MS, PEAK_CREAK, "linear", 120, (b) =>
+      buildCreak(b, CREAK_FUNDAMENTAL_HZ_START, CREAK_FUNDAMENTAL_HZ_END)
+    )
   }
-
   let creakReservedAt = -Infinity
   const creakTimers = new Set<ReturnType<typeof setTimeout>>()
 
@@ -523,13 +598,17 @@ export function createSoundEngine(context: AudioContext): AmbientSoundHandle {
 
   function playBeat() {
     startVoice("beat", BEAT_MS, PEAK_BEAT, "beat", 10, (b) => {
-      const o = b.oscillator("sine", 62)
-      o.frequency.setValueAtTime(62, b.t0)
-      o.frequency.linearRampToValueAtTime(40, b.t1)
-      o.connect(b.out)
+      const thump = b.oscillator("sine", BEAT_THUMP_HZ_START)
+      glide(thump.frequency, BEAT_THUMP_HZ_START, BEAT_THUMP_HZ_END, b)
+      thump.connect(mix(b, BEAT_WEIGHT_THUMP, b.out))
+      // Short click so the beat carries on small speakers.
+      const click = b.oscillator("triangle", BEAT_CLICK_HZ)
+      const clickGain = mix(b, BEAT_WEIGHT_CLICK, b.out)
+      clickGain.gain.setValueAtTime(BEAT_WEIGHT_CLICK, b.t0)
+      clickGain.gain.linearRampToValueAtTime(0, b.t0 + BEAT_CLICK_MS / 1000)
+      click.connect(clickGain)
     })
   }
-
   let heartbeatActive = false
   let heartbeatTimer: ReturnType<typeof setTimeout> | null = null
 
@@ -557,14 +636,29 @@ export function createSoundEngine(context: AudioContext): AmbientSoundHandle {
       "linear",
       SWELL_RISE_MS,
       (b) => {
-        const lp = b.filter("lowpass", 500, 1)
-        lp.connect(b.out)
-        for (const hz of [73.4, 110, 146.8])
-          b.oscillator("sine", hz).connect(lp)
+        const bassLp = b.filter("lowpass", SWELL_BASS_LOWPASS_HZ, 1)
+        bassLp.connect(mix(b, SWELL_WEIGHT_BASS, b.out))
+        for (const hz of SWELL_BASS_HZ) {
+          b.oscillator("sine", hz).connect(
+            mix(b, 1 / SWELL_BASS_HZ.length, bassLp)
+          )
+        }
+        // Mid-band layer rising from 200 Hz to 1.2 kHz over the rise.
+        const riseEnd = b.t0 + SWELL_RISE_MS / 1000
+        const midLp = b.filter("lowpass", SWELL_MID_LOWPASS_HZ, 1)
+        midLp.connect(b.out)
+        const tone = b.oscillator("triangle", SWELL_MID_HZ_START)
+        tone.frequency.setValueAtTime(SWELL_MID_HZ_START, b.t0)
+        tone.frequency.linearRampToValueAtTime(SWELL_MID_HZ_END, riseEnd)
+        tone.connect(mix(b, SWELL_WEIGHT_MID_TONE, midLp))
+        const bp = b.filter("bandpass", SWELL_MID_HZ_START, SWELL_MID_NOISE_Q)
+        bp.frequency.setValueAtTime(SWELL_MID_HZ_START, b.t0)
+        bp.frequency.linearRampToValueAtTime(SWELL_MID_HZ_END, riseEnd)
+        bp.connect(mix(b, SWELL_WEIGHT_MID_NOISE, midLp))
+        b.noise().connect(bp)
       }
     )
   }
-
   // ---- Fades and lifecycle --------------------------------------------------
   let fadeTimer: ReturnType<typeof setTimeout> | null = null
   let fadeResolve: (() => void) | null = null

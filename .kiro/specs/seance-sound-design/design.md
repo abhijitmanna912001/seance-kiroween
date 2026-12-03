@@ -177,7 +177,7 @@ export function createSoundEngine(context: AudioContext): AmbientSoundHandle
 
 `createSoundEngine` is the only export that touches Web Audio nodes. It:
 
-- builds the Master_Gain once, routed to `context.destination`;
+- builds the Master_Gain once, routed through a limiter (DynamicsCompressor) to `context.destination`;
 - builds the drone (two detuned oscillators through a gain node) and the
   wind (one `AudioBufferSourceNode` with `loop = true`, reading the shared
   noise buffer, through a `BiquadFilterNode` lowpass) as the Ambient_Baseline,
@@ -376,16 +376,25 @@ export function useSoundEngineEvents(input: {
 
 | Board_Event | Source | Engine call | Sound |
 | --- | --- | --- | --- |
-| hesitate | `hesitate(durationMs)` | `playHesitation(durationMs)` | Soft low creak: two detuned low sawtooth oscillators through a low-pass filter with a slow pitch wobble. Length is `durationMs`, at most `HESITATION_MAX_MS`. Nothing when `durationMs <= 0`. |
-| glide | `moveTo(position, durationMs)` | `playSlide(durationMs)` | Soft planchette slide: shared noise buffer through a band-pass filter that sweeps up, with a smooth envelope. Length is `durationMs`, at most `GLIDE_MS`. Nothing when `durationMs <= 0`. |
-| glow (dwell) | `glow(key, durationMs)` | `playChime(durationMs)` | Quiet chime: a sine and one soft partial with an exponential decay. Length is `durationMs`, from 20 ms to `DWELL_MS`. |
+| hesitate | `hesitate(durationMs)` | `playHesitation(durationMs)` | Creak audible on small speakers: two detuned sawtooth oscillators gliding 200 to 160 Hz (fundamental above 120 Hz), through a low-pass at about 1.1 kHz, plus a little band-passed noise near 1 kHz. Length is `durationMs`, at most `HESITATION_MAX_MS`. Nothing when `durationMs <= 0`. |
+| glide | `moveTo(position, durationMs)` | `playSlide(durationMs)` | Planchette slide: shared noise buffer through a band-pass filter that sweeps 300 to 1800 Hz, with a smooth envelope, peak about 0.45. Length is `durationMs`, at most `GLIDE_MS`. Nothing when `durationMs <= 0`. |
+| glow (dwell) | `glow(key, durationMs)` | `playChime(durationMs)` | Chime: two sine partials near 880 and 1320 Hz with a soft exponential decay, peak about 0.35. Length is `durationMs`, from 20 ms to `DWELL_MS`. |
 | word pause, rest | none | none | Silent. The driver makes no actuator call for them. |
 | drift-off | `driftOff()` | `closingFade()` | No new voice. Swell, heartbeat and ambient fade to silence over `BOARD_FADE_MS`. |
 | word (optional) | `PoeticReveal` `onWordRevealed` | `playWordTick()` | Quiet tick of 60 ms or less, at most one per `WORD_TICK_MIN_GAP_MS`. |
 
-Peak gains are starting values to tune by ear. The contract is their order
-(Requirement 5.7): word tick < chime < slide and hesitation creak, and all of
-them well below the veil creak and swell. Master_Gain stays capped at
+Every voice must be audible on small speakers (Requirement 15): fundamental
+energy above 120 Hz, plus harmonics, a click or a mid-band layer. Peak gains
+(before Master_Gain): tick 0.04, chime 0.35, slide 0.45, hesitation creak and
+veil creak 0.4, beat 0.5, swell 0.5. The contract is their order
+(Requirement 5.7): word tick < chime < slide and each creak. The veil creak
+uses the same recipe as the hesitation creak (fundamental 210 to 150 Hz).
+The heartbeat beat is a 62 to 40 Hz thump plus a 900 Hz click of 30 ms. The
+swell is a bass chord plus a mid-band tone and noise rising from 200 to 1200 Hz.
+The declared peaks that can sound together at veil 0 are drone 1.0, wind 0.3,
+swell 0.5, beat 0.5, creak 0.4, slide 0.45 and chime 0.35, which sum to 3.5;
+times the 0.3 cap that is 1.05, so the master bus ends in a DynamicsCompressor
+used as a limiter (threshold -3 dB, ratio 20). Master_Gain stays capped at
 `MASTER_GAIN_CAP` (0.3) and every voice counts toward `EVENT_SOUND_CAP` and
 `VOICE_CAP`. The engine, not the driver, owns the durations-of-zero rule, so
 reduced motion (where the driver reports glides of 0 ms and no hesitation) plays
@@ -633,7 +642,7 @@ Approved constraints that implementation and review must hold to:
   jump, none when already below both).
 - `lib/sound/engine.test.ts`: example-based tests against the fake
   `AudioContext` for: peak gains ordered word tick < chime < slide and
-  hesitation creak (Requirement 5.7, comparing the constants directly);
+  hesitation creak (Requirement 5.7, with literal minimum and target peaks, and per-voice checks of fundamentals, filters and partials for Requirement 15);
   `playHesitation`, `playSlide` and `playChime` last their `durationMs`, clamped
   as in Requirements 5.1 to 5.4, and the first two play nothing for a duration of
   0; a word tick closer than `WORD_TICK_MIN_GAP_MS` to the last is dropped;

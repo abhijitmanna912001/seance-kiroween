@@ -15,7 +15,9 @@ import {
 import { FADE_TIME_MS, MASTER_GAIN_CAP } from "@/lib/sound/mapping"
 import {
   FakeAudioContext,
+  FakeBiquad,
   FakeBufferSource,
+  FakeCompressor,
   FakeGain,
   FakeOscillator,
   asAudioContext,
@@ -354,5 +356,206 @@ describe("sound engine", () => {
     t.engine.playWordTick()
     t.engine.playCreak()
     expect(t.ctx.buffersCreated).toBe(1)
+  })
+})
+
+/** Audibility on small speakers. Literal values on purpose: a retune that
+ * drops a voice below these must fail. */
+describe("sound engine audibility on small speakers", () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+  type Graph = ReturnType<typeof setup>
+  /** Every node that feeds `env`, directly or through other nodes. */
+  function upstream(t: Graph, env: FakeGain) {
+    const reaches = (node: unknown, seen = new Set<unknown>()): boolean => {
+      if (node === env) return true
+      if (seen.has(node)) return false
+      seen.add(node)
+      return [...(node as FakeGain).outputs].some((n) => reaches(n, seen))
+    }
+    const nodes = t.ctx.created.filter((n) => n !== env && reaches(n))
+    return {
+      oscillators: nodes.filter(
+        (n): n is FakeOscillator => n instanceof FakeOscillator
+      ),
+      filters: nodes.filter((n): n is FakeBiquad => n instanceof FakeBiquad),
+      noise: nodes.filter(
+        (n): n is FakeBufferSource => n instanceof FakeBufferSource
+      ),
+    }
+  }
+  const freqs = (o: FakeOscillator) => o.frequency.events.map((e) => e.value)
+  const minHz = (o: FakeOscillator) => Math.min(o.frequency.value, ...freqs(o))
+  const maxHz = (o: FakeOscillator) => Math.max(o.frequency.value, ...freqs(o))
+
+  it("keeps each voice's peak at or above its minimum and near its target", () => {
+    const t = setup()
+    const peak = (fn: () => void) => t.newVoices(fn)[0].gain.peak()
+    const chime = peak(() => t.engine.playChime(500))
+    const slide = peak(() => t.engine.playSlide(500))
+    const hesitation = peak(() => t.engine.playHesitation(500))
+    const creak = peak(() => t.engine.playCreak())
+    t.engine.setVeil(10)
+    const beat = peak(() => t.engine.setHeartbeatActive(true))
+    const swell = peak(() => t.engine.playSwell())
+    expect(chime).toBeGreaterThanOrEqual(0.3)
+    expect(chime).toBeCloseTo(0.35, 2)
+    expect(slide).toBeGreaterThanOrEqual(0.4)
+    expect(slide).toBeCloseTo(0.45, 2)
+    expect(hesitation).toBeGreaterThanOrEqual(0.35)
+    expect(hesitation).toBeCloseTo(0.4, 2)
+    expect(creak).toBeGreaterThanOrEqual(0.35)
+    expect(creak).toBeCloseTo(0.4, 2)
+    expect(beat).toBeGreaterThanOrEqual(0.45)
+    expect(beat).toBeCloseTo(0.5, 2)
+    expect(swell).toBeGreaterThanOrEqual(0.45)
+    expect(swell).toBeCloseTo(0.5, 2)
+  })
+
+  it("keeps the order tick < chime < slide and creaks", () => {
+    const t = setup()
+    const peak = (fn: () => void) => t.newVoices(fn)[0].gain.peak()
+    const tick = peak(() => t.engine.playWordTick())
+    const chime = peak(() => t.engine.playChime(500))
+    const slide = peak(() => t.engine.playSlide(500))
+    const hesitation = peak(() => t.engine.playHesitation(500))
+    const creak = peak(() => t.engine.playCreak())
+    expect(tick).toBeLessThan(chime)
+    for (const loud of [slide, hesitation, creak]) {
+      expect(chime).toBeLessThan(loud)
+    }
+  })
+
+  it.each([
+    ["hesitation creak", (e: Graph["engine"]) => e.playHesitation(800)],
+    ["veil creak", (e: Graph["engine"]) => e.playCreak()],
+  ] as const)(
+    "gives the %s a 140 to 220 Hz fundamental, harmonics and noise",
+    (_name, play) => {
+      const t = setup()
+      const [env] = t.newVoices(() => play(t.engine))
+      const { oscillators, filters, noise } = upstream(t, env)
+      expect(oscillators.length).toBeGreaterThanOrEqual(2)
+      for (const o of oscillators) {
+        expect(o.type).toBe("sawtooth")
+        expect(minHz(o)).toBeGreaterThanOrEqual(140)
+        expect(maxHz(o)).toBeLessThanOrEqual(220 * 1.02)
+      }
+      const lowpass = filters.find((f) => f.type === "lowpass")
+      expect(lowpass?.frequency.value).toBeGreaterThanOrEqual(900)
+      expect(lowpass?.frequency.value).toBeLessThanOrEqual(1400)
+      expect(noise).toHaveLength(1)
+      expect(filters.some((f) => f.type === "bandpass")).toBe(true)
+    }
+  )
+
+  it("sweeps the slide's band-pass noise from 300 to 1800 Hz", () => {
+    const t = setup()
+    const [env] = t.newVoices(() => t.engine.playSlide(600))
+    const { filters, noise, oscillators } = upstream(t, env)
+    const bp = filters.find((f) => f.type === "bandpass")
+    expect(noise).toHaveLength(1)
+    expect(oscillators).toHaveLength(0)
+    expect(bp?.frequency.events.map((e) => e.value)).toEqual([300, 1800])
+  })
+
+  it("builds the chime from partials near 880 and 1320 Hz", () => {
+    const t = setup()
+    const [env] = t.newVoices(() => t.engine.playChime(700))
+    const { oscillators } = upstream(t, env)
+    expect(
+      oscillators.map((o) => o.frequency.value).sort((a, b) => a - b)
+    ).toEqual([880, 1320])
+    expect(oscillators.every((o) => o.type === "sine")).toBe(true)
+    // Soft decay: the envelope ends with an exponential ramp.
+    expect(env.gain.events.some((e) => e.type === "exp")).toBe(true)
+  })
+
+  it("adds a short 700 to 1200 Hz click to the heartbeat thump", () => {
+    const t = setup()
+    t.engine.setVeil(10)
+    const [env] = t.newVoices(() => t.engine.setHeartbeatActive(true))
+    const { oscillators } = upstream(t, env)
+    const click = oscillators.find((o) => minHz(o) >= 700)
+    const thump = oscillators.find((o) => maxHz(o) <= 100)
+    expect(thump).toBeDefined()
+    expect(click).toBeDefined()
+    expect(minHz(click!)).toBeGreaterThanOrEqual(700)
+    expect(maxHz(click!)).toBeLessThanOrEqual(1200)
+    // The click's own gain reaches 0 within 40 ms.
+    const clickGain = t.ctx.created.find(
+      (n): n is FakeGain =>
+        n instanceof FakeGain &&
+        n.gain.events.length === 2 &&
+        click !== undefined &&
+        click.outputs.has(n)
+    )
+    expect(clickGain).toBeDefined()
+    const [on, off] = clickGain!.gain.events
+    expect(off.value).toBe(0)
+    expect(off.time - on.time).toBeLessThanOrEqual(0.04)
+  })
+
+  it("adds a rising 200 to 1200 Hz mid layer to the swell", () => {
+    const t = setup()
+    const [env] = t.newVoices(() => t.engine.playSwell())
+    const { oscillators, filters, noise } = upstream(t, env)
+    const rising = oscillators.find((o) => minHz(o) >= 200 && maxHz(o) >= 1000)
+    expect(rising).toBeDefined()
+    expect(freqs(rising!)).toEqual([200, 1200])
+    expect(maxHz(rising!)).toBeLessThanOrEqual(1200)
+    expect(
+      oscillators.filter((o) => maxHz(o) < 200).length
+    ).toBeGreaterThanOrEqual(1)
+    expect(noise).toHaveLength(1)
+    const bp = filters.find((f) => f.type === "bandpass")
+    expect(bp?.frequency.events.map((e) => e.value)).toEqual([200, 1200])
+  })
+
+  it("keeps fundamental energy above 120 Hz in every voice", () => {
+    const t = setup()
+    t.engine.setVeil(10)
+    const voices = [
+      t.newVoices(() => t.engine.playHesitation(800))[0],
+      t.newVoices(() => t.engine.playCreak())[0],
+      t.newVoices(() => t.engine.playSlide(600))[0],
+      t.newVoices(() => t.engine.playChime(700))[0],
+      t.newVoices(() => t.engine.setHeartbeatActive(true))[0],
+      t.newVoices(() => t.engine.playSwell())[0],
+    ]
+    for (const env of voices) {
+      const { oscillators, filters } = upstream(t, env)
+      const tonal = oscillators.some((o) => minHz(o) >= 120)
+      const band = filters.some(
+        (f) => f.type === "bandpass" && f.frequency.value >= 200
+      )
+      expect(tonal || band).toBe(true)
+    }
+  })
+
+  it("routes the master through a limiter and caps the master at 0.3", () => {
+    const t = setup()
+    const limiter = [...t.master.outputs][0]
+    expect(limiter).toBeInstanceOf(FakeCompressor)
+    expect(limiter.outputs.has(t.ctx.destination)).toBe(true)
+    expect(t.master.outputs.has(t.ctx.destination)).toBe(false)
+    expect((limiter as FakeCompressor).ratio.value).toBeGreaterThanOrEqual(12)
+    t.engine.fadeIn()
+    expect(t.master.gain.peak()).toBeLessThanOrEqual(0.3)
+  })
+
+  it("keeps the caps at 8 Event_Sounds and 12 voices", () => {
+    const t = setup()
+    for (let i = 0; i < 20; i++) t.engine.playChime(700)
+    expect(t.voices()).toHaveLength(8)
+    t.engine.setVeil(10)
+    t.engine.setHeartbeatActive(true)
+    t.engine.playSwell()
+    for (let i = 0; i < 20; i++) t.engine.playCreak()
+    expect(t.voices().length).toBeLessThanOrEqual(12)
   })
 })

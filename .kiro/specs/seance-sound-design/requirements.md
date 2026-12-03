@@ -139,10 +139,10 @@ Assumption: the AudioContext is created and resumed synchronously inside the ges
 
 #### Acceptance Criteria
 
-1. WHEN the Board_Driver calls `hesitate(durationMs)` on the BoardActuator with `durationMs` greater than 0, THE Audio_Engine SHALL play one soft, low hesitation creak whose length equals `durationMs` and is at most `HESITATION_MAX_MS` (1200 ms).
-2. WHEN the Board_Driver calls `moveTo(position, durationMs)` with `durationMs` greater than 0, THE Audio_Engine SHALL play one soft slide whose length equals `durationMs` and is at most `GLIDE_MS` (900 ms).
+1. WHEN the Board_Driver calls `hesitate(durationMs)` on the BoardActuator with `durationMs` greater than 0, THE Audio_Engine SHALL play one hesitation creak, audible on small speakers, whose length equals `durationMs` and is at most `HESITATION_MAX_MS` (1200 ms).
+2. WHEN the Board_Driver calls `moveTo(position, durationMs)` with `durationMs` greater than 0, THE Audio_Engine SHALL play one slide, audible on small speakers, whose length equals `durationMs` and is at most `GLIDE_MS` (900 ms).
 3. WHEN `moveTo` is called with a `durationMs` of 0 or without one (the settle after a Skip, or any move under reduced motion), THE Audio_Engine SHALL play no slide.
-4. WHEN the Board_Driver calls `glow(key, durationMs)`, THE Audio_Engine SHALL play one quiet chime whose length equals `durationMs`, at least 20 ms and at most `DWELL_MS` (700 ms), and `DWELL_MS` when `durationMs` is omitted.
+4. WHEN the Board_Driver calls `glow(key, durationMs)`, THE Audio_Engine SHALL play one chime, audible on small speakers, whose length equals `durationMs`, at least 20 ms and at most `DWELL_MS` (700 ms), and `DWELL_MS` when `durationMs` is omitted.
 5. THE Seance_App SHALL report no Board_Event for a word pause and none for the rest event that ends a Board_Sequence, so those play no sound.
 6. WHERE the optional word tick is implemented, WHEN the Poetic_Reveal shows a word through its reveal loop, THE Audio_Engine SHALL play one word tick of 60 ms or less, and SHALL skip a word tick that would start less than `WORD_TICK_MIN_GAP_MS` (80 ms) after the previous one. Words shown at once by a Skip, or by a reveal mounted after a Skip, SHALL play no word tick.
 7. THE Audio_Engine SHALL set the peak gain of each word tick below the peak gain of each chime, and the peak gain of each chime below the peak gain of each slide and each hesitation creak.
@@ -156,8 +156,8 @@ Assumption: the AudioContext is created and resumed synchronously inside the ges
 
 #### Acceptance Criteria
 
-1. WHEN a Veil_Crossing of the threshold 50 occurs after a reply, THE Audio_Engine SHALL play one low creak.
-2. WHEN a Veil_Crossing of the threshold 20 occurs after a reply, THE Audio_Engine SHALL play one low creak.
+1. WHEN a Veil_Crossing of the threshold 50 occurs after a reply, THE Audio_Engine SHALL play one creak, audible on small speakers.
+2. WHEN a Veil_Crossing of the threshold 20 occurs after a reply, THE Audio_Engine SHALL play one creak, audible on small speakers.
 3. IF one Veil_Thickness change crosses both thresholds, THEN THE Audio_Engine SHALL play the creaks one after the other with at least 500 ms between their start times.
 4. WHEN Veil_Thickness rises or is restored from the session, THE Audio_Engine SHALL play no creak.
 5. WHILE Veil_Thickness is at or below the Heartbeat_Onset, Audio_Active is true and the Closing_Fade has not begun, THE Audio_Engine SHALL play a heartbeat at the Heartbeat_Rate mapped from the current Veil_Thickness.
@@ -172,12 +172,23 @@ Assumption: the AudioContext is created and resumed synchronously inside the ges
 
 #### Acceptance Criteria
 
-1. WHEN `boardPhase` becomes `closing` for the first time in a session while the visitor is on the Seance_Screen, THE Audio_Engine SHALL start a swell that rises over 2 to 4 seconds.
+1. WHEN `boardPhase` becomes `closing` for the first time in a session while the visitor is on the Seance_Screen, THE Audio_Engine SHALL start a swell that rises over 2 to 4 seconds and is audible on small speakers.
 2. WHEN the Board_Driver calls `driftOff` on the BoardActuator, THE Audio_Engine SHALL fade the swell, the heartbeat and the ambient layer to silence over the `BOARD_FADE_MS` duration from `lib/board/timing.ts`.
 3. WHEN the Seance_Screen loads a session whose status is already `closed`, THE Audio_Engine SHALL play no swell and no heartbeat and SHALL keep the ambient layer silent.
 4. WHEN the visitor chooses "Begin a new séance", THE Audio_Engine SHALL restore the ambient layer to the level mapped from a Veil_Thickness of 100 after the Veil_Screen displays.
 5. WHEN the closing exchange plays, THE Audio_Engine SHALL sound the GOODBYE sequence like any other Board_Sequence (its slide and chime are Event_Sounds), and the Closing_Fade SHALL begin at the `driftOff` call, which comes after the reply sequence, the reply reveal and the GOODBYE sequence.
 6. WHEN the Closing_Fade has begun, THE Seance_App SHALL report no Event_Sound request for the rest of that turn, including the reveal of the final text.
+7. THE swell SHALL contain a rising mid-band layer between about 200 Hz and 1200 Hz in addition to its bass part, so it is audible on small speakers (Requirement 15).
+
+### Requirement 15: Audibility on small speakers
+**User Story:** As a visitor listening on laptop speakers or a phone, I want every sound to be audible, so that the board is not silent for me.
+#### Acceptance Criteria
+1. THE Audio_Engine SHALL give every voice (hesitation creak, veil creak, slide, chime, heartbeat beat and swell) fundamental energy above 120 Hz, so that no voice relies on sub-bass alone.
+2. THE hesitation creak and the veil creak SHALL have a fundamental from 140 Hz to 220 Hz and upper harmonics (a low-pass-filtered sawtooth cut off from 900 Hz to 1400 Hz and some band-passed noise).
+3. THE slide SHALL sweep band-passed noise from 300 Hz to 1800 Hz, and the chime SHALL use two partials near 880 Hz and 1320 Hz with a soft decay.
+4. EACH heartbeat beat SHALL add a click of 40 ms or less between 700 Hz and 1200 Hz to its low thump.
+5. THE peak gains before Master_Gain SHALL be about 0.45 for the slide, 0.4 for each creak, 0.35 for the chime and 0.5 for the beat, and the order of Requirement 5.7 SHALL hold (word tick below chime, chime below slide and each creak).
+6. THE Master_Gain cap SHALL stay at 0.3, the Event_Sound_Cap and Voice_Cap SHALL be unchanged, and the master bus SHALL end in a limiter, because the declared peaks that can sound together (3.5) times the cap exceed 1.0.
 
 ### Requirement 8: Master gain, fades and teardown
 
