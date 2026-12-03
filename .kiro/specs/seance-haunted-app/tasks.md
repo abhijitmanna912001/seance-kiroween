@@ -97,17 +97,17 @@ Long-running processes: do not start `next dev` from an automated task. `npm run
     - **Validates: Requirements 6.4, 6.5**
 
 - [ ] 5. Implement the Stream_Chunker and Stream_Frame codec
-  - [ ] 5.1 Create `lib/stream/chunker.ts`
+  - [x] 5.1 Create `lib/stream/chunker.ts`
     - `chunkText(text)` returns `Array.from(text)` so each chunk is exactly one Unicode code point
     - _Requirements: 4.3, 4.4_
 
-  - [ ]* 5.2 Write property test for the concatenation round trip
+  - [x] 5.2 Write property test for the concatenation round trip
     - File `lib/stream/chunker.roundtrip.test.ts`
     - **Property 8: Stream_Chunker concatenation round trip**
     - **Validates: Requirements 4.3**
     - _Requirements: 12.2_
 
-  - [ ]* 5.3 Write property test for the one-code-point invariant
+  - [x] 5.3 Write property test for the one-code-point invariant
     - File `lib/stream/chunker.codepoint.test.ts`, using `fc.string({ unit: "binary" })` and each Spirit `finalMessage`
     - **Property 9: Stream_Chunker is one-code-point and surrogate-safe**
     - **Validates: Requirements 4.4**

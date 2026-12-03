@@ -1,5 +1,14 @@
 {
-  "pbtResults": {},
+  "pbtResults": {
+    "5.2 Write property test for the concatenation round trip": {
+      "status": "passed",
+      "lastRunTimestamp": 1796270101898
+    },
+    "5.3 Write property test for the one-code-point invariant": {
+      "status": "passed",
+      "lastRunTimestamp": 1796270200528
+    }
+  },
   "executionHistory": {
     "1.1 Install Vitest, fast-check, and the Next.js-documented test dependencies, and configure them": [
       {
@@ -66,6 +75,42 @@
         "executionId": "61de418a-9d20-4316-8bca-4590d589fb7d",
         "chatSessionId": "sess_e06c5abe-3853-4426-ac8a-9abbbadc7f24",
         "timestamp": 1796269710632
+      }
+    ],
+    "5.1 Create `lib/stream/chunker.ts`": [
+      {
+        "executionId": "774d7df2-a628-43b5-a99a-5a8e756e3f6b",
+        "chatSessionId": "sess_2e080a19-31ec-46eb-9a23-7268fd961ded",
+        "timestamp": 1796269923509
+      },
+      {
+        "executionId": "774d7df2-a628-43b5-a99a-5a8e756e3f6b",
+        "chatSessionId": "sess_2e080a19-31ec-46eb-9a23-7268fd961ded",
+        "timestamp": 1796269973495
+      }
+    ],
+    "5.2 Write property test for the concatenation round trip": [
+      {
+        "executionId": "19b2d795-0145-4c00-90e2-a180fe04e131",
+        "chatSessionId": "sess_7fcfdea5-29d2-4224-9736-989072921c2b",
+        "timestamp": 1796270036228
+      },
+      {
+        "executionId": "19b2d795-0145-4c00-90e2-a180fe04e131",
+        "chatSessionId": "sess_7fcfdea5-29d2-4224-9736-989072921c2b",
+        "timestamp": 1796270115852
+      }
+    ],
+    "5.3 Write property test for the one-code-point invariant": [
+      {
+        "executionId": "05ed8251-9551-495c-8094-5f159ebad6b6",
+        "chatSessionId": "sess_dda3488f-2792-47ed-910e-3c037602d036",
+        "timestamp": 1796270164378
+      },
+      {
+        "executionId": "05ed8251-9551-495c-8094-5f159ebad6b6",
+        "chatSessionId": "sess_dda3488f-2792-47ed-910e-3c037602d036",
+        "timestamp": 1796270219248
       }
     ]
   }
