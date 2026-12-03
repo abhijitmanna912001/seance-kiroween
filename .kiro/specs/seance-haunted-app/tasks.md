@@ -96,7 +96,7 @@ Long-running processes: do not start `next dev` from an automated task. `npm run
     - **Property 28: Keyword categories route to tagged templates; unmatched questions get generic templates**
     - **Validates: Requirements 6.4, 6.5**
 
-- [ ] 5. Implement the Stream_Chunker and Stream_Frame codec
+- [x] 5. Implement the Stream_Chunker and Stream_Frame codec
   - [x] 5.1 Create `lib/stream/chunker.ts`
     - `chunkText(text)` returns `Array.from(text)` so each chunk is exactly one Unicode code point
     - _Requirements: 4.3, 4.4_
@@ -113,7 +113,7 @@ Long-running processes: do not start `next dev` from an automated task. `npm run
     - **Validates: Requirements 4.4**
     - _Requirements: 12.2_
 
-  - [ ] 5.4 Create `lib/stream/frames.ts`
+  - [x] 5.4 Create `lib/stream/frames.ts`
     - Types `Segment`, `ChunkFrame`, `DoneFrame`, `StreamFrame`
     - `encodeFrame(frame): Uint8Array` as one newline-delimited JSON line
     - `decodeFrames(buffer): { frames, rest }` that accumulates partial lines across arbitrary read boundaries

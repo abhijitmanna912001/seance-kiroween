@@ -112,6 +112,25 @@
         "chatSessionId": "sess_dda3488f-2792-47ed-910e-3c037602d036",
         "timestamp": 1796270219248
       }
+    ],
+    "5.4 Create `lib/stream/frames.ts`": [
+      {
+        "executionId": "1bf4cee7-ff65-4991-b3a8-78c13390d323",
+        "chatSessionId": "sess_cc08ad4c-0d93-45ae-bc08-16072d8ebecd",
+        "timestamp": 1796273082207
+      },
+      {
+        "executionId": "1bf4cee7-ff65-4991-b3a8-78c13390d323",
+        "chatSessionId": "sess_cc08ad4c-0d93-45ae-bc08-16072d8ebecd",
+        "timestamp": 1796273129740
+      }
+    ],
+    "5. Implement the Stream_Chunker and Stream_Frame codec": [
+      {
+        "executionId": "1bf4cee7-ff65-4991-b3a8-78c13390d323",
+        "chatSessionId": "sess_cc08ad4c-0d93-45ae-bc08-16072d8ebecd",
+        "timestamp": 1796273129777
+      }
     ]
   }
 }
