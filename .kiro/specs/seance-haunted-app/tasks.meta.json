@@ -159,6 +159,25 @@
         "chatSessionId": "sess_99697561-866b-444a-a1bc-c6af4566f30f",
         "timestamp": 1796273559240
       }
+    ],
+    "8.1 Create `lib/stream/live-exchange.ts` (pure, no React imports)": [
+      {
+        "executionId": "772dfebb-8027-401a-a809-b046a3200b49",
+        "chatSessionId": "sess_56f5173e-5f13-46af-8ea4-b3a51a1ebb07",
+        "timestamp": 1796273701876
+      },
+      {
+        "executionId": "772dfebb-8027-401a-a809-b046a3200b49",
+        "chatSessionId": "sess_56f5173e-5f13-46af-8ea4-b3a51a1ebb07",
+        "timestamp": 1796273758910
+      }
+    ],
+    "8. Implement the live-exchange reducer": [
+      {
+        "executionId": "772dfebb-8027-401a-a809-b046a3200b49",
+        "chatSessionId": "sess_56f5173e-5f13-46af-8ea4-b3a51a1ebb07",
+        "timestamp": 1796273758956
+      }
     ]
   }
 }

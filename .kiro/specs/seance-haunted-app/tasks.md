@@ -193,8 +193,8 @@ Long-running processes: do not start `next dev` from an automated task. `npm run
     - File `lib/session/store.lifecycle.test.ts` using fake timers: Session removed at 60 minutes idle and kept just under; a fresh `SessionStore` treats old ids as unknown; `recordExchange` on a `closing` or `closed` Session records nothing; Session reaching 0 becomes `closing`, `finishClosing` makes it `closed`; importing the store module starts no timer until the first `create()`, and the timer is unref'd
     - _Requirements: 7.7, 7.9, 13.1, 13.6, 13.13, 13.14_
 
-- [ ] 8. Implement the live-exchange reducer
-  - [ ] 8.1 Create `lib/stream/live-exchange.ts` (pure, no React imports)
+- [x] 8. Implement the live-exchange reducer
+  - [x] 8.1 Create `lib/stream/live-exchange.ts` (pure, no React imports)
     - `LiveExchange`, `StreamState`, `StreamAction`, `streamReducer`, `visibleLiveExchange` with the semantics stated in the design Data Models section (`open`, `reply-chunk`, `final-chunk`, `done`, `fail`, `reconciled`)
     - _Requirements: 4.5, 4.10, 8.9, 8.10, 8.11, 8.12, 8.13, 8.14_
 
