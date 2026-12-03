@@ -6,11 +6,14 @@ export type ReplyTemplate = {
   category?: ReplyCategory
 }
 
+export type SpiritAccent = "primary" | "chart-3" | "destructive"
 export type Spirit = {
   id: string
   name: string
   era: string
   personality: string
+  /** Theme token name used for the spirit's hover glow. */
+  accent?: SpiritAccent
   script: ReplyTemplate[]
   finalMessage: string
 }
@@ -18,6 +21,7 @@ export type Spirit = {
 export const SPIRITS: readonly Spirit[] = [
   {
     id: "morwenna",
+    accent: "primary",
     name: "Morwenna Ashgrove",
     era: "Cornwall, 1693",
     personality:
@@ -74,6 +78,7 @@ export const SPIRITS: readonly Spirit[] = [
   },
   {
     id: "ambrose",
+    accent: "destructive",
     name: "Ambrose Vane",
     era: "London, 1888",
     personality:
@@ -130,6 +135,7 @@ export const SPIRITS: readonly Spirit[] = [
   },
   {
     id: "lucinda",
+    accent: "chart-3",
     name: "Lucinda Voss",
     era: "New Orleans, 1927",
     personality:

@@ -5,8 +5,13 @@ import { useRouter } from "next/navigation"
 import { ArrowRight, Ghost, WarningCircle } from "@phosphor-icons/react"
 
 import { cn } from "@/lib/utils"
-import type { Spirit } from "@/lib/spirits/catalog"
+import type { Spirit, SpiritAccent } from "@/lib/spirits/catalog"
 
+const ACCENT_VARS: Record<SpiritAccent, string> = {
+  primary: "[--spirit-accent:var(--primary)]",
+  "chart-3": "[--spirit-accent:var(--chart-3)]",
+  destructive: "[--spirit-accent:var(--destructive)]",
+}
 export function SpiritPicker({ spirits }: { spirits: readonly Spirit[] }) {
   const { bfcacheId } = useRouter()
   // Cache Components keeps the hidden route's state alive, so a Link
@@ -51,21 +56,22 @@ function SpiritPickerInner({ spirits }: { spirits: readonly Spirit[] }) {
             <label
               key={spirit.id}
               className={cn(
-                "group relative flex cursor-pointer flex-col gap-3 border border-border bg-card p-6 text-card-foreground transition-transform duration-300 ease-out hover:-translate-y-1 hover:bg-muted has-focus-visible:-translate-y-1 motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:has-focus-visible:translate-y-0 has-focus-visible:ring-4 has-focus-visible:ring-ring/35 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
-                selected && "bg-muted"
+                "group relative flex cursor-pointer flex-col gap-3 border border-border bg-card/60 p-5 text-card-foreground backdrop-blur-md lg:min-h-96 lg:gap-4 lg:p-6 transition-transform duration-300 ease-out hover:-translate-y-1 hover:bg-card/80 has-focus-visible:-translate-y-1 motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:has-focus-visible:translate-y-0 has-focus-visible:ring-4 has-focus-visible:ring-ring/35 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
+                ACCENT_VARS[spirit.accent ?? "primary"],
+                selected && "bg-card/80"
               )}
             >
               <span
                 aria-hidden="true"
                 className={cn(
-                  "pointer-events-none absolute -inset-4 -z-10 bg-[radial-gradient(closest-side,var(--glow),transparent)] opacity-0 transition-opacity duration-300 group-hover:opacity-25 group-has-focus-visible:opacity-25 motion-reduce:transition-none",
+                  "pointer-events-none absolute -inset-4 -z-10 bg-[radial-gradient(closest-side,var(--spirit-accent),transparent)] opacity-0 transition-opacity duration-300 group-hover:opacity-25 group-has-focus-visible:opacity-25 motion-reduce:transition-none",
                   selected && "opacity-30"
                 )}
               />
               <span
                 aria-hidden="true"
                 className={cn(
-                  "pointer-events-none absolute inset-0 border border-glow opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-has-focus-visible:opacity-100 motion-reduce:transition-none",
+                  "pointer-events-none absolute inset-0 border border-(--spirit-accent) opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-has-focus-visible:opacity-100 motion-reduce:transition-none",
                   selected && "opacity-100"
                 )}
               />
@@ -86,15 +92,15 @@ function SpiritPickerInner({ spirits }: { spirits: readonly Spirit[] }) {
                   {spirit.era}
                 </span>
               </span>
-              <span className="font-heading text-xl font-semibold">
+              <span className="font-heading text-2xl font-semibold lg:text-3xl">
                 {spirit.name}
               </span>
-              <span className="text-sm leading-relaxed text-muted-foreground">
+              <span className="text-sm leading-relaxed text-muted-foreground lg:text-base">
                 {spirit.personality}
               </span>
               <span
                 aria-hidden="true"
-                className="mt-auto flex items-center gap-1.5 pt-2 text-xs tracking-widest text-glow uppercase opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-has-focus-visible:opacity-100 motion-reduce:transition-none"
+                className="mt-auto flex items-center gap-1.5 pt-2 text-xs tracking-widest text-glow uppercase opacity-70 transition-opacity duration-300 group-hover:opacity-100 group-has-focus-visible:opacity-100 motion-reduce:transition-none"
               >
                 Summon
                 <ArrowRight className="size-3.5" />
