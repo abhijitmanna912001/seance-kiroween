@@ -159,26 +159,26 @@ Constraints that apply to every task:
     - Assert a `board` frame is present with zero environment variables using the scripted provider
     - _Requirements: 12.3_
 
-- [ ] 10. Live exchange reducer and client stream handling
-  - [ ] 10.1 Extend `lib/stream/live-exchange.ts`
+- [x] 10. Live exchange reducer and client stream handling
+  - [x] 10.1 Extend `lib/stream/live-exchange.ts`
     - Add `boardAnswer: string | null` to `LiveExchange` and `finalBoardAnswer: string | null` to `StreamState` (next to `finalText`)
     - `"board"` action: accepted only while `phase === "streaming"`, with `reply === ""` and `boardAnswer === null`
     - `"final-board"` action, modelled on `"final-chunk"` (not gated on the live phase): accepted only when `finalText === ""`, `finalBoardAnswer === null` and the answer is exactly `GOODBYE`
     - The `"open"` action resets `finalBoardAnswer` to `null`
     - _Requirements: 6.5, 6.7, 10.10_
 
-  - [ ] 10.2 Write property test for stream failure without a done frame
+  - [x] 10.2 Write property test for stream failure without a done frame
     - Create `lib/stream/live-exchange.failstate.property.test.ts`
     - **Property 9: Stream completion without a done frame is always reported as failed**
     - **Validates: Requirements 6.6**
 
-  - [ ] 10.3 Write property test for late Board_Frames
+  - [x] 10.3 Write property test for late Board_Frames
     - Create `lib/stream/live-exchange.ignorelate.property.test.ts`
     - Cover both a reply-segment case (`boardAnswer` unchanged by a late `board` action) and a final-segment case (`finalBoardAnswer` unchanged by a late or non-`GOODBYE` `final-board` action)
     - **Property 10: A Board_Frame after the first chunk frame of the same segment is ignored**
     - **Validates: Requirements 6.7**
 
-  - [ ] 10.4 Wire the turn scope and `board` frame into the client
+  - [x] 10.4 Wire the turn scope and `board` frame into the client
     - Add `turn` (a `TurnScope`) to `components/seance/seance-stream-context.tsx`
     - In `components/seance/seance-client.tsx` `ask()`: cancel the previous scope, reset to a clean state, create one scope per question, pass `scope.signal` to `fetch`, route `board` frames by the done boundary (a `board` frame before the `done` frame dispatches `"board"`; a `board` frame after a `done` frame with `closing: true` dispatches `"final-board"`; any other `board` frame is dropped; both routes require `isValidBoardAnswer`, and a discarded frame lets the reply reveal with no Planchette sequence), and treat `AbortError` or `scope.cancelled` as non-errors; replace the `abortRef` check with `scope.cancelled`
     - _Requirements: 6.5, 6.6, 6.7, 10.10, 10.12, 15.2, 15.3, 15.5_

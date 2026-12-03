@@ -6,24 +6,34 @@ export interface LiveExchange {
   phase: "streaming" | "reconciling"
   /** Set by the done frame. */
   exchangeId: string | null
+  /** Board_Answer from the board frame; null until one is accepted. */
+  boardAnswer: string | null
 }
 
 export interface StreamState {
   live: LiveExchange | null
   /** Final_Message text; never part of an Exchange. */
   finalText: string
+  /** Board_Answer for the Final_Message; only ever GOODBYE. */
+  finalBoardAnswer: string | null
 }
 
 export type StreamAction =
   | { type: "open"; question: string; spiritId: string; spiritName: string }
+  | { type: "board"; answer: string }
   | { type: "reply-chunk"; chunk: string }
   | { type: "final-chunk"; chunk: string }
+  | { type: "final-board"; answer: string }
   | { type: "done"; exchangeId: string }
   /** Error, abort, or stream ended without done. */
   | { type: "fail" }
   | { type: "reconciled"; recordedIds: readonly string[] }
 
-export const initialStreamState: StreamState = { live: null, finalText: "" }
+export const initialStreamState: StreamState = {
+  live: null,
+  finalText: "",
+  finalBoardAnswer: null,
+}
 
 export function streamReducer(
   state: StreamState,
@@ -33,6 +43,7 @@ export function streamReducer(
     case "open":
       return {
         ...state,
+        finalBoardAnswer: null,
         live: {
           question: action.question,
           spiritId: action.spiritId,
@@ -40,8 +51,15 @@ export function streamReducer(
           reply: "",
           phase: "streaming",
           exchangeId: null,
+          boardAnswer: null,
         },
       }
+    case "board":
+      if (!state.live || state.live.phase !== "streaming") return state
+      if (state.live.reply !== "" || state.live.boardAnswer !== null) {
+        return state
+      }
+      return { ...state, live: { ...state.live, boardAnswer: action.answer } }
     case "reply-chunk":
       if (!state.live || state.live.phase !== "streaming") return state
       return {
@@ -50,6 +68,15 @@ export function streamReducer(
       }
     case "final-chunk":
       return { ...state, finalText: state.finalText + action.chunk }
+    case "final-board":
+      if (
+        state.finalText !== "" ||
+        state.finalBoardAnswer !== null ||
+        action.answer !== "GOODBYE"
+      ) {
+        return state
+      }
+      return { ...state, finalBoardAnswer: action.answer }
     case "done":
       if (!state.live || state.live.phase !== "streaming") return state
       return {

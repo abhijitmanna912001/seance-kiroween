@@ -2,6 +2,7 @@
 
 import { createContext, use } from "react"
 
+import type { TurnScope } from "@/lib/board/turn-scope"
 import type { Exchange, SessionStatus } from "@/lib/session/types"
 import type { StreamAction, StreamState } from "@/lib/stream/live-exchange"
 
@@ -30,6 +31,8 @@ export interface SeanceStreamValue {
   error: string | null
   /** Set when the log could not be refreshed after retries. */
   refreshNotice: string | null
+  /** Scope of the current question; null before the first one. */
+  turn: TurnScope | null
   ask: (question: string) => Promise<void>
 }
 

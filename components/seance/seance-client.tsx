@@ -15,6 +15,8 @@ import {
   SeanceStreamContext,
   type SeanceInitial,
 } from "@/components/seance/seance-stream-context"
+import { isValidBoardAnswer } from "@/lib/board/answer"
+import { createTurnScope, type TurnScope } from "@/lib/board/turn-scope"
 import type { SessionStatus } from "@/lib/session/types"
 import { decodeFrames, type StreamFrame } from "@/lib/stream/frames"
 import { initialStreamState, streamReducer } from "@/lib/stream/live-exchange"
@@ -62,7 +64,9 @@ export function SeanceClient({ initial, children }: SeanceClientProps) {
   )
   const [veilOverride, setVeilOverride] = useState<number | null>(null)
   const [reconcile, setReconcile] = useState<{ attempts: number } | null>(null)
-  const abortRef = useRef<AbortController | null>(null)
+  // The scope of the current question, created in ask() (never during render).
+  // null until the first question; consumers treat null as "no turn yet".
+  const [turn, setTurn] = useState<TurnScope | null>(null)
   const busyRef = useRef(false)
 
   const reducedMotion = useSyncExternalStore(
@@ -72,15 +76,17 @@ export function SeanceClient({ initial, children }: SeanceClientProps) {
   )
 
   // Hiding the route under <Activity> runs this cleanup without unmounting,
-  // so abort is tied to the effect, and also to pagehide.
+  // so cancel is tied to the effect, and also to pagehide. Each run cancels
+  // the scope it was created for.
   useEffect(() => {
-    const abort = () => abortRef.current?.abort()
-    window.addEventListener("pagehide", abort)
+    if (!turn) return
+    const cancel = () => turn.cancel()
+    window.addEventListener("pagehide", cancel)
     return () => {
-      window.removeEventListener("pagehide", abort)
-      abort()
+      window.removeEventListener("pagehide", cancel)
+      cancel()
     }
-  }, [])
+  }, [turn])
 
   function refreshLog(attempts: number) {
     setReconcile({ attempts })
@@ -117,8 +123,9 @@ export function SeanceClient({ initial, children }: SeanceClientProps) {
     setError(null)
     setReconcile(null)
 
-    const controller = new AbortController()
-    abortRef.current = controller
+    turn?.cancel()
+    const scope = createTurnScope()
+    setTurn(scope)
     let opened = false
     let done = false
     let closing = false
@@ -131,8 +138,15 @@ export function SeanceClient({ initial, children }: SeanceClientProps) {
         })
         return
       }
-      // Board frames are routed in task 10.4; ignore them for now.
-      if (frame.type === "board") return
+      if (frame.type === "board") {
+        // Before done: the reply's board answer. After a closing done: the
+        // final one. Anything else, or an invalid answer, is dropped.
+        if (!isValidBoardAnswer(frame.answer)) return
+        if (!done) dispatch({ type: "board", answer: frame.answer })
+        else if (closing)
+          dispatch({ type: "final-board", answer: frame.answer })
+        return
+      }
       done = true
       closing = frame.closing
       dispatch({ type: "done", exchangeId: frame.exchangeId })
@@ -146,7 +160,7 @@ export function SeanceClient({ initial, children }: SeanceClientProps) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ question }),
-        signal: controller.signal,
+        signal: scope.signal,
       })
       if (response.status === 401) {
         router.replace("/")
@@ -177,13 +191,16 @@ export function SeanceClient({ initial, children }: SeanceClientProps) {
         decoded.frames.forEach(handleFrame)
       }
       if (!done) throw new Error("Stream ended without done")
-    } catch {
+    } catch (caught) {
+      const aborted =
+        scope.cancelled ||
+        (caught instanceof DOMException && caught.name === "AbortError")
       if (!done) {
         if (opened) dispatch({ type: "fail" })
-        setError(GENERIC_ERROR)
+        // A cancelled turn is not an error to show.
+        if (!aborted) setError(GENERIC_ERROR)
       }
     } finally {
-      if (abortRef.current === controller) abortRef.current = null
       if (!done && opened) {
         // Reconcile with whatever the server may have recorded.
         refreshLog(MAX_REFRESH_ATTEMPTS)
@@ -209,6 +226,7 @@ export function SeanceClient({ initial, children }: SeanceClientProps) {
         busy,
         error,
         refreshNotice,
+        turn,
         ask,
       }}
     >

@@ -11,6 +11,10 @@
     "9.3 Write property test for provider independence": {
       "status": "passed",
       "lastRunTimestamp": 1796312655200
+    },
+    "10.2 Write property test for stream failure without a done frame": {
+      "status": "passed",
+      "lastRunTimestamp": 1796312981265
     }
   },
   "executionHistory": {
@@ -408,6 +412,61 @@
         "executionId": "3128d629-0cdb-40f5-85a9-4e8ef128066c",
         "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
         "timestamp": 1796312739503
+      }
+    ],
+    "10.1 Extend `lib/stream/live-exchange.ts`": [
+      {
+        "executionId": "fd711cd5-e18a-4522-97d7-75fdb7f09e6b",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796312835030
+      },
+      {
+        "executionId": "fd711cd5-e18a-4522-97d7-75fdb7f09e6b",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796312905168
+      }
+    ],
+    "10.2 Write property test for stream failure without a done frame": [
+      {
+        "executionId": "fd711cd5-e18a-4522-97d7-75fdb7f09e6b",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796312905927
+      },
+      {
+        "executionId": "fd711cd5-e18a-4522-97d7-75fdb7f09e6b",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796313008561
+      }
+    ],
+    "10.3 Write property test for late Board_Frames": [
+      {
+        "executionId": "fd711cd5-e18a-4522-97d7-75fdb7f09e6b",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796313007864
+      },
+      {
+        "executionId": "fd711cd5-e18a-4522-97d7-75fdb7f09e6b",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796313117928
+      }
+    ],
+    "10.4 Wire the turn scope and `board` frame into the client": [
+      {
+        "executionId": "fd711cd5-e18a-4522-97d7-75fdb7f09e6b",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796313117979
+      },
+      {
+        "executionId": "fd711cd5-e18a-4522-97d7-75fdb7f09e6b",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796313212745
+      }
+    ],
+    "10. Live exchange reducer and client stream handling": [
+      {
+        "executionId": "fd711cd5-e18a-4522-97d7-75fdb7f09e6b",
+        "chatSessionId": "sess_f849c6ef-8c59-4523-ada3-321bc6fb01da",
+        "timestamp": 1796313212777
       }
     ]
   }
