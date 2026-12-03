@@ -143,13 +143,13 @@ Long-running processes: do not start `next dev` from an automated task. `npm run
     - **Validates: Requirements 5.9, 13.3**
     - _Requirements: 12.15_
 
-- [ ] 7. Implement the Session_Store
+- [x] 7. Implement the Session_Store
   - [x] 7.1 Create session types and cookie constants
     - `lib/session/types.ts`: `SessionStatus`, `Exchange` (with `id`), `Session` (with uncapped `exchangeCount`, `status`, `finalMessage`, `lastActivity`)
     - `lib/session/cookie.ts`: cookie name and options (`httpOnly: true`, `sameSite: "lax"`, `path: "/"`)
     - _Requirements: 7.2, 7.12_
 
-  - [ ] 7.2 Create `lib/session/store.ts`
+  - [x] 7.2 Create `lib/session/store.ts`
     - `SessionStore` class with `create`, `get`, `recordExchange`, `beginClosing`, `finishClosing`, `remove`, `sweepIdle`
     - `recordExchange` refuses when `status !== "open"`, assigns `id` with `crypto.randomUUID`, appends, increments `exchangeCount` (uncapped), trims to the newest 50, recomputes `veilThickness` with `computeVeilThickness`, and updates `lastActivity`
     - A Session is marked `closing` when recording brings `veilThickness` to 0; the Final_Message is never recorded as an Exchange
