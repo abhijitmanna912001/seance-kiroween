@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next"
 import { Geist, JetBrains_Mono, Playfair_Display } from "next/font/google"
 
 import "./globals.css"
+import { SoundProvider } from "@/components/sound/sound-provider"
 import { ThemeProvider } from "@/components/theme-provider"
 import { cn } from "@/lib/utils"
 
@@ -58,7 +59,9 @@ export default function RootLayout({
       )}
     >
       <body>
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider>
+          <SoundProvider>{children}</SoundProvider>
+        </ThemeProvider>
       </body>
     </html>
   )

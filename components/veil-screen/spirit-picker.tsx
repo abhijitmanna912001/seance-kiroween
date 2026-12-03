@@ -4,6 +4,7 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { ArrowRight, Ghost, WarningCircle } from "@phosphor-icons/react"
 
+import { useSound } from "@/components/sound/sound-provider"
 import { cn } from "@/lib/utils"
 import type { Spirit, SpiritAccent } from "@/lib/spirits/catalog"
 
@@ -22,11 +23,13 @@ export function SpiritPicker({ spirits }: { spirits: readonly Spirit[] }) {
 
 function SpiritPickerInner({ spirits }: { spirits: readonly Spirit[] }) {
   const router = useRouter()
+  const { notifyGesture } = useSound()
   const [pendingId, setPendingId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   async function summon(spiritId: string) {
     if (pendingId) return
+    notifyGesture()
     setPendingId(spiritId)
     setError(null)
     try {

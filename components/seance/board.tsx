@@ -5,6 +5,7 @@ import { useState } from "react"
 import { ApparitionText } from "@/components/seance/apparition-text"
 import { OuijaBoard } from "@/components/seance/ouija-board"
 import { PoeticReveal } from "@/components/seance/poetic-reveal"
+import { useSoundEngineEvents } from "@/components/sound/use-sound-engine-events"
 import { useSeanceStream } from "@/components/seance/seance-stream-context"
 import { BOARD_SPELLED_PREFIX } from "@/lib/board/answer"
 import { boardPhase, veilAtmosphere } from "@/lib/board/atmosphere"
@@ -104,6 +105,12 @@ export function Board() {
   const streaming = busy || state.live?.phase === "streaming"
   const levels = veilAtmosphere(veilThickness)
   const phase = boardPhase(sessionStatus, veilThickness)
+  const { reportBoardEvent } = useSoundEngineEvents({
+    veilThickness,
+    closing: phase === "closing",
+    closed: phase === "closed",
+    turn,
+  })
 
   const sequenceAnswer = finalAnswerReleased ?? replyAnswer
   const playingFinal = finalAnswerReleased !== null
@@ -139,6 +146,7 @@ export function Board() {
         phase={phase}
         levels={levels}
         reducedMotion={reducedMotion}
+        reportBoardEvent={reportBoardEvent}
       />
       <div
         aria-live="polite"

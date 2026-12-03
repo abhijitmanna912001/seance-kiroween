@@ -19,7 +19,7 @@ export function SoundToggle() {
       size="icon"
       data-sound-toggle=""
       aria-pressed={audioActive}
-      aria-label={audioActive ? "Mute the séance" : "Unmute the séance"}
+      aria-label="Séance sound"
       aria-description={
         audioAvailable ? undefined : "Sound is unavailable in this browser"
       }

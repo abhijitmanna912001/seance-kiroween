@@ -8,6 +8,7 @@ import {
   useTransform,
   useVelocity,
 } from "motion/react"
+import type { BoardSoundEvent } from "@/components/sound/use-sound-engine-events"
 import type { VeilAtmosphereLevels, BoardPhase } from "@/lib/board/atmosphere"
 import { Button } from "@/components/ui/button"
 import { useSeanceStream } from "@/components/seance/seance-stream-context"
@@ -139,6 +140,8 @@ interface OuijaBoardProps {
   phase: BoardPhase
   levels: VeilAtmosphereLevels
   reducedMotion: boolean
+  /** Optional sound hook. Called from each actuator callback. */
+  reportBoardEvent?: (event: BoardSoundEvent) => void
 }
 
 /**
@@ -154,6 +157,7 @@ export function OuijaBoard({
   phase,
   levels,
   reducedMotion,
+  reportBoardEvent,
 }: OuijaBoardProps) {
   const { turn } = useSeanceStream()
   const x = useMotionValue<number>(
@@ -175,11 +179,13 @@ export function OuijaBoard({
   const glowNodes = useRef(new Map<string, SVGGElement>())
   const reducedRef = useRef(reducedMotion)
   const finishedRef = useRef(onSequenceFinished)
+  const reportRef = useRef(reportBoardEvent)
 
   useEffect(() => {
     reducedRef.current = reducedMotion
     finishedRef.current = onSequenceFinished
-  }, [reducedMotion, onSequenceFinished])
+    reportRef.current = reportBoardEvent
+  }, [reducedMotion, onSequenceFinished, reportBoardEvent])
 
   function registerGlow(key: string, node: SVGGElement | null) {
     if (node) glowNodes.current.set(key, node)
@@ -194,6 +200,7 @@ export function OuijaBoard({
     const driver = createBoardSequenceDriver({
       moveTo(position, durationMs = 0) {
         if (!alive) return
+        reportRef.current?.({ type: "glide", durationMs })
         x.stop()
         y.stop()
         if (reducedRef.current || durationMs <= 0) {
@@ -211,6 +218,7 @@ export function OuijaBoard({
       },
       glow(key, durationMs = DWELL_MS) {
         if (!alive) return
+        reportRef.current?.({ type: "glow", durationMs })
         // One highlight at a time, so a settled board shows a single letter.
         for (const other of glowNodes.current.values()) {
           if (typeof other.getAnimations !== "function") continue
@@ -228,6 +236,7 @@ export function OuijaBoard({
       },
       driftOff() {
         if (!alive) return
+        reportRef.current?.({ type: "drift-off" })
         x.stop()
         y.stop()
         if (reducedRef.current) {
@@ -247,7 +256,9 @@ export function OuijaBoard({
         })
       },
       hesitate(durationMs) {
-        if (!alive || reducedRef.current || durationMs <= 0) return
+        if (!alive) return
+        reportRef.current?.({ type: "hesitate", durationMs })
+        if (reducedRef.current || durationMs <= 0) return
         const from = x.get()
         animate(
           x,

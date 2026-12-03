@@ -116,7 +116,7 @@ Colors come from theme tokens only, and the Next.js docs in `node_modules/next/d
     - _Requirements: 4.2, 4.6, 5.1, 5.2, 5.3, 5.4, 5.5, 5.9, 5.10, 6.1, 6.2, 6.4, 6.5, 6.9, 7.1, 7.2, 7.3, 7.5, 7.6, 14.1, 14.2, 14.3, 14.4, 14.6, 14.7_
 
   - [x] 4.3 Create `components/sound/sound-toggle.tsx`
-    - Client leaf using the existing `Button` (`variant="ghost"`, `size="icon"`), Phosphor `SpeakerHigh` and `SpeakerSlash`, `data-sound-toggle=""`, `aria-pressed={audioActive}`, an accessible name that changes with state, and `aria-description` only when `audioAvailable` is false
+    - Client leaf using the existing `Button` (`variant="ghost"`, `size="icon"`), Phosphor `SpeakerHigh` and `SpeakerSlash`, `data-sound-toggle=""`, `aria-pressed={audioActive}`, a fixed accessible name "Séance sound", and `aria-description` only when `audioAvailable` is false
     - Click calls `notifyGesture()` then `setPreference(audioActive ? "off" : "on")`; no hard-coded colors
     - _Requirements: 2.2, 2.6, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 12.2_
 
@@ -128,30 +128,30 @@ Colors come from theme tokens only, and the Next.js docs in `node_modules/next/d
     - Create `components/sound/use-sound-engine-events.test.tsx` with a spy engine in `engineRef` and a real `createTurnScope()`: many `reportBoardEvent` calls cause zero re-renders of the host and call the matching engine methods; `null` engine is a no-op; after `turn.skip()` a `glide` of 0, a `glow` and a `word` reach no `play*` method, `releaseEventSounds("skip")` is called once and `drift-off` still calls `closingFade()`; after `turn.cancel()` or a changed `turn`, `releaseEventSounds("cancel")` is called and later events are dropped; after `drift-off`, `glow` and `word` are dropped until the next turn; an engine method that throws does not escape; swell only on transition into `closing`
     - _Requirements: 5.5, 5.9, 5.10, 7.1, 7.3, 7.6, 14.2, 14.3, 14.4, 14.7_
 
-  - [ ]* 4.6 Write component tests for SoundToggle
+  - [x]* 4.6 Write component tests for SoundToggle
     - Create `components/sound/sound-toggle.test.tsx`: `aria-pressed` reflects `audioActive`, Enter and Space activate like click, `aria-description` only when unavailable
     - _Requirements: 3.3, 3.4, 3.7, 3.9_
 
-- [ ] 5. Wire sound into the app
-  - [ ] 5.1 Mount the provider in `app/layout.tsx`
+- [x] 5. Wire sound into the app
+  - [x] 5.1 Mount the provider in `app/layout.tsx`
     - Render `<SoundProvider>{children}</SoundProvider>` inside `<ThemeProvider>`; keep the layout a Server Component (no `"use client"`, no other sound code)
     - _Requirements: 1.10, 11.4_
 
-  - [ ] 5.2 Add the toggle to both page headers
+  - [x] 5.2 Add the toggle to both page headers
     - Render `<SoundToggle />` in the Veil_Screen header in `app/page.tsx` and the Seance_Screen header in `app/seance/page.tsx`; both pages stay Server Components
     - _Requirements: 3.1, 3.2, 12.2_
 
-  - [ ] 5.3 Report board events from `components/seance/ouija-board.tsx`
+  - [x] 5.3 Report board events from `components/seance/ouija-board.tsx`
     - Add the optional prop `reportBoardEvent?: (event: BoardSoundEvent) => void` (type import only) and mirror it into a ref in the existing effect that mirrors `onSequenceFinished`, so the actuator built once in the effect calls the latest function
     - Keep every existing actuator call and add the report to all four callbacks, each right after its `if (!alive) return` guard and before any early return: `moveTo(position, durationMs)` reports `glide`, `glow(key, durationMs)` reports `glow`, `driftOff()` reports `drift-off`, and `hesitate(durationMs)` reports `hesitate`. Do not drop the `hesitate` report
     - Leave the motion code, `lib/board/driver.ts`, the schedule, `TurnScope` behavior and actuator calls unchanged; no new component state
     - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.10, 6.8, 7.2_
 
-  - [ ] 5.4 Treat spirit selection as a gesture in `components/veil-screen/spirit-picker.tsx`
+  - [x] 5.4 Treat spirit selection as a gesture in `components/veil-screen/spirit-picker.tsx`
     - Call `notifyGesture()` from `useSound()` when a Spirit is selected, before navigation
     - _Requirements: 2.4, 2.5_
 
-  - [ ] 5.5 Feed veil, phase and turn into the sound hook from `components/seance/board.tsx`
+  - [x] 5.5 Feed veil, phase and turn into the sound hook from `components/seance/board.tsx`
     - Call `useSoundEngineEvents({ veilThickness, closing: phase === "closing", turn })` and pass the returned `reportBoardEvent` to `OuijaBoard`; reloading a `closed` session (no `turn`) reports no board event and plays no swell, heartbeat or creak
     - _Requirements: 4.6, 5.5, 5.9, 6.4, 7.1, 7.3_
 
@@ -160,11 +160,11 @@ Colors come from theme tokens only, and the Next.js docs in `node_modules/next/d
     - In `components/seance/board.tsx` pass `() => reportBoardEvent({ type: "word" })` to both `PoeticReveal` elements
     - _Requirements: 5.6, 5.10, 7.6, 14.2_
 
-  - [ ]* 5.7 Write integration test for board wiring
+  - [x]* 5.7 Write integration test for board wiring
     - Create `components/seance/board-sound.test.tsx`: with a spy engine, actuator calls reach `playHesitation`, `playSlide` and `playChime` with the same durations, a word pause plays nothing, a skip releases Event_Sounds and plays nothing extra, a veil drop across 50 and 20 plays two creaks, a closed session produces no engine calls
     - _Requirements: 5.1, 5.2, 5.4, 5.5, 5.9, 6.1, 6.2, 6.3, 7.3, 14.1, 14.2_
 
-- [ ] 6. Final checkpoint - Ensure all tests pass
+- [x] 6. Final checkpoint - Ensure all tests pass
   - Run `npm run test`, `npm run typecheck` and `npm run lint`. Confirm `package.json` gained no dependencies, `git diff` shows no change under `lib/board/` or to `lib/sound/mapping.ts`, `app/layout.tsx` has no `"use client"`, and no `useMemo`, `useCallback` or `React.memo` appears under `components/sound` or `lib/sound`. Ensure all tests pass, ask the user if questions arise.
 
 ## Notes
