@@ -376,7 +376,7 @@ Long-running processes: do not start `next dev` from an automated task. `npm run
     - Show the in-character error message when the stream fails
     - _Requirements: 3.1, 4.5, 4.9, 10.2, 10.3, 10.4_
 
-  - [ ] 15.4 Create `components/seance/question-form.tsx`
+  - [x] 15.4 Create `components/seance/question-form.tsx`
     - Text input and submit control; trim the value; empty after trim shows a validation message and sends nothing; submit disabled while streaming and while the Session is `closing` or `closed`; input cleared and submit re-enabled when the reply completes
     - _Requirements: 3.1, 3.2, 3.3, 3.5, 3.6, 13.9_
 
