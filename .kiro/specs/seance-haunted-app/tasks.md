@@ -387,7 +387,7 @@ Long-running processes: do not start `next dev` from an automated task. `npm run
     - `apparition-fallback.tsx`: static ghostly placeholder with an accessible label stating the log is materialising, and also renders the live row above the placeholder
     - _Requirements: 8.1, 8.3, 8.4, 8.8, 8.9, 8.10, 8.11, 8.13, 7.10, 10.1, 11.5_
 
-  - [ ] 15.6 Create `components/seance/new-seance-button.tsx`
+  - [x] 15.6 Create `components/seance/new-seance-button.tsx`
     - Shown when the Session is `closing` or `closed` and the Final_Message is fully displayed; labelled "Begin a new séance"; posts `{ action: "new" }` to `/api/session`, then navigates to `/`; on failure shows an error, stays enabled, and leaves the closed state unchanged
     - _Requirements: 13.10, 13.15, 13.17, 13.20_
 

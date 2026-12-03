@@ -393,6 +393,18 @@
         "chatSessionId": "sess_c057069f-417e-4bd9-a794-5288ceef8d88",
         "timestamp": 1796279899046
       }
+    ],
+    "15.6 Create `components/seance/new-seance-button.tsx`": [
+      {
+        "executionId": "adb3713f-4d62-4bb4-975f-cdf65c22dd8b",
+        "chatSessionId": "sess_d509b359-9170-43f9-ae0d-31886d222039",
+        "timestamp": 1796280148087
+      },
+      {
+        "executionId": "adb3713f-4d62-4bb4-975f-cdf65c22dd8b",
+        "chatSessionId": "sess_d509b359-9170-43f9-ae0d-31886d222039",
+        "timestamp": 1796280223402
+      }
     ]
   }
 }
