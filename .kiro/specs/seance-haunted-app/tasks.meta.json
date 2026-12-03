@@ -147,6 +147,18 @@
         "chatSessionId": "sess_ecfa2b51-ee4f-49ee-abd9-f3b975a6eb85",
         "timestamp": 1796273333339
       }
+    ],
+    "7.1 Create session types and cookie constants": [
+      {
+        "executionId": "28002a53-a3ba-439a-81dc-06106aa6f8f7",
+        "chatSessionId": "sess_99697561-866b-444a-a1bc-c6af4566f30f",
+        "timestamp": 1796273475994
+      },
+      {
+        "executionId": "28002a53-a3ba-439a-81dc-06106aa6f8f7",
+        "chatSessionId": "sess_99697561-866b-444a-a1bc-c6af4566f30f",
+        "timestamp": 1796273559240
+      }
     ]
   }
 }

@@ -144,7 +144,7 @@ Long-running processes: do not start `next dev` from an automated task. `npm run
     - _Requirements: 12.15_
 
 - [ ] 7. Implement the Session_Store
-  - [ ] 7.1 Create session types and cookie constants
+  - [x] 7.1 Create session types and cookie constants
     - `lib/session/types.ts`: `SessionStatus`, `Exchange` (with `id`), `Session` (with uncapped `exchangeCount`, `status`, `finalMessage`, `lastActivity`)
     - `lib/session/cookie.ts`: cookie name and options (`httpOnly: true`, `sameSite: "lax"`, `path: "/"`)
     - _Requirements: 7.2, 7.12_
