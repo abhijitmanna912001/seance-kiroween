@@ -1,0 +1,41 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Install Vitest, fast-check, and the Next.js-documented test dependencies, and configure them": [
+      {
+        "executionId": "29aba799-2982-482b-bf4e-e82ca00e2c20",
+        "chatSessionId": "sess_e736ceb5-7f34-453a-bc9a-987a5293ed97",
+        "timestamp": 1796239715938
+      },
+      {
+        "executionId": "dd296e3f-07ba-4c99-ae36-0a5f75436009",
+        "chatSessionId": "sess_9ad408c7-7788-4531-b30e-272701d1bac3",
+        "timestamp": 1796268835400
+      },
+      {
+        "executionId": "dd296e3f-07ba-4c99-ae36-0a5f75436009",
+        "chatSessionId": "sess_9ad408c7-7788-4531-b30e-272701d1bac3",
+        "timestamp": 1796269065303
+      }
+    ],
+    "1.2 Add a smoke test that proves the tooling works": [
+      {
+        "executionId": "dd296e3f-07ba-4c99-ae36-0a5f75436009",
+        "chatSessionId": "sess_9ad408c7-7788-4531-b30e-272701d1bac3",
+        "timestamp": 1796269065670
+      },
+      {
+        "executionId": "dd296e3f-07ba-4c99-ae36-0a5f75436009",
+        "chatSessionId": "sess_9ad408c7-7788-4531-b30e-272701d1bac3",
+        "timestamp": 1796269127724
+      }
+    ],
+    "1. Install and configure test tooling (must be done before any other work)": [
+      {
+        "executionId": "dd296e3f-07ba-4c99-ae36-0a5f75436009",
+        "chatSessionId": "sess_9ad408c7-7788-4531-b30e-272701d1bac3",
+        "timestamp": 1796269127771
+      }
+    ]
+  }
+}

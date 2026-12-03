@@ -14,8 +14,8 @@ Long-running processes: do not start `next dev` from an automated task. `npm run
 
 ## Tasks
 
-- [ ] 1. Install and configure test tooling (must be done before any other work)
-  - [ ] 1.1 Install Vitest, fast-check, and the Next.js-documented test dependencies, and configure them
+- [x] 1. Install and configure test tooling (must be done before any other work)
+  - [x] 1.1 Install Vitest, fast-check, and the Next.js-documented test dependencies, and configure them
     - Read `node_modules/next/dist/docs/01-app/02-guides/testing/vitest.md` first
     - `npm install -D vitest fast-check @vitejs/plugin-react jsdom @testing-library/react @testing-library/dom @testing-library/jest-dom @testing-library/user-event vite-tsconfig-paths`
     - Create `vitest.config.mts` with `tsconfigPaths()` and `react()` plugins, `environment: "jsdom"`, `setupFiles: ["./vitest.setup.ts"]`, and `include` for `**/*.test.{ts,tsx}` excluding `node_modules` and `.next`, so the `@/` alias resolves as in application code
@@ -24,7 +24,7 @@ Long-running processes: do not start `next dev` from an automated task. `npm run
     - Make sure `tsconfig.json` type-checks the config and test files, and that `npm run typecheck` and `npm run lint` still pass
     - _Requirements: 1.1, 1.2, 1.3, 1.5_
 
-  - [ ] 1.2 Add a smoke test that proves the tooling works
+  - [x] 1.2 Add a smoke test that proves the tooling works
     - Create `lib/tooling.test.ts` with a trivial Vitest test, an import through the `@/` alias (for example `cn` from `@/lib/utils`), and a trivial fast-check property that asserts it ran with the configured number of runs
     - Run `npm run test` and confirm exit status 0
     - _Requirements: 1.3, 1.4, 1.5_
