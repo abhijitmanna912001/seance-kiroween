@@ -3,34 +3,55 @@ import { describe, expect, it } from "vitest"
 import { ANSWER_LISTS, type AnswerCategory } from "@/lib/board/answer-lists"
 
 const SPIRITS = ["morwenna", "ambrose", "lucinda"] as const
-const CATEGORIES: AnswerCategory[] = [
+const LIST_CATEGORIES: AnswerCategory[] = [
+  "harm",
+  "presence",
+  "escape",
+  "why",
+  "how",
+  "stay",
   "warning",
   "place",
   "time",
   "person",
   "generic",
 ]
+const ALL_CATEGORIES: AnswerCategory[] = [...LIST_CATEGORIES, "own-name"]
 const RESERVED = ["YES", "NO", "GOODBYE"]
+// Written as literals on purpose: a list that drifts from the catalog fails.
+const OWN_NAMES = {
+  morwenna: "MORWENNA",
+  ambrose: "AMBROSE",
+  lucinda: "LUCINDA",
+} as const
 
 describe("ANSWER_LISTS", () => {
-  // Validates: Requirements 3.2, 3.3
-  it.each(SPIRITS)("%s has five categories with 4+ distinct entries", (id) => {
-    const lists = ANSWER_LISTS[id]
-    expect(lists).toBeDefined()
-    for (const category of CATEGORIES) {
-      const entries = lists[category]
-      expect(entries, `${id}.${category}`).toBeDefined()
-      expect(new Set(entries).size, `${id}.${category}`).toBeGreaterThanOrEqual(
-        4
-      )
+  // Validates: Requirements 5.2, 5.9
+  it.each(SPIRITS)(
+    "%s has twelve categories: 8+ distinct entries (10+ for generic), one for own-name",
+    (id) => {
+      const lists = ANSWER_LISTS[id]
+      expect(lists).toBeDefined()
+      expect(Object.keys(lists).sort()).toEqual([...ALL_CATEGORIES].sort())
+      for (const category of LIST_CATEGORIES) {
+        const entries = lists[category]
+        const minimum = category === "generic" ? 10 : 8
+        expect(
+          new Set(entries).size,
+          `${id}.${category}`
+        ).toBeGreaterThanOrEqual(minimum)
+      }
+      expect(lists["own-name"], `${id}.own-name`).toHaveLength(1)
     }
-  })
+  )
 
-  // Validates: Requirements 3.2, 3.3
-  it("every entry is A-Z with single spaces, 1-2 words, max 12 chars, not reserved", () => {
+  // Validates: Requirements 5.3, 5.4
+  it("every entry is A-Z with single spaces, 1-2 words, max 12 chars, not reserved, unique in its list", () => {
     for (const id of SPIRITS) {
-      for (const category of CATEGORIES) {
-        for (const entry of ANSWER_LISTS[id][category]) {
+      for (const category of ALL_CATEGORIES) {
+        const entries = ANSWER_LISTS[id][category]
+        expect(new Set(entries).size, `${id}.${category}`).toBe(entries.length)
+        for (const entry of entries) {
           const where = `${id}.${category}: "${entry}"`
           expect(entry, where).toMatch(/^[A-Z]+( [A-Z]+)?$/)
           expect(entry, where).toBe(entry.trim())
@@ -42,15 +63,47 @@ describe("ANSWER_LISTS", () => {
     }
   })
 
-  // Validates: Requirement 3.6
-  it.each(SPIRITS)("%s has an entry unique to that spirit", (id) => {
-    const own = new Set(CATEGORIES.flatMap((c) => ANSWER_LISTS[id][c]))
-    const others = new Set(
-      SPIRITS.filter((s) => s !== id).flatMap((s) =>
-        CATEGORIES.flatMap((c) => ANSWER_LISTS[s][c])
+  // Validates: Requirements 4.2, 4.4
+  it.each(SPIRITS)("%s own-name is the spirit's first name", (id) => {
+    expect(ANSWER_LISTS[id]["own-name"]).toEqual([OWN_NAMES[id]])
+  })
+
+  // Validates: Requirement 5.6
+  it.each(SPIRITS)(
+    "%s has 3+ entries in each list that no other spirit uses anywhere",
+    (id) => {
+      const others = new Set(
+        SPIRITS.filter((s) => s !== id).flatMap((s) =>
+          ALL_CATEGORIES.flatMap((c) => ANSWER_LISTS[s][c])
+        )
       )
+      for (const category of LIST_CATEGORIES) {
+        const unique = ANSWER_LISTS[id][category].filter(
+          (entry) => !others.has(entry)
+        )
+        expect(unique.length, `${id}.${category}`).toBeGreaterThanOrEqual(3)
+      }
+    }
+  )
+
+  // Validates: Requirement 5.5
+  it("keeps none of the old filler entries", () => {
+    const filler = [
+      "INDEED",
+      "QUITE SO",
+      "PERHAPS",
+      "MOST PROPER",
+      "HONEY",
+      "SUGAR",
+      "DARLING",
+      "HEE HEE",
+      "SING IT",
+      "REGRETTABLY",
+      "A FISHERMAN",
+    ]
+    const all = SPIRITS.flatMap((id) =>
+      ALL_CATEGORIES.flatMap((c) => ANSWER_LISTS[id][c])
     )
-    const unique = [...own].filter((entry) => !others.has(entry))
-    expect(unique.length).toBeGreaterThanOrEqual(1)
+    for (const word of filler) expect(all).not.toContain(word)
   })
 })

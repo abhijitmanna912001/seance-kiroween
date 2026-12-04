@@ -17,7 +17,21 @@ const questionText = fc.oneof(
   // Biased towards yes/no and keyword questions.
   fc
     .tuple(
-      fc.constantFrom("Will", "is", "CAN'T", "Don't", "where", "who", "when"),
+      fc.constantFrom(
+        "Will",
+        "is",
+        "CAN'T",
+        "Don't",
+        "where",
+        "who",
+        "when",
+        "r",
+        "wat",
+        "y",
+        "do u",
+        "How",
+        "Why"
+      ),
       fc.string({ maxLength: 20 })
     )
     .map(([head, rest]) => `${head} ${rest}`)
@@ -121,6 +135,15 @@ describe("selectBoardAnswer determinism and normalization invariance (Property 3
             "house",
             "ghost",
             "you",
+            "u",
+            "ur",
+            "r",
+            "wat",
+            "y",
+            "kill",
+            "anyone",
+            "leave",
+            "stay",
             "a1",
             "xyz"
           ),
@@ -163,7 +186,11 @@ describe("selectBoardAnswer determinism and normalization invariance (Property 3
       "danger",
       "house",
       "ghost",
-      "you"
+      "you",
+      "u",
+      "ur",
+      "kill",
+      "leave"
     )
     fc.assert(
       fc.property(

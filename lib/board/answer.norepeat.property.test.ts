@@ -11,22 +11,39 @@ import {
 } from "@/lib/board/answer"
 
 const SPIRITS = ["morwenna", "ambrose", "lucinda"] as const
+// own-name has a single entry, so it cannot honour the no-repeat rule. It is
+// exempt, and is left out of the list-based properties below.
 const CATEGORIES: readonly AnswerCategory[] = [
+  "harm",
+  "presence",
+  "escape",
+  "why",
+  "how",
+  "stay",
   "warning",
   "place",
   "time",
   "person",
   "generic",
 ]
+// Non-yes/no questions, so the answer comes from the category list.
 const CATEGORY_QUESTIONS: Record<AnswerCategory, string> = {
+  harm: "How will you kill me",
+  presence: "Tell me anyone is near",
+  escape: "Show me how to leave",
+  "own-name": "What is your name",
+  why: "Why me",
+  how: "How do you speak",
+  stay: "Tell me to stay",
   warning: "Beware of danger",
   place: "where is it",
   time: "when will it end",
-  person: "who are you",
+  person: "who is it",
   generic: "tell me something",
 }
 
 const EXEMPT = new Set(["YES", "NO", "GOODBYE"])
+const OWN_NAMES = new Set(["MORWENNA", "AMBROSE", "LUCINDA"])
 
 const spiritId = fc.constantFrom(...SPIRITS)
 
@@ -39,10 +56,11 @@ const questionText = fc.oneof(
     "Is it dangerous?",
     "Where is the house?",
     "When will it end?",
-    "Who are you?",
+    "Who is there?",
     "Tell me a secret",
-    "What is your name",
-    "Why do you linger"
+    "How will you kill me?",
+    "Why do you linger",
+    "Why me?"
   ),
   fc.string({ maxLength: 30 }),
   fc
@@ -114,6 +132,8 @@ describe("selectBoardAnswer never repeats a Word_Answer consecutively (Property 
           const prev = answers[i - 1]
           const curr = answers[i]
           if (EXEMPT.has(prev) || EXEMPT.has(curr)) continue
+          // The one-entry own-name list may repeat (approved exemption).
+          if (OWN_NAMES.has(curr)) continue
           expect(curr).not.toBe(prev)
         }
       })
@@ -198,6 +218,22 @@ describe("selectBoardAnswer never repeats a Word_Answer consecutively (Property 
           expect(next).toBe(list[0])
         }
       )
+    )
+  })
+  it("lets own-name repeat, because its list has one entry", () => {
+    fc.assert(
+      fc.property(spiritId, fc.nat(1000), (spirit, count) => {
+        const expected = ANSWER_LISTS[spirit]["own-name"][0]
+        const answer = selectBoardAnswer({
+          spiritId: spirit,
+          question: "What is your name",
+          exchangeCount: count,
+          sessionStatus: "open",
+          previousBoardAnswer: expected,
+          isClosingExchange: false,
+        })
+        expect(answer).toBe(expected)
+      })
     )
   })
 })

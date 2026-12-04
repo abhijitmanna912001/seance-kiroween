@@ -1,0 +1,29 @@
+- generic [active] [ref=e1]:
+  - main [ref=e2]:
+    - generic [ref=e3]:
+      - generic [ref=e4]:
+        - button "Séance sound" [ref=e6] [cursor=pointer]
+        - heading "Séance" [level=1] [ref=e7]
+        - paragraph [ref=e8]: The veil is thin tonight. Choose a spirit to summon.
+      - generic [ref=e9]:
+        - radiogroup "The veil is thin tonight. Choose a spirit to summon." [ref=e10]:
+          - generic [ref=e11] [cursor=pointer]:
+            - radio "Cornwall, 1693 Morwenna Ashgrove A drowned witch who speaks in tides and riddles. Patient, wry, and fond of the living who dare to call her." [ref=e12]
+            - generic [ref=e13]: Cornwall, 1693
+            - generic [ref=e17]: Morwenna Ashgrove
+            - generic [ref=e18]: A drowned witch who speaks in tides and riddles. Patient, wry, and fond of the living who dare to call her.
+            - generic [aria-hidden] [ref=e19]: Summon
+          - generic [ref=e22] [cursor=pointer]:
+            - radio "London, 1888 Ambrose Vane A gaunt gaslight-era undertaker. Formal, mournful, and unnervingly courteous about the grave." [ref=e23]
+            - generic [ref=e24]: London, 1888
+            - generic [ref=e28]: Ambrose Vane
+            - generic [ref=e29]: A gaunt gaslight-era undertaker. Formal, mournful, and unnervingly courteous about the grave.
+            - generic [aria-hidden] [ref=e30]: Summon
+          - generic [ref=e33] [cursor=pointer]:
+            - radio "New Orleans, 1927 Lucinda Voss A jazz-age singer lost to a midnight fire. Playful, restless, and prone to laughing at the worst moments." [ref=e34]
+            - generic [ref=e35]: New Orleans, 1927
+            - generic [ref=e39]: Lucinda Voss
+            - generic [ref=e40]: A jazz-age singer lost to a midnight fire. Playful, restless, and prone to laughing at the worst moments.
+            - generic [aria-hidden] [ref=e41]: Summon
+        - status [ref=e44]
+  - button "Open Next.js Dev Tools" [ref=e50] [cursor=pointer]

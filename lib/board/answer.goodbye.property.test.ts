@@ -21,6 +21,12 @@ const question = fc.oneof(
     "When will it end?",
     "Who are you?",
     "Tell me a secret",
+    "How will you kill me?",
+    "r u there",
+    "do u believe in ghosts",
+    "whats ur name",
+    "Can I leave?",
+    "Why me?",
     ""
   ),
   fc.string({ maxLength: 40 })

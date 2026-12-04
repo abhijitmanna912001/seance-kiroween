@@ -19,7 +19,24 @@ const questionArb = fc.oneof(
   fc.string({ unit: "grapheme", maxLength: 60 }),
   fc
     .tuple(
-      fc.constantFrom("will", "is", "where", "when", "who", "danger", "why"),
+      fc.constantFrom(
+        "will",
+        "is",
+        "where",
+        "when",
+        "who",
+        "danger",
+        "why",
+        "how",
+        "r u",
+        "do u",
+        "wat",
+        "ur name",
+        "kill",
+        "leave",
+        "anyone",
+        "stay"
+      ),
       fc.string({ maxLength: 40 })
     )
     .map(([w, rest]) => `${w} ${rest}`)
