@@ -42,40 +42,41 @@
 }
 
 .dark {
-    --background: oklch(0.14 0.02 300);
+    --background: oklch(0.09 0.008 300);
     --foreground: oklch(0.96 0.01 300);
-    --card: oklch(0.212 0.019 322.12);
+    --card: oklch(0.125 0.012 305);
     --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.212 0.019 322.12);
+    --popover: oklch(0.125 0.012 305);
     --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.45 0.23 292.759);
+    --primary: oklch(0.40 0.12 292);
     --primary-foreground: oklch(0.969 0.016 293.756);
-    --secondary: oklch(0.274 0.006 286.033);
+    --secondary: oklch(0.18 0.01 300);
     --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.263 0.024 320.12);
-    --muted-foreground: oklch(0.74 0.03 310);
-    --accent: oklch(0.263 0.024 320.12);
+    --muted: oklch(0.17 0.012 305);
+    --muted-foreground: oklch(0.70 0.025 310);
+    --accent: oklch(0.17 0.012 305);
     --accent-foreground: oklch(0.985 0 0);
     --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.78 0.14 295);
-    --glow: oklch(0.78 0.16 295);
-    --veil: oklch(0.3 0.04 300);
+    --border: oklch(1 0 0 / 6%);
+    --input: oklch(1 0 0 / 9%);
+    --ring: oklch(0.76 0.10 295);
+    --glow: oklch(0.70 0.10 295);
+    --veil: oklch(0.24 0.03 300);
     --chart-1: oklch(0.837 0.128 66.29);
     --chart-2: oklch(0.705 0.213 47.604);
     --chart-3: oklch(0.646 0.222 41.116);
     --chart-4: oklch(0.553 0.195 38.402);
     --chart-5: oklch(0.47 0.157 37.304);
-    --sidebar: oklch(0.212 0.019 322.12);
+    --sidebar: oklch(0.125 0.012 305);
     --sidebar-foreground: oklch(0.985 0 0);
     --sidebar-primary: oklch(0.606 0.25 292.717);
     --sidebar-primary-foreground: oklch(0.969 0.016 293.756);
-    --sidebar-accent: oklch(0.263 0.024 320.12);
+    --sidebar-accent: oklch(0.17 0.012 305);
     --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
+    --sidebar-border: oklch(1 0 0 / 6%);
     --sidebar-ring: oklch(0.542 0.034 322.5);
-    --haunt-shade: oklch(0.05 0 0);
+    --haunt-shade: oklch(0.06 0.04 25);
+    --ember: oklch(0.52 0.19 27);
 }
 
 @theme inline {
@@ -96,6 +97,7 @@
     --color-chart-1: var(--chart-1);
     --color-ring: var(--ring);
     --color-glow: var(--glow);
+    --color-ember: var(--ember);
     --color-veil: var(--veil);
     --color-input: var(--input);
     --color-border: var(--border);
@@ -173,7 +175,7 @@
   background: radial-gradient(
     ellipse at center,
     transparent 40%,
-    var(--glow) 220%
+    var(--ember) 220%
   );
   opacity: var(--veil-glow);
 }
@@ -336,23 +338,32 @@
 .apparition-char {
   animation: materialize 0.7s ease-out both;
 }
-/* The single veil-driven vignette. An oversized layer inside a fixed clip
-   wrapper; scale tightens it and opacity darkens it. Its alpha at any pixel
-   is at most --haunt-vignette-opacity, which the mapping caps at
-   VIGNETTE_ALPHA_CAP. The fallbacks (0 and 1) are neutral "off" values. */
+/* The single veil-driven vignette. The layer always fills its fixed clip
+   wrapper, so it covers the whole viewport at every veil: its box is never
+   scaled. The tighter look at a thin veil comes from the gradient radius,
+   --haunt-vignette-scale, as a fraction of the viewport (1 is calm, smaller is
+   tighter). Opacity darkens it. Its alpha at any pixel is at most
+   --haunt-vignette-opacity, which the mapping caps at VIGNETTE_ALPHA_CAP. The
+   fallbacks (0 and 1) are neutral "off" values. The scale is a registered
+   property so that the radius can ease between veil levels. */
+@property --haunt-vignette-scale {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
 .vignette-layer {
   position: absolute;
-  inset: -50%;
+  inset: 0;
   pointer-events: none;
   background: radial-gradient(
-    ellipse closest-side,
+    ellipse calc(var(--haunt-vignette-scale, 1) * 100%)
+      calc(var(--haunt-vignette-scale, 1) * 100%) at center,
     transparent var(--haunt-vignette-clear),
     var(--haunt-shade) 100%
   );
-  transform: scale(var(--haunt-vignette-scale, 1));
   opacity: var(--haunt-vignette-opacity, 0);
   transition:
-    transform 1.4s ease-out,
+    --haunt-vignette-scale 1.4s ease-out,
     opacity 1.4s ease-out;
 }
 .fog-layer {
@@ -364,7 +375,7 @@
   --haunt-glow-color: color-mix(
     in oklab,
     var(--glow),
-    var(--destructive) var(--haunt-glow-tint, 0%)
+    var(--ember) var(--haunt-glow-tint, 0%)
   );
   box-shadow:
     inset 0 0 28px 2px var(--haunt-glow-color),

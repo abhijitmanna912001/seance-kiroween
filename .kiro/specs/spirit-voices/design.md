@@ -382,3 +382,12 @@ One `.vignette-layer`, one `haunt-flicker`, `VIGNETTE_ALPHA_CAP` 0.22, the reduc
 - **Pre-hydration spoiler.** `visibility: hidden` depends on `data-pending`, which is client state. On a reload no turn exists, so `pending` is false and stored words show. That is correct. During a turn the first paint of a recorded card can race the flag, so the flag is set in the same render that accepts the `board` frame, before the log refresh can arrive.
 - **Dormant code.** The reveal modules and the word tick stay unused. Removal is a separate, protocol-wide change.
 - **Stream length.** The server still paces about 100 to 200 frames the client discards. The cost is bandwidth and an open connection for 3 to 4 seconds, both unchanged from today.
+
+## 9. As built: differences from this design (Group 3)
+
+- **The band.** Section 1 measured soft layers and a panel slab at veil 80 to 100. The hard-edged rectangle only appears at a thin veil: `.vignette-layer` is `inset: -50%` with `transform: scale(1 - 0.6 * intensity)`, so below a scale of 0.5 (veil about 16 or less) its box is smaller than the screen and nothing is drawn outside it. Measured: 58 to 1382 by 36 to 864 at veil 10, and 144 to 1296 by 90 to 810 at veil 0, at 1440x900. The fix is in section 5.4's spirit: the box is never scaled (`inset: 0`) and the tighter look comes from the gradient radius, a registered `@property --haunt-vignette-scale` that still eases. See `tasks.md` task 16.4.
+- **Blobs.** Dimming alone was not enough on a near-black page, so the glow blobs moved inside the viewport, clear of the edges and of the board/meter gap (section 5.3 lists the opacities, which hold).
+- **Tokens.** As section 5.1, except `--haunt-shade` is `oklch(0.06 0.04 25)` and `--veil` is `oklch(0.24 0.03 300)`. The shade must not lift any channel above the page's rendered 3,2,4.
+- **Pending-word hiding** is Tailwind group variants, not CSS rules (Group 2 deviation, approved).
+- **Acceptance** is in `g3/acceptance-results.md`.
+

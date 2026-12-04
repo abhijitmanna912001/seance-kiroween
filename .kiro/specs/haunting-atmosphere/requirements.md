@@ -1,5 +1,7 @@
 # Requirements Document
 
+> **Amended by `spirit-voices` (Group 3).** Three things changed, and the text below is kept for the record with each item marked superseded: (1) the Vignette no longer tightens by scaling its box. A box scaled below 0.5 became smaller than the screen and drew a hard-edged rectangle (the "lighter band"), so the box now always fills the viewport and the tighter look comes from the gradient radius, `--haunt-vignette-scale`, which is a registered number so it still eases; (2) the Vignette shade is a very dark red (`oklch(0.06 0.04 25)`), not a near-neutral, so the red deepens as the veil thins, and it stays darker than the page background; (3) the glow tints toward the new `--ember` token, up to 85% (`GLOW_TINT_MAX_PCT`), instead of `--destructive` at 40%. The theme tokens are much darker, so the contrast expectations were re-checked with the same 4.5:1 threshold and none was lowered. The alpha cap (0.22), the single vignette, the single flicker, reduced motion and the z-order of the controls are unchanged.
+
 ## Introduction
 
 Haunting atmosphere makes the Seance_Screen look scarier as the veil thins. It is a visual-only feature. Every effect is a function of the existing Veil_Thickness, so the page looks calm at 100 and clearly haunted near 0. It adds no audio, no routes and no dependencies, and it changes nothing in `lib/sound` or in `lib/board` (`veilAtmosphere` in `lib/board/atmosphere.ts` stays untouched and keeps driving the fog).
@@ -65,8 +67,8 @@ Assumption: at Intensity 0 the Board_Glow keeps a gentle calm candle motion clos
 #### Acceptance Criteria
 
 1. THE Seance_Screen SHALL render the Vignette as a dark gradient along the screen edges, drawn from a theme token with no hard-coded color value.
-2. THE Vignette SHALL tighten as Intensity rises: its clear center area SHALL shrink through a `transform: scale()` driven by `--haunt-vignette-scale`, and its edge darkness SHALL grow through `opacity` driven by `--haunt-vignette-opacity`.
-3. THE Vignette shade color SHALL be a near-neutral dark theme token, so that the edges lose color (desaturate) toward neutral dark as the veil thins.
+*(2.2 superseded by `spirit-voices`: the box is never scaled. The clear area shrinks through the gradient radius, driven by `--haunt-vignette-scale`, and the edge darkness still grows through `opacity`.)* 2. THE Vignette SHALL tighten as Intensity rises: its clear center area SHALL shrink through a `transform: scale()` driven by `--haunt-vignette-scale`, and its edge darkness SHALL grow through `opacity` driven by `--haunt-vignette-opacity`.
+*(2.3 superseded by `spirit-voices`: the shade is a very dark red, darker than the page.)* 3. THE Vignette shade color SHALL be a near-neutral dark theme token, so that the edges lose color (desaturate) toward neutral dark as the veil thins.
 4. THE Vignette overlay SHALL set `aria-hidden="true"` and `pointer-events: none`, so that it neither appears to assistive technology nor blocks a click, tap or focus.
 5. THE Vignette overlay SHALL paint above the board, the cards and the Spirit_Log, and below the Interactive_Controls in the stacking order, so that it never covers the question input, the Ask button or the Skip button.
 6. THE Vignette alpha at every pixel and every Intensity SHALL be at most the Vignette_Alpha_Cap, and the Vignette_Alpha_Cap SHALL be low enough that `foreground` and `muted-foreground` text on `card` and on `background` keep a contrast of at least 4.5:1 when blended with the Vignette shade at that alpha.
@@ -86,7 +88,7 @@ Assumption: at Intensity 0 the Board_Glow keeps a gentle calm candle motion clos
 5. THE Candle_Flicker SHALL contain no more than the Flicker_Rate_Cap of 3 Flicker_Steps in any one-second window, at every Intensity from 0 to 1, including the wrap from the last keyframe to the first.
 6. THE Candle_Flicker SHALL keep the Board_Glow opacity at or above the Flicker_Opacity_Floor and at or below the Flicker_Opacity_Peak at every Intensity, and the Flicker_Opacity_Peak SHALL be chosen so that the Board letters (`foreground`) keep a contrast of at least 4.5:1 under the glow at full strength, and the Board labels (`muted-foreground`) keep at least 4.5:1 at the position of the slot nearest to a board edge, using the glow falloff model of the design.
 7. THE Candle_Flicker SHALL leave the reply text and the live region content unchanged in opacity, so that only the Board_Glow flickers.
-8. THE glow color SHALL shift from the `glow` token toward the `destructive` token as Intensity rises, through a static color value set from `--haunt-intensity` and not animated.
+*(3.8 superseded by `spirit-voices`: the tint is toward `--ember`, up to 85%.)* 8. THE glow color SHALL shift from the `glow` token toward the `destructive` token as Intensity rises, through a static color value set from `--haunt-intensity` and not animated.
 9. THE Test_Suite SHALL include a test that reads the keyframes and the period formula from the shipped CSS and the mapping module and verifies Criteria 3.5 and 3.6 for generated Intensity values.
 
 ### Requirement 4: Reduced motion
@@ -150,7 +152,7 @@ Note on Criterion 7.3: the period ratio was first 0.5 and was changed to 0.6. Th
 #### Acceptance Criteria
 
 1. THE Test_Suite SHALL pass in full after the change, and the 39 test files and 249 tests that pass today SHALL still pass, except for the tests that `tasks.md` lists as updated with a reason.
-2. THE assertions of `lib/contrast.test.ts` SHALL stay unchanged, and the feature SHALL add new contrast tests for the Vignette and the Board_Glow instead of loosening any existing one.
+*(8.2 amended by `spirit-voices`: `lib/contrast.test.ts` gained rows for the Board_Word, the glow text, error text and the non-text 3:1 checks for `--ember` and the focus ring, and two rows that named the removed label were renamed. No threshold was lowered, and the 4.5:1 AA bar is unchanged. The vignette and glow tests read `ember` where they read `destructive`.)* 2. THE assertions of `lib/contrast.test.ts` SHALL stay unchanged, and the feature SHALL add new contrast tests for the Vignette and the Board_Glow instead of loosening any existing one.
 3. THE tests under `lib/board`, including `lib/board/atmosphere.test.ts`, SHALL pass unchanged.
 4. THE tests under `components/seance` (including `board-sound.test.tsx` and the board, exchange-card, poetic-reveal and seance-client property tests) SHALL pass, and any of them that must change SHALL be listed in `tasks.md` with the reason for the change.
 5. THE Test_Suite SHALL be run together with `npm run typecheck` and `npm run lint`, and all three SHALL pass.

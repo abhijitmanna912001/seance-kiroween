@@ -69,14 +69,10 @@ function peakGlowOpacity(): number {
 describe("board text under the glow", () => {
   const peak = peakGlowOpacity()
   const glow = darkToken("glow", css)
-  const tinted = mixOklab(
-    glow,
-    darkToken("destructive", css),
-    GLOW_TINT_MAX_PCT
-  )
+  const tinted = mixOklab(glow, darkToken("ember", css), GLOW_TINT_MAX_PCT)
   const colors = [
     ["glow", toSrgb(glow)],
-    ["glow tinted toward destructive", toSrgb(tinted)],
+    ["glow tinted toward ember", toSrgb(tinted)],
   ] as const
 
   it.each(colors)(

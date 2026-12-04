@@ -11,7 +11,11 @@
 export const VIGNETTE_ALPHA_CAP = 0.22
 /** Vignette opacity at intensity 0. */
 export const VIGNETTE_OPACITY_MIN = 0.04
-/** Vignette scale at intensity 1. Smaller means a tighter vignette. */
+/**
+ * Vignette gradient radius at intensity 1, as a fraction of the viewport
+ * (1 at intensity 0). Smaller means a tighter vignette. It sizes the gradient,
+ * never the layer: the layer always covers the whole viewport.
+ */
 export const VIGNETTE_SCALE_MIN = 0.4
 /** Percent of the gradient radius that stays clear of the vignette. */
 export const VIGNETTE_CLEAR_STOP_PCT = 35
@@ -22,8 +26,8 @@ export const GLOW_CENTER_MAX = 0.32
 /** Board glow flicker amplitude at intensity 0 and at intensity 1. */
 export const GLOW_AMPLITUDE_CALM = 0.06
 export const GLOW_AMPLITUDE_MAX = 0.23
-/** Percent of the glow color that mixes toward destructive at intensity 1. */
-export const GLOW_TINT_MAX_PCT = 40
+/** Percent of the glow color that mixes toward the ember red at intensity 1. */
+export const GLOW_TINT_MAX_PCT = 85
 
 /** Flicker cycle length at intensity 0 and at intensity 1, in seconds. */
 export const FLICKER_PERIOD_CALM_S = 6

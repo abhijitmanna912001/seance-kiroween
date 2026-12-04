@@ -19,7 +19,7 @@ export function SeanceLayout({ main, log }: SeanceLayoutProps) {
       <section
         aria-label="Spirit log"
         tabIndex={0}
-        className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:min-h-[28rem] lg:overflow-y-auto lg:rounded-xl lg:border lg:border-border lg:bg-card/40 lg:p-5 lg:backdrop-blur-sm"
+        className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:min-h-[28rem] lg:overflow-y-auto lg:rounded-xl lg:border lg:border-border lg:bg-background/60 lg:p-5"
       >
         {log}
       </section>

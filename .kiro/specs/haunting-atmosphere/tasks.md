@@ -1,5 +1,7 @@
 # Implementation Plan: Haunting Atmosphere
 
+> **Amended by `spirit-voices` (Group 3).** Three things changed, and the text below is kept for the record with each item marked superseded: (1) the Vignette no longer tightens by scaling its box. A box scaled below 0.5 became smaller than the screen and drew a hard-edged rectangle (the "lighter band"), so the box now always fills the viewport and the tighter look comes from the gradient radius, `--haunt-vignette-scale`, which is a registered number so it still eases; (2) the Vignette shade is a very dark red (`oklch(0.06 0.04 25)`), not a near-neutral, so the red deepens as the veil thins, and it stays darker than the page background; (3) the glow tints toward the new `--ember` token, up to 85% (`GLOW_TINT_MAX_PCT`), instead of `--destructive` at 40%. The theme tokens are much darker, so the contrast expectations were re-checked with the same 4.5:1 threshold and none was lowered. The alpha cap (0.22), the single vignette, the single flicker, reduced motion and the z-order of the controls are unchanged.
+
 ## Overview
 
 Implementation is bottom-up and in TypeScript, with no new dependencies. First the pure `lib/atmosphere/mapping.ts` module and its property tests, then the CSS token, keyframes and rules in `app/globals.css` with the tests that read that CSS, then the component edits (`SeanceAtmosphere`, `OuijaBoard`, `QuestionForm`, `VeilAtmosphere` and the seance page), then checkpoints, a manual browser check and a tuning pass.

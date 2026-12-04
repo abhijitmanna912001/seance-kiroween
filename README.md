@@ -7,17 +7,19 @@ A haunted spirit board that lives in your browser. Pick a spirit, ask a question
 <table>
   <tr>
     <td><img src="docs/screenshots/desktop-veil-100.png" alt="Séance board at veil 100 on desktop"></td>
-    <td><img src="docs/screenshots/desktop-after-questions.png" alt="Séance board after two questions on desktop"></td>
+    <td><img src="docs/screenshots/desktop-after-questions.png" alt="Séance board after two questions on desktop: the log shows one word per question"></td>
+    <td><img src="docs/screenshots/desktop-veil-20.png" alt="Séance board at veil 20 on desktop, with the glow, the meter and the newest word turning red"></td>
   </tr>
   <tr>
     <td align="center">Veil 100: the board waits</td>
-    <td align="center">After two questions: the answer is spelled</td>
+    <td align="center">After two questions: one word each</td>
+    <td align="center">Veil 20: the red grows as the veil thins</td>
   </tr>
 </table>
 
 <p align="center">
   <img src="docs/screenshots/mobile-veil-100.png" alt="Séance on a phone-sized screen" width="240">
-  <img src="docs/screenshots/mobile-after-questions.png" alt="Séance on a phone after two questions" width="240">
+  <img src="docs/screenshots/mobile-after-questions.png" alt="Séance on a phone after two questions: one word per question in the log" width="240">
 </p>
  
 Built for Kiroween 2026 (Costume Contest category) with Kiro's spec-driven workflow.
@@ -26,7 +28,7 @@ Built for Kiroween 2026 (Costume Contest category) with Kiro's spec-driven workf
  
 - **Choose a spirit.** Morwenna Ashgrove (Cornwall, 1693), Ambrose Vane (London, 1888) or Lucinda Voss (New Orleans, 1927). Each answers in a voice of her or his own.
 - **Ask the board.** Yes/no questions get YES or NO, and "Is anyone there?" is always YES while "Can I leave?" is always NO. Other questions get one or two words chosen by what you asked: a threat, a reason, a method, a warning, a place, a time or a person. Ask the spirit's name and it spells its own. Chat slang such as `u` and `ur` is understood. The planchette hesitates, glides and dwells on each letter, and the word then appears, large, in the Spirit Log with your question and the spirit's name.
-- **Watch the veil.** It starts at 100 and drops by 10 per question. As it thins, the page darkens at the edges, the board glow flickers faster, and the room sounds change.
+- **Watch the veil.** It starts at 100 and drops by 10 per question. As it thins, the screen edges close in and deepen toward red, the board glow turns from violet to red and flickers faster, the veil meter reddens, and the room sounds change.
 - **Say goodbye.** The tenth question closes the séance. The board spells GOODBYE, the veil falls, and a plain line next to the back link says the séance has ended.
 - **Skip ahead.** Click the board, press Escape, or use the Skip button to jump to the end of the answer.
 - **Turn sound on.** It is off by default. Open the speaker toggle for a drone, creaks, a scraping planchette, chimes and a heartbeat, all synthesised in the browser with Web Audio. There are no audio files.
@@ -38,7 +40,7 @@ No account and no API key. The answers come from local, deterministic code, not 
 ```bash
 npm install
 npm run dev        # http://localhost:3000
-npm test           # 51 test files, 413 tests
+npm test           # 52 test files, 450 tests
 npm run typecheck
 npm run lint
 npm run build

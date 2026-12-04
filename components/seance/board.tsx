@@ -86,7 +86,7 @@ export function Board() {
   return (
     <section
       aria-label="Spirit board"
-      className="relative flex flex-col gap-3 rounded-xl border border-border bg-card/80 p-3 text-card-foreground shadow-lg sm:p-5"
+      className="relative flex flex-col gap-3 rounded-xl border border-border bg-card p-3 text-card-foreground shadow-lg sm:p-5"
     >
       <p
         aria-hidden="true"

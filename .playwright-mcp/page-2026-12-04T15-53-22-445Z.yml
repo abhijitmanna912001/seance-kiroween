@@ -1,0 +1,19 @@
+- generic [active] [ref=f10e1]:
+  - main [ref=f10e2]:
+    - generic [ref=f10e3]:
+      - generic [ref=f10e4]:
+        - link "Choose another spirit" [ref=f10e6] [cursor=pointer]:
+          - /url: /
+        - button "Séance sound" [ref=f10e9] [cursor=pointer]
+      - heading "The Séance" [level=1] [ref=f10e10]
+    - generic [ref=f10e11]:
+      - generic [ref=f10e12]:
+        - region "Spirit board" [ref=f10e13]
+        - form "Ask the spirit" [ref=f10e20]:
+          - textbox "Your question for the spirit" [disabled] [ref=f10e21]:
+            - /placeholder: Ask the spirit a question…
+          - button "Ask" [disabled] [ref=f10e22]
+      - region "Spirit log" [ref=f10e23]:
+        - status "The spirit log is materialising…" [ref=f10e25]
+  - button "Open Next.js Dev Tools" [ref=f10e39] [cursor=pointer]
+  - alert [ref=f10e43]

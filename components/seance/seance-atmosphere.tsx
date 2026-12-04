@@ -29,8 +29,8 @@ export function SeanceAtmosphere() {
         className="pointer-events-none fixed inset-0 -z-10 animate-in overflow-hidden duration-1000 fade-in"
       >
         <div className="fog-layer absolute inset-0" style={{ opacity: fog }}>
-          <div className="animate-fog absolute -bottom-1/4 -left-1/4 h-3/4 w-3/2 rounded-full bg-[radial-gradient(closest-side,var(--veil),transparent)] opacity-70" />
-          <div className="animate-fog absolute -top-1/4 -right-1/4 h-2/3 w-4/5 rounded-full bg-[radial-gradient(closest-side,var(--glow),transparent)] opacity-40 [animation-delay:-19s]" />
+          <div className="animate-fog absolute bottom-[22%] left-[8%] h-1/2 w-[60%] rounded-full bg-[radial-gradient(closest-side,var(--veil),transparent)] opacity-30" />
+          <div className="animate-fog absolute top-[10%] right-[10%] h-1/2 w-[45%] rounded-full bg-[radial-gradient(closest-side,var(--glow),transparent)] opacity-15 [animation-delay:-19s]" />
         </div>
       </div>
       <div

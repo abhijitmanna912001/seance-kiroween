@@ -55,7 +55,7 @@ export function QuestionForm() {
       aria-label="Ask the spirit"
     >
       <div className="flex items-center gap-2">
-        <div className="min-w-0 flex-1 rounded-lg bg-card/50 px-3">
+        <div className="min-w-0 flex-1 rounded-lg bg-card px-3">
           <Input
             type="text"
             name="question"

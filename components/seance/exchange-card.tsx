@@ -41,8 +41,8 @@ export function ExchangeCard({
   return (
     <article
       className={cn(
-        "relative isolate flex flex-col gap-3 rounded-xl border border-border bg-card p-4 text-card-foreground",
-        inProgress && "border-primary",
+        "relative isolate flex flex-col gap-3 rounded-xl border bg-card p-4 text-card-foreground",
+        inProgress ? "border-ember/60" : "border-border",
         className
       )}
       aria-busy={inProgress ? "true" : undefined}
@@ -63,10 +63,14 @@ export function ExchangeCard({
             data-board-word
             data-latest={latest}
             className={cn(
-              "self-center rounded-md border border-border py-3 pr-[calc(1.25rem-0.3em)] pl-5 text-center font-heading text-3xl tracking-[0.3em] break-words text-foreground uppercase [text-shadow:0_0_18px_var(--glow)]",
-              latest === "live" && "group-data-[pending=true]/log:invisible",
+              "self-center rounded-md border py-3 pr-[calc(1.25rem-0.3em)] pl-5 text-center font-heading text-3xl tracking-[0.3em] break-words text-foreground uppercase [text-shadow:0_0_18px_var(--glow)]",
+              // The newest word carries the red accent. A stored first entry
+              // gives it up while a live row is showing (that row is newer).
+              latest === "live" &&
+                "border-ember group-data-[pending=true]/log:invisible",
               latest === "recorded" &&
-                "group-data-[pending=true]/log:group-data-[live=false]/log:invisible"
+                "border-ember group-data-[live=true]/log:border-border group-data-[pending=true]/log:group-data-[live=false]/log:invisible",
+              latest === undefined && "border-border"
             )}
           >
             <span className="sr-only">{BOARD_SPELLED_PREFIX}</span>

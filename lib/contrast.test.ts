@@ -37,15 +37,32 @@ describe("dark theme contrast (AA, 4.5:1)", () => {
     ["foreground", "card", "spirit name and reply text in exchange cards"],
     ["card-foreground", "card", "exchange card body"],
     ["muted-foreground", "card", "You asked label"],
-    ["muted-foreground", "card", "board spelled label in exchange cards"],
-    [
-      "muted-foreground",
-      "background",
-      "board spelled label in the live region (card/80 over background)",
-    ],
+    // Group 2 removed the visible "board spelled" label. The pairs that carried
+    // it stay, because the same muted text is still used elsewhere (the empty
+    // log message, the board's idle line) and nothing here is loosened.
+    ["muted-foreground", "background", "muted text straight on the page"],
+    ["muted-foreground", "muted", "muted text on a muted surface"],
+    // spirit-voices: the Board_Word is large foreground text on the card.
+    ["foreground", "card", "the Board_Word in the Spirit Log"],
+    // The board's decorative spirit name uses text-glow on the card.
+    ["glow", "card", "the spirit name above the board (text-glow)"],
+    // Error text uses --destructive, which stays the text-safe red.
+    ["destructive", "card", "error text on a card"],
     ["primary-foreground", "primary", "Begin a new séance button label"],
   ])("%s on %s (%s)", (fg, bg) => {
     expect(ratio(fg, bg)).toBeGreaterThanOrEqual(4.5)
+  })
+})
+
+// Non-text UI (borders, the focus ring, the meter bar) needs 3:1 (WCAG 1.4.11).
+describe("dark theme contrast for non-text UI (3:1)", () => {
+  it.each([
+    ["ember", "card", "latest Board_Word border and meter bar on a card"],
+    ["ember", "background", "ember glow against the page"],
+    ["ring", "card", "focus ring on a card"],
+    ["ring", "background", "focus ring on the page"],
+  ])("%s on %s (%s)", (fg, bg) => {
+    expect(ratio(fg, bg)).toBeGreaterThanOrEqual(3)
   })
 })
 

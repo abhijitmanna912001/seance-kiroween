@@ -1,3 +1,6 @@
+import type { CSSProperties } from "react"
+
+import { veilToIntensity } from "@/lib/atmosphere/mapping"
 import { cn } from "@/lib/utils"
 
 const THIN_VEIL_MAX = 30
@@ -22,6 +25,9 @@ type VeilMeterProps = {
 export function VeilMeter({ value, className }: VeilMeterProps) {
   const now = normalize(value)
   const thin = now <= THIN_VEIL_MAX
+  // 0% at a thick veil, 100% at veil 0. The bar and its edge mix from violet
+  // toward the ember red by this much, so the red grows as the veil thins.
+  const tint = Math.round(veilToIntensity(now) * 100)
   return (
     <div
       className={cn(
@@ -30,6 +36,7 @@ export function VeilMeter({ value, className }: VeilMeterProps) {
         className
       )}
       data-thin={thin ? "true" : undefined}
+      style={{ "--meter-tint": `${tint}%` } as CSSProperties}
     >
       <div className="flex items-baseline justify-between gap-2 text-sm">
         <span id="veil-meter-label" className="text-muted-foreground">
@@ -50,8 +57,8 @@ export function VeilMeter({ value, className }: VeilMeterProps) {
           className={cn(
             "veil-meter-bar absolute inset-0 origin-left rounded-full bg-linear-to-r transition-transform duration-700 ease-out motion-reduce:transition-none",
             thin
-              ? "from-destructive/40 to-destructive shadow-[0_0_14px_var(--destructive)]"
-              : "from-primary via-glow/50 to-glow shadow-[0_0_14px_var(--glow)]"
+              ? "from-ember/40 to-ember shadow-[0_0_14px_var(--ember)]"
+              : "from-[color-mix(in_oklab,var(--primary),var(--ember)_var(--meter-tint))] to-[color-mix(in_oklab,var(--glow),var(--ember)_var(--meter-tint))] shadow-[0_0_14px_color-mix(in_oklab,var(--glow),var(--ember)_var(--meter-tint))]"
           )}
           style={{ transform: `scaleX(${now / 100})` }}
         />
@@ -65,7 +72,9 @@ export function VeilMeter({ value, className }: VeilMeterProps) {
           aria-hidden="true"
           className={cn(
             "veil-meter-bar animate-flicker pointer-events-none absolute inset-y-0 left-0 w-5 -translate-x-1/2 rounded-full blur-[3px] transition-transform duration-700 ease-out motion-reduce:animate-none motion-reduce:transition-none",
-            thin ? "bg-destructive" : "bg-glow"
+            thin
+              ? "bg-ember"
+              : "bg-[color-mix(in_oklab,var(--glow),var(--ember)_var(--meter-tint))]"
           )}
           style={{ transform: `translateX(calc(${now} * 1cqw))` }}
         />

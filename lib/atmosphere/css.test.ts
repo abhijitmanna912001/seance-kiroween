@@ -51,12 +51,52 @@ describe("one vignette rule", () => {
     expect(vignette()[0].decls["pointer-events"]).toBe("none")
   })
 
-  it("takes its opacity, scale, clear stop and shade from custom properties", () => {
+  it("takes its opacity, radius, clear stop and shade from custom properties", () => {
     const d = vignette()[0].decls
     expect(d.opacity).toBe("var(--haunt-vignette-opacity, 0)")
-    expect(d.transform).toBe("scale(var(--haunt-vignette-scale, 1))")
+    // Changed by spirit-voices (amends haunting-atmosphere Requirement 2.2):
+    // the tighter look comes from the gradient radius, not from a transform.
+    expect(d.background).toContain("var(--haunt-vignette-scale, 1)")
     expect(d.background).toContain("var(--haunt-vignette-clear)")
     expect(d.background).toContain("var(--haunt-shade)")
+  })
+
+  // The hard-edged band of the old build: the layer was `inset: -50%` and
+  // scaled down to 0.4, so below a scale of 0.5 its box was smaller than the
+  // screen and nothing was drawn outside it.
+  it("always covers its clip wrapper: no scaling or shrinking of the box", () => {
+    const d = vignette()[0].decls
+    expect(d.position).toBe("absolute")
+    expect(d.inset).toBe("0")
+    for (const prop of [
+      "transform",
+      "scale",
+      "width",
+      "height",
+      "top",
+      "right",
+      "bottom",
+      "left",
+      "margin",
+      "zoom",
+      "clip-path",
+      "mask",
+      "mask-image",
+    ]) {
+      expect(d[prop], `${prop} on .vignette-layer`).toBeUndefined()
+    }
+  })
+
+  it("registers the radius as a number so it can ease, with a calm initial value", () => {
+    const m = css.source.match(
+      /@property\s+--haunt-vignette-scale\s*\{([^}]*)\}/
+    )
+    expect(m).not.toBeNull()
+    expect(m![1]).toMatch(/syntax:\s*"<number>"/)
+    expect(m![1]).toMatch(/initial-value:\s*1\b/)
+    expect(
+      css.source.match(/@property\s+--haunt-vignette-scale/g)
+    ).toHaveLength(1)
   })
 
   it("is drawn from tokens, with no hard-coded colour", () => {
@@ -180,7 +220,7 @@ describe("flicker keyframes", () => {
 })
 
 describe("only opacity and transform animate", () => {
-  it("limits transitions on the vignette and the glow to opacity and transform", () => {
+  it("limits transitions on the vignette and the glow to opacity, transform and the vignette radius", () => {
     for (const rule of [...vignette(), ...candle()]) {
       const transition =
         rule.decls.transition ?? rule.decls["transition-property"]
@@ -189,7 +229,9 @@ describe("only opacity and transform animate", () => {
       const properties = transition
         .split(",")
         .map((part) => part.trim().split(" ")[0])
-      for (const p of properties) expect(["opacity", "transform"]).toContain(p)
+      for (const p of properties) {
+        expect(["opacity", "transform", "--haunt-vignette-scale"]).toContain(p)
+      }
     }
   })
 
@@ -257,10 +299,18 @@ describe("reduced motion", () => {
 })
 
 describe("shade token", () => {
-  it("is a near-neutral dark colour, so the edges lose colour and light", () => {
-    const [lightness, chroma] = darkToken("haunt-shade", css)
+  // Changed by spirit-voices (amends haunting-atmosphere Requirement 2.3): the
+  // shade is a very dark red, not a neutral, so the red grows with the veil.
+  // It must stay darker than the page, so the vignette never lightens an edge.
+  it("is a very dark red, darker than the page background", () => {
+    const [lightness, chroma, hue] = darkToken("haunt-shade", css)
+    const [pageLightness] = darkToken("background", css)
     expect(lightness).toBeLessThanOrEqual(0.12)
-    expect(chroma).toBeLessThanOrEqual(0.02)
+    expect(lightness).toBeLessThanOrEqual(pageLightness)
+    expect(chroma).toBeGreaterThan(0.02)
+    expect(chroma).toBeLessThanOrEqual(0.08)
+    expect(hue).toBeGreaterThanOrEqual(15)
+    expect(hue).toBeLessThanOrEqual(35)
   })
 
   it("is defined once, in the .dark block", () => {

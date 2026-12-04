@@ -87,7 +87,8 @@ describe("hauntProperties", () => {
     expect(p["--haunt-vignette-scale"]).toBeCloseTo(0.4, 10)
     expect(p["--haunt-glow-center"]).toBeCloseTo(0.32, 10)
     expect(p["--haunt-glow-amplitude"]).toBeCloseTo(0.23, 10)
-    expect(p["--haunt-glow-tint"]).toBe("40%")
+    // Raised from 40 by spirit-voices: the glow turns clearly red near veil 0.
+    expect(p["--haunt-glow-tint"]).toBe("85%")
     expect(p["--haunt-flicker-period"]).toBe("2.7s")
   })
 

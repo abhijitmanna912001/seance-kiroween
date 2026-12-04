@@ -210,90 +210,94 @@ Baseline: before task 1.1, run `npx vitest --run` and record the number of test 
 
 ### Group 3: Darker UI
 
-- [ ] 14. Capture the "before" numbers
-  - [ ] 14.1 Write a throwaway sampler
+- [x] 14. Capture the "before" numbers
+  - [x] 14.1 Write a throwaway sampler
     - Create `.sample-tmp.mjs` in the project root (so `sharp`, already installed through Next, resolves). It reads a PNG and prints OKLCH L along the gap rows y=740 and y=880 at x = 20, 136, 400, 700, 860, 1000, 1222, 1300, 1420. Delete it when Group 3 is done. It is never committed
     - _Requirements: 12.4_
-  - [ ] 14.2 Capture baselines
+  - [x] 14.2 Capture baselines
     - Screenshots at 1440x900 and 1280x800, at veil 100 and veil 10 (spend questions with `fetch`), saved under `.kiro/specs/spirit-voices/`. Print the "before" max minus min of L per row
     - _Requirements: 12.1, 12.4_
 
-- [ ] 15. Theme tokens (`.dark` block of `app/globals.css`)
-  - [ ] 15.1 Apply the token table of `design.md` section 5.1
+- [x] 15. Theme tokens (`.dark` block of `app/globals.css`)
+  - [x] 15.1 Apply the token table of `design.md` section 5.1
     - Targeted replacements, one declaration at a time: `--background`, `--foreground` (unchanged), `--card`, `--popover`, `--sidebar`, `--muted`, `--accent`, `--sidebar-accent`, `--secondary`, `--muted-foreground`, `--border`, `--sidebar-border`, `--input`, `--primary`, `--ring`, `--glow`, `--veil`, `--haunt-shade`. Colours stay in `oklch(L C H)` form so the contrast tests still parse them
     - Add `--ember: oklch(0.52 0.19 27)` to `.dark` and `--color-ember: var(--ember)` to `@theme inline`
     - Leave `:root`, the chart tokens, `--destructive`, `--primary-foreground` and `--card-foreground` as they are
     - Do not run Prettier. Run `git diff app/globals.css` and confirm only these lines changed
     - _Requirements: 13.1, 13.2, 13.3, 13.4, 13.7, 13.8, 13.9, 15.7_
-  - [ ] 15.2 Run `npx vitest --run lib/contrast.test.ts lib/atmosphere` and read the output
+  - [x] 15.2 Run `npx vitest --run lib/contrast.test.ts lib/atmosphere` and read the output
     - Expected: everything passes. A failure here means a token needs adjusting, not the threshold
     - _Requirements: 14.1, 14.2_
 
-- [ ] 16. Fog, glow layers and the log panel
-  - [ ] 16.1 `seance-atmosphere.tsx`: fog blob classes `opacity-70` to `opacity-30` and `opacity-40` to `opacity-15`. `veilAtmosphere` untouched
+- [x] 16. Fog, glow layers and the log panel
+  - [x] 16.1 `seance-atmosphere.tsx`: fog blob classes `opacity-70` to `opacity-30` and `opacity-40` to `opacity-15`. `veilAtmosphere` untouched
     - _Requirements: 13.5, 13.6_
-  - [ ] 16.2 `veil-atmosphere.tsx`: blob opacities 25, 15, 20 to 10, 6, 8, and blob 2 from `var(--chart-3)` to `var(--ember)`. Keep the `vignette` prop and its behaviour
+  - [x] 16.2 `veil-atmosphere.tsx`: blob opacities 25, 15, 20 to 10, 6, 8, and blob 2 from `var(--chart-3)` to `var(--ember)`. Keep the `vignette` prop and its behaviour
     - _Requirements: 13.5, 12.3_
-  - [ ] 16.3 `seance-layout.tsx`: log panel `lg:bg-card/40 lg:backdrop-blur-sm` to `lg:bg-background/60` with no blur. Keep border, padding, sticky, max-height and scrolling. `board.tsx` section `bg-card/80` to `bg-card`. `question-form.tsx` field `bg-card/50` to `bg-card`
+  - [x] 16.4 (added) Fix the vignette box, the actual cause of the hard-edged band
+    - `.vignette-layer`: `inset: -50%` becomes `inset: 0` and the `transform: scale()` is removed, so the box always fills the viewport at every veil. The tighter look comes from the gradient radius: `radial-gradient(ellipse calc(var(--haunt-vignette-scale, 1) * 100%) calc(... * 100%) at center, transparent var(--haunt-vignette-clear), var(--haunt-shade) 100%)`. `--haunt-vignette-scale` is registered with `@property` (`<number>`, initial 1, not inherited) and listed in the transition, so the radius still eases over 1.4 s. The reduced-motion `transition: none` still applies. One vignette, the 0.22 cap and the controls at `z-30` are unchanged
+    - `lib/atmosphere/css.test.ts`: the transform assertion became a radius assertion; new tests pin `inset: 0`, no transform, scale, size or clip properties on the layer, and the single `@property` registration; the transition test allows `--haunt-vignette-scale`
+    - _Requirements: 12.1, 12.3, 15.1, 15.3, 15.4_
+  - [x] 16.3 `seance-layout.tsx`: log panel `lg:bg-card/40 lg:backdrop-blur-sm` to `lg:bg-background/60` with no blur. Keep border, padding, sticky, max-height and scrolling. `board.tsx` section `bg-card/80` to `bg-card`. `question-form.tsx` field `bg-card/50` to `bg-card`
     - Keep the controls at `z-30`
     - Run `npx prettier --write` on the changed `.tsx` files
     - _Requirements: 12.3, 12.5, 15.5_
 
-- [ ] 17. Red that grows with the veil
-  - [ ] 17.1 Raise the glow tint
+- [x] 17. Red that grows with the veil
+  - [x] 17.1 Raise the glow tint
     - `lib/atmosphere/mapping.ts`: `GLOW_TINT_MAX_PCT` from 40 to 85. Update the literal in `mapping.property.test.ts` and `mapping.test.ts` (Reason: the tint constant changed, as approved; the tests state the literal on purpose)
     - `app/globals.css`: in `.board-candle`, mix toward `var(--ember)` instead of `var(--destructive)` (single-declaration edit)
     - `lib/atmosphere/contrast.test.ts`: read `ember` instead of `destructive` for the tinted colour (Reason: the glow now tints toward `--ember`)
     - _Requirements: 13.7, 15.2_
-  - [ ] 17.2 `veil-meter.tsx`: set `--meter-tint` from `veilToIntensity(value)` as a percentage on the meter. Bar gradient and glow use `color-mix(in oklab, var(--primary), var(--ember) var(--meter-tint))`. The `thin` state swaps `destructive` for `ember` classes and keeps `veil-thin`. Implement the colour through a `.veil-meter-bar`-scoped rule or utility, not a hard-coded colour
+  - [x] 17.2 `veil-meter.tsx`: set `--meter-tint` from `veilToIntensity(value)` as a percentage on the meter. Bar gradient and glow use `color-mix(in oklab, var(--primary), var(--ember) var(--meter-tint))`. The `thin` state swaps `destructive` for `ember` classes and keeps `veil-thin`. Implement the colour through a `.veil-meter-bar`-scoped rule or utility, not a hard-coded colour
     - _Requirements: 13.7_
-  - [ ] 17.3 Confirm the vignette stays AA after the tint change (required)
+  - [x] 17.3 Confirm the vignette stays AA after the tint change (required)
     - Run `npx vitest --run lib/atmosphere/contrast.test.ts lib/atmosphere/mapping.test.ts lib/atmosphere/mapping.property.test.ts lib/atmosphere/css.test.ts`
     - Verify explicitly, and note the numbers in Notes: `VIGNETTE_ALPHA_CAP` is still 0.22 or lower and `vignetteOpacity(1)` does not exceed it; "text under the vignette at its strongest" passes for all five foreground and surface pairs with the new `--haunt-shade`; "board text under the glow" passes for `glow` and for the tinted colour at 85%, for `foreground` at peak and for `muted-foreground` at the nearest slot; and the 4.5:1 threshold in the test files is unchanged (`git diff` on those files shows no lowered threshold)
     - If any case fails, adjust the token or the tint, never the cap or the threshold
     - _Requirements: 14.1, 14.2, 14.3, 15.3_
-  - [ ] 17.4 Add the new contrast cases
+  - [x] 17.4 Add the new contrast cases
     - `lib/contrast.test.ts`: rename the two "board spelled label" rows to the Board_Word (muted-foreground rows stay), add `foreground` on `card` for the Board_Word plate, add `glow` on `card` (the board's decorative spirit name uses `text-glow`), and add `ember` against `card` and `background` at 3:1 for non-text UI
     - Reason: new pairs introduced by the Board_Word and `--ember`. No existing expectation is lowered
     - The "text over the fog at veil 0" test keeps its 0.7 and 0.4 multipliers, which are now conservative
     - _Requirements: 14.3, 14.4, 14.5_
 
-- [ ] 18. CSS and wiring tests that read the shipped `globals.css`
-  - [ ] 18.1 Create `lib/atmosphere/theme.test.ts`
+- [x] 18. CSS and wiring tests that read the shipped `globals.css`
+  - [x] 18.1 Create `lib/atmosphere/theme.test.ts`
     - Using `parseCss` and `darkToken`: `.dark` `--background` has L at most 0.10 and C at most 0.02; `--card`, `--popover`, `--sidebar` have L at most 0.15 and at least 0.02 above the background; `--border` alpha at most 7%; `--ember` exists with hue between 20 and 35; `--primary` is violet (hue 280 to 300) with chroma at most 0.15
     - Literal bounds, no imported constants
     - _Requirements: 13.1, 13.2, 13.3, 13.4, 13.7, 17.4_
-  - [ ] 18.2 Fog and structure checks
+  - [x] 18.2 Fog and structure checks
     - Source test: the fog blob classes in `seance-atmosphere.tsx` are at most `opacity-30` and `opacity-15`; the three `veil-atmosphere.tsx` blobs are at most `opacity-12` equivalents (10, 6, 8). Exactly one `.vignette-layer` rule block, exactly one `haunt-flicker` keyframes block, the reduced-motion block still lists `.animate-flicker`, `.animate-drift`, `.animate-pulse-glow`, `.animate-planchette`, `.animate-breathe`, `.animate-fog`, `.apparition-char`, `.board-candle`, `.board-glitch`, `.vignette-layer` and `.fog-layer`. The two `data-pending` rules exist
     - Existing `single-vignette.test.ts`, `seance-atmosphere.test.tsx` and `haunting-wiring.test.tsx` pass
     - _Requirements: 13.5, 15.1, 15.2, 15.4, 15.5, 15.6, 17.4_
-  - [ ] 18.3 Manual mutation checks (`tech.md` practice)
+  - [x] 18.3 Manual mutation checks (`tech.md` practice)
     - For each new test: break the source in one targeted way (raise `--background` lightness, restore `bg-card/40` on the log panel, drop `--ember`, raise a fog blob opacity, remove `aria-hidden` from the vignette, remove the `data-pending` rule, change `own-name` to a different name, remove the `escape` override), run the suite, confirm it fails, restore the file, confirm with `git diff`. List survivors and explain each as a test gap or an equivalent mutant
     - _Requirements: 17.5_
 
-- [ ] 19. Acceptance: the gap-row re-sample (required)
-  - [ ] 19.1 Re-run the sampler of task 14 on the finished page
+- [x] 19. Acceptance: the gap-row re-sample (required)
+  - [x] 19.1 Re-run the sampler of task 14 on the finished page
     - Same four conditions as the baseline: 1440x900 and 1280x800, veil 100 and veil 10. Use the running server and Playwright screenshots
     - **Pass criterion:** on the gap rows y=740 and y=880, the maximum minus the minimum OKLCH L between the left page margin and the centre of the former band is at most 0.02 in all four conditions
     - Record the before and after table in Notes. If a condition misses, lower the blob opacities again (task 16) rather than add a masking layer, and re-run task 17.3 and this task
     - _Requirements: 12.4_
-  - [ ] 19.2 Confirm the log panel is still a panel
+  - [x] 19.2 Confirm the log panel is still a panel
     - At 1440 wide the log section still shows its border, stays sticky and scrolls on its own, and no lighter slab sits behind it (sample inside the panel and just outside it; difference at most 0.02 L)
     - _Requirements: 12.3, 12.5_
-  - [ ] 19.3 Confirm the red follows the veil
+  - [x] 19.3 Confirm the red follows the veil
     - Screenshots at veil 100, 50 and 10 show the board glow, vignette edge and meter drifting from violet toward red, with violet still on buttons and the focus ring. Save them next to the spec
     - _Requirements: 13.7_
 
-- [ ] 20. Final documentation and cleanup
-  - [ ] 20.1 `haunting-atmosphere` spec
+- [x] 20. Final documentation and cleanup
+  - [x] 20.1 `haunting-atmosphere` spec
     - Amend, with the reason, Requirement 2.3 (the vignette shade is now a very dark red, not near-neutral), Requirement 3.8 (tint toward `--ember`, 85%), Requirement 8 (token and contrast expectations that changed) and the matching `design.md` and `tasks.md` notes. Mark superseded, do not delete
     - _Requirements: 11.5_
-  - [ ] 20.2 `README.md` and steering
+  - [x] 20.2 `README.md` and steering
     - Update the theme sentence ("the page darkens at the edges") for the red shift, and the `tech.md`/`seance-conventions.md` lines that name the glow tint token if they do
     - _Requirements: 11.1, 11.2_
-  - [ ] 20.3 Delete `.sample-tmp.mjs` and any other temporary file. Keep the screenshots and sampling notes under `.kiro/specs/spirit-voices/`
+  - [x] 20.3 Delete `.sample-tmp.mjs` and any other temporary file. Keep the screenshots and sampling notes under `.kiro/specs/spirit-voices/`
 
-- [ ] 21. Checkpoint 3: done
+- [x] 21. Checkpoint 3: done
   - `npm run typecheck`, `npm run lint`, `npm run build`, `npx vitest --run`: all pass
   - `git diff app/globals.css` shows only the intended declarations (tokens, `--color-ember`, `.board-candle` mix, the two visibility rules). No reformatting. Prettier was not run on it
   - `git diff --stat`: nothing under `app/api`, `lib/stream`, `lib/session`, `lib/provider`, `lib/spirits`, `lib/sound`, `lib/board/atmosphere.ts`
@@ -310,13 +314,14 @@ Baseline: before task 1.1, run `npx vitest --run` and record the number of test 
   - Group 1, task 4.1: `answer.yesno.property.test.ts` only tests `isYesNoQuestion`; no hash-parity property existed there, so it needed no change. Parity is covered in the new `answer.property.test.ts`.
   - Group 1, task 4.3: slang and new-category words added to the generators of `answer.determinism`, `answer.goodbye` and `answer.shape` property tests. `answer.validation` tests `isValidBoardAnswer` only and was not changed.
   - Added `answer.property.test.ts` (16 properties/tests) and `answer.examples.test.ts` (39 tests).
-- Sampling results before and after (task 14 and 19): (fill in)
+- Sampling results before and after (task 14 and 19): see `.kiro/specs/spirit-voices/g3/acceptance-results.md`. Summary: gap row spread at most 0.0045 L (was up to 0.041), edge and corner spread at most 0.0033 L at veil 10 and 0 (was 0.126 to 0.130), no edge or corner sample lighter than the page, at 1440x900 and 1280x800.
 - Group 2 findings and notes:
-  - After Group 2: 51 test files, 413 tests pass; typecheck and lint clean; Prettier clean on all `.ts` and `.tsx`. `npm run build` was not run in Group 2, because it writes into the `.next` directory used by the running dev server. It is part of Checkpoint 3.
+  - After Group 2: 51 test files, 413 tests pass (Group 3: 52 files, 450 tests); typecheck and lint clean; Prettier clean on all `.ts` and `.tsx`. `npm run build` was not run in Group 2, because it writes into the `.next` directory used by the running dev server. It is part of Checkpoint 3.
   - Group 2 test changes: `board.liveregion.property.test.ts` rewritten (stateful harness, sr-only answer, GOODBYE then farewell, reload case); `exchange-card.label.property.test.ts` rewritten for the word; new `exchange-card.test.tsx`, `farewell.test.ts`, `turn-progress.test.ts`; `board-sound`, `haunting-wiring` and `seance-atmosphere` tests only gained the three new context fields. `poetic-reveal.pacing`, `board.skip` and `seance-client.cancellation` tests import `lib` only and pass unchanged.
   - **New finding for Group 3 (task 14 and 19): the hard-edged band.** At veil 0 the screenshot shows a darker rectangle with hard edges. `.vignette-layer` measures 144 to 1296 by 90 to 810 at 1440x900 (`transform: scale(0.4)` of a 2880x1800 layer, opacity 0.22). Because the layer is only `inset: -50%`, once the scale drops below 0.5 (veil about 16 or less) its own box is smaller than the screen. The gradient ends at full shade at the box edge, and nothing is drawn outside it, so the screen outside the box is lighter. That matches the reported band (about 136 to 1222 at 1440, likely captured mid-transition, since the layer transitions over 1.4 s). It did not show in the veil 80 to 100 measurements. Group 3 must fix this at the source (the layer must still cover the viewport at its smallest scale) while keeping one vignette, the 0.22 alpha cap and the tighter look at low veil
 - Mutation survivors:
   - Group 1 (manual, against `lib/board/answer*.ts`): 9 mutants tried (escape override flipped, presence override dropped, slang `r` disabled, own-name after person, `name` back in person, own-name list wrong word, entry over 12 characters, `how` before `harm`, `person` before `how`/`stay`). All killed after one test was added for `why`/`how` against the earlier categories. Equivalent mutant: replacing `list.length > 1 &&` with `true &&` in the no-repeat guard survives, because with a one-entry list `(0 + 1) % 1` is 0 again, so behaviour is identical. The guard stays for clarity.
   - Group 2 (manual): 8 mutants killed (word loses the pending-hide class, prefix not sr-only, live announcement not sr-only, farewell ignoring GOODBYE, farewell shown while open, `data-pending` never set, board-accepted reopening a finished answer, GOODBYE released before the reply). No survivors.
-  - (Group 3 mutation checks: fill in at task 18.3)
+  - Group 3 (manual, scripted in bash with real backups): 21 mutants against the CSS and component wiring (lighter page background, lighter card, brighter border, `--ember` removed, bright primary, shade lighter than the page, vignette box `inset: -50%`, vignette `transform: scale`, `@property` unregistered, candle tint toward `--destructive`, thin-veil overlay back to glow, tint back to 40, brighter fog blob, fog blob spilling past the edge, orange glow blob, brighter glow blob, log panel slab restored, translucent board, translucent question field, translucent skeleton, newest word losing its ember border). One survivor on the first pass (the newest word's ember border had no test); a test was added and the mutant is now caught. No survivors. A first, zsh-based run of this harness did not restore files between mutants (no backups were made), so its results were discarded, the files were restored from known good copies and verified by the full suite, and the checks were redone.
+  - Group 3 changes to the plan, all measured: (1) the real cause of the hard-edged band is the vignette box, not a fog or panel layer (task 16.4). (2) On a near-black page, even a faint light blob lifts the sampled L a lot, because L is a cube root of linear light (8% of a light violet lifts L from 0.09 to about 0.30). So the ambient glow blobs in `SeanceAtmosphere` and `VeilAtmosphere` were moved inside the viewport, away from the screen edges and the board/meter gap, and halved or more in opacity (10 / 6 / 8 and 30 / 15), instead of only being dimmed. (3) The shade token is `oklch(0.06 0.04 25)`, not the designed `0.08 0.05 25`: at 0.08 the red tint made edge pixels 4,2,3 against the page's 3,2,4, which read as slightly lighter. (4) The page background renders as 8-bit 3,2,4, so one step is about 0.013 L; the sampler compares against that rendered value. (5) `--veil` is `0.24 0.03 300` (design said 0.20) so the meter track reads against the card. (6) The bottom edge strip is sampled only in the left column and the right margin, because the Spirit Log runs below the fold at scroll 0. (7) The veil screenshots are at veil 100, 20, 10 and 0 (not 50). (8) `--haunt-shade` and the tint tests are in `lib/atmosphere/css.test.ts` and `mapping.test.ts`.
 - Dormant code kept on purpose (Route A): `lib/board/reveal.ts`, `reveal-schedule.ts`, the reveal constants in `lib/board/timing.ts`, `playWordTick` and the `word` event in `lib/sound` and `use-sound-engine-events.ts`, the `reply-chunk` and `final-chunk` reducer actions, the `chunk` frames and their server pacing, `Exchange.reply` and `Session.finalMessage`. A later change can remove them together with the protocol.

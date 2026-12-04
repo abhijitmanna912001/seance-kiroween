@@ -65,6 +65,35 @@ describe("ExchangeCard", () => {
     expect(visible.textContent).not.toContain("The board spelled")
   })
 
+  it("gives only the newest word the red ember border", () => {
+    const word = (latest?: "live" | "recorded") =>
+      render(
+        <ExchangeCard
+          question="q"
+          spiritName="S"
+          boardAnswer="NEVER"
+          latest={latest}
+        />
+      ).container.querySelector("[data-board-word]")!.className
+    expect(word("live")).toContain("border-ember")
+    const recorded = word("recorded")
+    expect(recorded).toContain("border-ember")
+    // A live row is newer, so the stored entry hands the accent over to it.
+    expect(recorded).toContain("group-data-[live=true]/log:border-border")
+    const older = word(undefined)
+    expect(older).toContain("border-border")
+    expect(older).not.toContain("border-ember")
+  })
+
+  it("gives the card in progress a faint ember border, not the violet primary", () => {
+    const { container } = render(
+      <ExchangeCard question="q" spiritName="S" inProgress />
+    )
+    const card = container.querySelector("article")!.className
+    expect(card).toContain("border-ember/60")
+    expect(card).not.toContain("border-primary")
+  })
+
   it("renders a legacy exchange without a word and without error", () => {
     const { container } = render(
       <ExchangeCard question="old" spiritName="S" boardAnswer={undefined} />

@@ -9,7 +9,7 @@ Séance is a haunted Next.js app where the user summons a spirit and talks to it
 ## Stack rules
 - Next.js App Router, TypeScript strict. Write code to the React Compiler rules: no `useMemo`, `useCallback` or `React.memo`, no refs read or written in render, no state set in render. The compiler is not enabled, but `npm run lint` enforces these rules as errors.
 - UI comes from shadcn components in `components/ui` (Base UI variant). Compose them, do not fork them.
-- Use theme tokens from `app/globals.css` only. Never hard-code hex or color functions outside the token definitions. Dark theme only.
+- Use theme tokens from `app/globals.css` only. Never hard-code hex or color functions outside the token definitions. Dark theme only. Use `--ember` for red accents (not text) and `--destructive` for error text.
 - Fonts: Playfair Display for headings, JetBrains Mono for body. Icons: Phosphor.
 - Server Components by default. Add `"use client"` only for interactivity.
 

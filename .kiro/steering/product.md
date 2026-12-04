@@ -42,7 +42,7 @@ Optional and off by default. All sound is synthesized with the Web Audio API in 
 
 ## Theme and type
 
-Dark only (`next-themes` is forced to `dark`; there is no theme toggle). Fonts: JetBrains Mono (body, default), Playfair Display (headings), Geist (`--font-sans`).
+Dark only (`next-themes` is forced to `dark`; there is no theme toggle). Near-black page (`--background` about L 0.09), cards only a step above it, subtle borders, a violet `--primary` that is dark and desaturated, and a deep red `--ember` accent for the glow tint, the vignette shade, the veil meter and the newest board word's border. The red grows as the veil thins. Ambient glows sit inside the screen, away from its edges, so the edges stay flat and dark. Fonts: JetBrains Mono (body, default), Playfair Display (headings), Geist (`--font-sans`).
 
 ## Specs (`.kiro/specs/`)
 

@@ -13,7 +13,7 @@ export function SeanceSkeleton() {
           <section
             aria-label="Spirit board"
             aria-busy="true"
-            className="flex flex-col gap-3 rounded-xl border border-border bg-card/80 p-3 shadow-lg sm:p-5"
+            className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3 shadow-lg sm:p-5"
           >
             <div className="animate-pulse-glow aspect-[100/72] rounded-xl bg-muted/50 motion-reduce:animate-none" />
             <div className="animate-pulse-glow min-h-14 space-y-3 motion-reduce:animate-none">
