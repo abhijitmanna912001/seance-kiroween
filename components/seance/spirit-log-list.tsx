@@ -18,13 +18,13 @@ export function SpiritLogList({
 
   return (
     <ol className={cn("flex flex-col gap-3", className)}>
-      {newestFirst.map((exchange) => (
+      {newestFirst.map((exchange, index) => (
         <li key={exchange.id}>
           <ExchangeCard
             question={exchange.question}
-            reply={exchange.reply}
             spiritName={spiritName}
             boardAnswer={exchange.boardAnswer}
+            latest={index === 0 ? "recorded" : undefined}
           />
         </li>
       ))}

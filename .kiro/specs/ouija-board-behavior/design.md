@@ -1,5 +1,7 @@
 # Design Document
 
+> **Amended by `spirit-voices` (Group 2).** The board now spells one word and the spirit's paragraph is no longer shown anywhere. Everything about the Poetic_Reply, the Poetic_Reveal and the "The board spelled:" label is **superseded**, with the text kept for the record: Glossary terms Poetic_Reply, Apparition_Text, Poetic_Reveal, Reveal_Word, Reveal_Interval, Reveal_Duration; Requirement 3 (list sizes and categories, now 12 categories with 8+ entries); Requirement 6 (the server still sends `chunk` frames, the client ignores them); Requirements 8.8 to 8.10; Requirement 10; Requirements 11.3 to 11.5 (the label is now a visually hidden prefix, and the word is shown large in the log); Requirement 14.2; Requirement 16 (Skip now finishes only the board sequence). The `lib/board` reveal modules and their tests are kept but unused. The board answer, the sequence, the timing of the planchette, cancellation and reduced motion are **not** changed.
+
 ## Overview
 
 The board currently spells the poetic reply itself, one character per server

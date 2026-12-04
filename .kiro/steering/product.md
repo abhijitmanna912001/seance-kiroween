@@ -6,8 +6,8 @@ Séance (`seance-kiroween`, v0.0.1, private) is a haunted Next.js app for the Ki
 
 1. `/` (Veil screen): pick a spirit (`SpiritPicker`). `POST /api/session` creates the session and sets the cookie, then the app navigates to `/seance`.
 2. `/seance`: the board, the veil meter, the question form (max 280 characters), the Spirit Log and a sound toggle.
-3. Each question gets a short **board answer** and a **poetic reply**. The planchette spells the board answer slowly (hesitation, then a glide and dwell per letter, 8 s at most). The poetic reply then fades in word by word, paced by the client. The exchange is stored and shown in the Spirit Log (newest first, 50 kept).
-4. Every question thins the veil. When it reaches 0 the session closes: the reply, then a GOODBYE on the board, then the spirit's final message. "Begin a new séance" removes the session and returns to `/`. The spirit is not carried over.
+3. Each question gets one **board answer**, a word. The planchette spells it slowly (hesitation, then a glide and dwell per letter, 8 s at most). There is no explanation: the spirit's paragraph is not shown anywhere. The exchange is stored and shown in the Spirit Log (newest first, 50 kept) as the question, the spirit's name and the word, large. The word stays hidden in the log until the planchette finishes. The visible "The board spelled:" label is gone. The live region still announces `The board spelled: <ANSWER>`.
+4. Every question thins the veil. When it reaches 0 the session closes: the reply's word, then a GOODBYE on the board, then a plain line next to the back link, `The séance has ended.` (also announced in the live region; shown at once on a reload of an ended session). "Begin a new séance" removes the session and returns to `/`. The spirit is not carried over.
 
 ## Spirits (`lib/spirits/catalog.ts`)
 
@@ -15,14 +15,14 @@ Séance (`seance-kiroween`, v0.0.1, private) is a haunted Next.js app for the Ki
 - Ambrose Vane, London 1888 (accent `destructive`).
 - Lucinda Voss, New Orleans 1927 (accent `chart-3`).
 
-Each has scripted replies by category (love, death, future, generic) and a `finalMessage`. Board answers are YES or NO for yes/no questions, one or two short words in the spirit's voice by category (warning, place, time, person, generic; `lib/board/answer-lists.ts`), and GOODBYE when closing. Selection is deterministic (FNV-1a hash), so the same input gives the same answer.
+Each has scripted replies by category (love, death, future, generic) and a `finalMessage`. These are still generated, stored and streamed, but the UI does not show them. Board answers: chat slang is normalized first (`u`, `ur`, `r`, `wat`, `y`). Categories are tested in this order, first match wins: harm, presence, escape, own-name, why, how, stay, warning, place, time, person, generic (`lib/board/answer.ts`). A yes/no question gets YES or NO: presence and harm are always YES, escape is always NO, everything else follows the hash. Other questions get one or two short words from the spirit's list for the category (`lib/board/answer-lists.ts`, 8+ entries per category, 10+ for generic), the spirit's own first name for a name question, and GOODBYE when closing. Selection is deterministic (FNV-1a hash), so the same input gives the same answer.
 
 ## Stream protocol (`POST /api/ask`)
 
 The response is NDJSON, one JSON frame per line (`lib/stream/frames.ts`, `Content-Type: text/plain`):
 
 - `{"type":"board","answer":"YES"}` comes first.
-- `{"type":"chunk","segment":"reply"|"final","chunk":"x"}`: one Unicode code point per frame, about 35 ms apart.
+- `{"type":"chunk","segment":"reply"|"final","chunk":"x"}`: one Unicode code point per frame, about 35 ms apart. The server still sends these, and the client ignores them (the paragraph is not shown).
 - `{"type":"done","segment":"reply","exchangeId","veilThickness","closing"}` ends the reply.
 - When `closing` is true, a second `board` frame (GOODBYE) and `final` chunk frames follow, then the stream ends.
 
@@ -46,4 +46,4 @@ Dark only (`next-themes` is forced to `dark`; there is no theme toggle). Fonts: 
 
 ## Specs (`.kiro/specs/`)
 
-`seance-haunted-app` (screens, sessions, streaming), `ouija-board-behavior` (board answers, planchette timing, poetic reveal), `seance-sound-design` (Web Audio soundscape), `haunting-atmosphere` (veil-driven vignette and glow flicker).
+`seance-haunted-app` (screens, sessions, streaming), `ouija-board-behavior` (board answers, planchette timing; its poetic-reveal parts are superseded), `seance-sound-design` (Web Audio soundscape), `haunting-atmosphere` (veil-driven vignette and glow flicker), `spirit-voices` (answers that fit the question, one word and no paragraph, a darker theme).

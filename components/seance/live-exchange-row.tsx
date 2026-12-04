@@ -8,7 +8,9 @@ type LiveExchangeRowProps = {
 /**
  * The In_Progress_Exchange. Stateless: all text comes from props. It carries
  * aria-busy while streaming and deliberately has no live-region attribute, so
- * the Board stays the only region that announces the reply.
+ * the Board stays the only region that announces the answer. The word is in
+ * the markup from the first board frame but stays invisible until the
+ * planchette finishes (SpiritLogShell sets `data-pending`).
  */
 export function LiveExchangeRow({ live }: LiveExchangeRowProps) {
   const streaming = live.phase === "streaming"
@@ -21,8 +23,9 @@ export function LiveExchangeRow({ live }: LiveExchangeRowProps) {
     >
       <ExchangeCard
         question={live.question}
-        reply={live.reply}
         spiritName={live.spiritName}
+        boardAnswer={live.boardAnswer}
+        latest="live"
         inProgress={streaming}
       />
     </div>

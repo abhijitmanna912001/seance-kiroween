@@ -1,5 +1,7 @@
 # Design Document
 
+> **Superseded by `spirit-voices` (Requirement 9 and `design.md` section 2, Route A):** the poetic reply is no longer rendered, so `PoeticReveal` is gone and the word tick no longer plays. `playWordTick` and the `word` event stay in the engine and keep their tests, dormant. The dead-air duck is unaffected (it is keyed to hesitation voices from the board sequence).
+
 ## Overview
 
 Séance sound design adds a fully synthesized, client-only soundscape that is
@@ -55,7 +57,7 @@ interface. `OuijaBoard` already owns the only `BoardActuator` implementation
 callbacks through a `reportBoardEvent` function. The sound code also listens
 to the `TurnScope` for skip and cancel. The only edit outside the sound
 modules, `OuijaBoard`, `Board` and the layout and page headers is an optional
-`onWordRevealed` callback on `PoeticReveal`, used by the optional word tick.
+`onWordRevealed` callback on `PoeticReveal`, used by the optional word tick. *(Superseded: `PoeticReveal` was removed.)*
 `lib/sound/mapping.ts` is unchanged by this update: the new sounds need no new
 veil mapping, and their constants live in `lib/sound/engine.ts`.
 
@@ -381,7 +383,7 @@ export function useSoundEngineEvents(input: {
 | glow (dwell) | `glow(key, durationMs)` | `playChime(durationMs)` | Chime: two sine partials near 880 and 1320 Hz with a soft exponential decay, peak about 0.35. Length is `durationMs`, from 20 ms to `DWELL_MS`. |
 | word pause, rest | none | none | Silent. The driver makes no actuator call for them. |
 | drift-off | `driftOff()` | `closingFade()` | No new voice. Swell, heartbeat and ambient fade to silence over `BOARD_FADE_MS`. |
-| word (optional) | `PoeticReveal` `onWordRevealed` | `playWordTick()` | Quiet tick of 60 ms or less, at most one per `WORD_TICK_MIN_GAP_MS`. |
+| word (optional, *superseded: never fired now*) | `PoeticReveal` `onWordRevealed` | `playWordTick()` | Quiet tick of 60 ms or less, at most one per `WORD_TICK_MIN_GAP_MS`. |
 
 Every voice must be audible on small speakers (Requirement 15): fundamental
 energy above 120 Hz, plus harmonics, a click or a mid-band layer. Peak gains
@@ -472,7 +474,7 @@ Forwarding rules (no component state anywhere in this path):
 - `reportBoardEvent` is a plain function; no `useCallback`, `useMemo` or
   `React.memo` is used (React Compiler handles stability).
 
-#### Optional word tick: `components/seance/poetic-reveal.tsx`
+#### Optional word tick: `components/seance/poetic-reveal.tsx` *(superseded: the component was removed and no word tick plays)*
 
 `PoeticReveal` gains an optional `onWordRevealed?: () => void`. It is stored in
 the existing `latest` ref effect and called from the `onReveal` callback that

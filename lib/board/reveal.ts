@@ -1,7 +1,8 @@
 /**
  * Pure helpers for the Poetic_Reveal (Requirements 10.2, 10.3, 10.5, 10.9).
  * No React, timers, Date or randomness: the reveal controller in
- * `components/seance/poetic-reveal.tsx` owns scheduling.
+ * DORMANT: no component renders the Poetic_Reveal any more (spirit-voices,
+ * Route A). The code and its tests are kept on purpose.
  */
 
 /**

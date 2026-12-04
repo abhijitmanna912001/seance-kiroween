@@ -17,6 +17,13 @@ import {
 } from "@/components/seance/seance-stream-context"
 import { isValidBoardAnswer } from "@/lib/board/answer"
 import { createTurnScope, type TurnScope } from "@/lib/board/turn-scope"
+import {
+  freshProgress,
+  progressFor,
+  stepProgress,
+  type TurnProgress,
+  type TurnProgressEvent,
+} from "@/lib/board/turn-progress"
 import type { SessionStatus } from "@/lib/session/types"
 import { decodeFrames, type StreamFrame } from "@/lib/stream/frames"
 import { initialStreamState, streamReducer } from "@/lib/stream/live-exchange"
@@ -67,6 +74,12 @@ export function SeanceClient({ initial, children }: SeanceClientProps) {
   // The scope of the current question, created in ask() (never during render).
   // null until the first question; consumers treat null as "no turn yet".
   const [turn, setTurn] = useState<TurnScope | null>(null)
+  // Where this turn's board answer stands. Keyed by the scope object, so a new
+  // question starts clean without a reset effect (see lib/board/turn-progress).
+  const [storedProgress, setStoredProgress] = useState<TurnProgress<TurnScope>>(
+    () => freshProgress<TurnScope>(null)
+  )
+  const progress = progressFor(storedProgress, turn)
   const busyRef = useRef(false)
   // The scope of the newest ask, so a late finally of an older one is inert.
   const activeScopeRef = useRef<TurnScope | null>(null)
@@ -89,6 +102,15 @@ export function SeanceClient({ initial, children }: SeanceClientProps) {
       cancel()
     }
   }, [turn])
+
+  function stepTurn(scope: TurnScope, event: TurnProgressEvent) {
+    setStoredProgress((prev) => stepProgress(prev, scope, event))
+  }
+
+  function markAnswerFinished(which: "reply" | "goodbye") {
+    if (!turn) return
+    stepTurn(turn, which === "reply" ? "reply-finished" : "goodbye-finished")
+  }
 
   function refreshLog(attempts: number) {
     setReconcile({ attempts })
@@ -135,18 +157,21 @@ export function SeanceClient({ initial, children }: SeanceClientProps) {
 
     function handleFrame(frame: StreamFrame) {
       if (frame.type === "chunk") {
-        dispatch({
-          type: frame.segment === "reply" ? "reply-chunk" : "final-chunk",
-          chunk: frame.chunk,
-        })
+        // The board answers with one word and the spirit's paragraph is no
+        // longer shown (spirit-voices design, Route A). The server still sends
+        // chunk frames, so the protocol and its tests are unchanged, and the
+        // client ignores them. The stream ending is still what finishes a
+        // closing turn.
         return
       }
       if (frame.type === "board") {
         // Before done: the reply's board answer. After a closing done: the
         // final one. Anything else, or an invalid answer, is dropped.
         if (!isValidBoardAnswer(frame.answer)) return
-        if (!done) dispatch({ type: "board", answer: frame.answer })
-        else if (closing)
+        if (!done) {
+          dispatch({ type: "board", answer: frame.answer })
+          stepTurn(scope, "board-accepted")
+        } else if (closing)
           dispatch({ type: "final-board", answer: frame.answer })
         return
       }
@@ -199,7 +224,11 @@ export function SeanceClient({ initial, children }: SeanceClientProps) {
         scope.cancelled ||
         (caught instanceof DOMException && caught.name === "AbortError")
       if (!done) {
-        if (opened) dispatch({ type: "fail" })
+        if (opened) {
+          dispatch({ type: "fail" })
+          // Nothing will spell any more, so the log may show its word.
+          stepTurn(scope, "reply-finished")
+        }
         // A cancelled turn is not an error to show.
         if (!aborted) setError(GENERIC_ERROR)
       }
@@ -233,6 +262,9 @@ export function SeanceClient({ initial, children }: SeanceClientProps) {
         error,
         refreshNotice,
         turn,
+        answerPhase: progress.replyAnswer,
+        goodbyeDone: progress.goodbyeDone,
+        markAnswerFinished,
         ask,
       }}
     >

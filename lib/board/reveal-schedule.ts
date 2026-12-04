@@ -1,7 +1,8 @@
 /**
  * Pure scheduling logic for the Poetic_Reveal (Requirements 10.2, 10.5, 10.9).
- * No React, timers, Date or randomness: `components/seance/poetic-reveal.tsx`
- * drives it through `scope.setTimeout`.
+ * No React, timers, Date or randomness. DORMANT: the component that drove it
+ * through `scope.setTimeout` was removed (spirit-voices, Route A), and the code
+ * and its tests are kept on purpose.
  */
 import { splitRevealWords, wordStartOffsetMs } from "@/lib/board/reveal"
 import { computeRevealTiming } from "@/lib/board/timing"

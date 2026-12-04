@@ -28,6 +28,9 @@ function streamValue(veil: number): SeanceStreamValue {
     error: null,
     refreshNotice: null,
     turn: null,
+    answerPhase: "none",
+    goodbyeDone: false,
+    markAnswerFinished: () => {},
     ask: async () => {},
   }
 }

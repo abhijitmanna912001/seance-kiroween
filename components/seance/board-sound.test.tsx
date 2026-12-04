@@ -91,6 +91,9 @@ function setup(scene: Scene) {
       error: null,
       refreshNotice: null,
       turn: s.turn,
+      answerPhase: s.answer ? "spelling" : "none",
+      goodbyeDone: false,
+      markAnswerFinished: () => {},
       ask: async () => {},
     }
     return (

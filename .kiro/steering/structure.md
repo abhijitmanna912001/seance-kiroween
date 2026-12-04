@@ -10,7 +10,8 @@ app/
   error.tsx, not-found.tsx, icon.svg
   globals.css           Tailwind, theme tokens, keyframes, haunting CSS (not Prettier-formatted)
 components/
-  seance/               Board, OuijaBoard, PoeticReveal, SeanceClient (stream + TurnScope),
+  seance/               Board, OuijaBoard, SeanceClient (stream + TurnScope + turn progress),
+                        SeanceHeader, SeanceStatusLine (the plain farewell line), ExchangeCard (the word),
                         SeanceAtmosphere (fog + vignette), SpiritLog, QuestionForm, VeilMeter, ...
   sound/                SoundProvider, SoundToggle, useSoundEngineEvents
   veil-screen/          SpiritPicker, VeilAtmosphere
@@ -20,7 +21,8 @@ lib/
   atmosphere/           mapping.ts: veil -> intensity -> vignette and glow levels (pure).
                         css-test-helpers.ts, color-test-helpers.ts: test-only
   board/                answer, answer-lists, sequence, driver, timing, layout, reveal,
-                        reveal-schedule, turn-scope, atmosphere (fog, glitch levels)
+                        reveal-schedule (both kept, unused), turn-scope, turn-progress, farewell,
+                        atmosphere (fog, glitch levels)
   provider/             SpiritProvider interface, ScriptedSpiritProvider
   session/              store (in memory), types, cookie, initial-state
   sound/                mapping.ts (pure), engine.ts (Web Audio), test-support/fake-audio.ts

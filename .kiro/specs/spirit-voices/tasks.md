@@ -102,105 +102,105 @@ Baseline: before task 1.1, run `npx vitest --run` and record the number of test 
 
 ### Group 2: One word, no explanation
 
-- [ ] 7. Turn progress, farewell and the stream context
-  - [ ] 7.1 Create `lib/board/farewell.ts`
+- [x] 7. Turn progress, farewell and the stream context
+  - [x] 7.1 Create `lib/board/farewell.ts`
     - Export `FAREWELL_TEXT = "The séance has ended."` and `farewellVisible({ sessionStatus, initialStatus, goodbyeDone })`: false while `sessionStatus` is `open`, otherwise true when `initialStatus` is not `open` or `goodbyeDone` is true
     - Pure, no React imports
     - _Requirements: 9.2_
-  - [ ] 7.2 Write `lib/board/farewell.test.ts` and `farewell.property.test.ts`
+  - [x] 7.2 Write `lib/board/farewell.test.ts` and `farewell.property.test.ts`
     - Example cases for each status and flag, and a property over all 3 x 3 x 2 inputs: never visible while open, visible after reload of an ended session, visible after a live close only when `goodbyeDone`
     - Literals for the expected text (`The séance has ended.`)
     - _Requirements: 9.2, 8.5_
-  - [ ] 7.3 Add turn progress to `SeanceClient` and `SeanceStreamContext`
+  - [x] 7.3 Add turn progress to `SeanceClient` and `SeanceStreamContext`
     - State `{ turn, replyAnswer: "none" | "spelling" | "done", goodbyeDone }`, derived as `progress.turn === turn ? progress : NONE`. No state set in render, no effect
     - `none` to `spelling` when an accepted `board` frame arrives before `done`. `spelling` to `done` on `markAnswerFinished("reply")` and when the stream fails (catch with `opened`). `goodbyeDone` on `markAnswerFinished("goodbye")`
     - Context gains `answerPhase`, `goodbyeDone` and `markAnswerFinished`
     - In `handleFrame`, ignore `chunk` frames (no dispatch) with a comment pointing to `design.md` section 2 (Route A). Leave `live-exchange.ts` untouched
     - _Requirements: 9.1, 9.4, 9.6, 10.4, 10.6, 7.6_
 
-- [ ] 8. The Spirit Log shows the question, the spirit and the word
-  - [ ] 8.1 Rewrite `components/seance/exchange-card.tsx`
+- [x] 8. The Spirit Log shows the question, the spirit and the word
+  - [x] 8.1 Rewrite `components/seance/exchange-card.tsx`
     - Remove the `reply` prop and the "board spelled" line. Props: `question`, `spiritName`, `boardAnswer?`, `inProgress?`, `latest?: "live" | "recorded"`, `className?`
     - Board_Word: `<p data-board-word data-latest=…>` containing `<span className="sr-only">The board spelled: </span>` and the word; `font-heading`, `uppercase`, `text-3xl`, `tracking-[0.3em]` with `-mr-[0.3em]`, `text-foreground`, a plate (`rounded-md border px-4 py-2`) with `border-ember` for the latest and `border-border` otherwise, text-shadow from `var(--ember)`. Use `BOARD_SPELLED_PREFIX` for the hidden text. One text node, no per-letter elements
     - No plate and no error when `boardAnswer` is absent or empty (legacy exchange). Never fall back to a paragraph
     - In-progress card border `border-ember/60` instead of `border-primary`
     - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5, 7.8, 8.3, 8.4_
-  - [ ] 8.2 Update `live-exchange-row.tsx`, `spirit-log-list.tsx`, `spirit-log-shell.tsx`
+  - [x] 8.2 Update `live-exchange-row.tsx`, `spirit-log-list.tsx`, `spirit-log-shell.tsx`
     - Live row passes `latest="live"` and `boardAnswer={live.boardAnswer}`; the list passes `latest="recorded"` to its first item only and drops `reply`
     - `SpiritLogShell` sets `data-live` and `data-pending` on its wrapper from the context (`pending` is `answerPhase === "spelling"`). Keep the empty-log message, ordering, cap and `aria-busy`
     - _Requirements: 7.6, 7.7_
-  - [ ] 8.3 Add the two visibility rules to `app/globals.css`
-    - Targeted append, no reformatting: `[data-pending="true"] [data-board-word][data-latest="live"]` and `[data-pending="true"][data-live="false"] [data-board-word][data-latest="recorded"]`, both `visibility: hidden`
-    - Run `git diff app/globals.css`: only the added lines
+  - [x] 8.3 ~~Add the two visibility rules to `app/globals.css`~~ Done without touching `globals.css`
+    - Deviation, by instruction ("do not touch globals.css in this group"): the pending-word hiding is Tailwind group variants on the word itself (`group-data-[pending=true]/log:invisible`, and for the stored newest word `group-data-[pending=true]/log:group-data-[live=false]/log:invisible`) with `data-live` and `data-pending` on the `group/log` wrapper. Verified in a real browser: the word computes `visibility: hidden` while spelling and `visible` afterwards
+    - Group 3 therefore has nothing to add to `globals.css` for this, and task 18.2's check for the two `data-pending` rules in the CSS is replaced by `exchange-card.test.tsx` (the classes) and the browser check
     - _Requirements: 7.6, 15.7_
 
-- [ ] 9. The board stops rendering the paragraph
-  - [ ] 9.1 Rework `components/seance/board.tsx`
+- [x] 9. The board stops rendering the paragraph
+  - [x] 9.1 Rework `components/seance/board.tsx`
     - Remove `PoeticReveal`, `ApparitionText`, the local `Progress` state, `replyDone`, `finalDone`, `lastLive` handling that only served the reveal, and the `reply` and `finalText` reads
     - `finalAnswerReleased = answerPhase === "done" ? finalAnswer : null`. `active` is `sequenceActive` only. `onSequenceFinished` calls `markAnswerFinished("reply" | "goodbye")`
     - Live region keeps `aria-live="polite"`: the sr-only `The board spelled: <ANSWER>` appears once the sequence finishes, for the reply and for GOODBYE; the sr-only `FAREWELL_TEXT` appears when `farewellVisible` is true. Never `display: none` or `aria-hidden`
     - Keep "The board waits in silence." while no answer exists and no error, and keep the error line
     - Keep `useSoundEngineEvents` wiring unchanged
     - _Requirements: 8.1, 8.2, 9.1, 9.4, 9.6, 10.6_
-  - [ ] 9.2 Delete `components/seance/poetic-reveal.tsx` and `apparition-text.tsx`
+  - [x] 9.2 Delete `components/seance/poetic-reveal.tsx` and `apparition-text.tsx`
     - First run `grep -rn "poetic-reveal\|apparition-text\|PoeticReveal\|ApparitionText" app components lib` and confirm no importer other than the old `board.tsx` remains
     - Keep `lib/board/reveal*.ts`, the reveal constants in `timing.ts` and the sound `word` event (dormant, tested)
     - _Requirements: 9.1, 10.4, 10.5_
 
-- [ ] 10. Farewell line next to the back link
-  - [ ] 10.1 Extract `components/seance/seance-header.tsx` (Server Component)
+- [x] 10. Farewell line next to the back link
+  - [x] 10.1 Extract `components/seance/seance-header.tsx` (Server Component)
     - Move the `<header>` of `app/seance/page.tsx` (back link, `SoundToggle`, `h1`) into it with an optional `status` slot placed beside the link. Same classes, so the layout does not change
     - _Requirements: 9.2_
-  - [ ] 10.2 Create `components/seance/seance-status-line.tsx` (client)
+  - [x] 10.2 Create `components/seance/seance-status-line.tsx` (client)
     - Reads the context, calls `farewellVisible`, renders `FAREWELL_TEXT` as `text-sm text-muted-foreground` with a Phosphor icon, not a live region. Renders nothing otherwise
     - _Requirements: 9.2, 8.1_
-  - [ ] 10.3 Wire it
+  - [x] 10.3 Wire it
     - `app/seance/page.tsx`: render `<Suspense fallback={<><SeanceHeader /><SeanceSkeleton /></>}><SeanceSession /></Suspense>`
     - `SeanceSession`: render `<SeanceHeader status={<SeanceStatusLine />} />` inside `SeanceClient`, before the layout
     - Check there is no layout shift between the fallback and the resolved page (same header markup)
     - Run `npx prettier --write` on the changed `.ts` and `.tsx` files
     - _Requirements: 9.2_
 
-- [ ] 11. Update the Group 2 tests
-  - [ ] 11.1 Rewrite `exchange-card.label.property.test.ts` for the Board_Word
+- [x] 11. Update the Group 2 tests
+  - [x] 11.1 Rewrite `exchange-card.label.property.test.ts` for the Board_Word
     - Properties: the word appears once, escaped, only for a non-empty `boardAnswer`; legacy exchanges render identically to omitting the prop; no entry contains paragraph text; the visible markup has no "The board spelled" outside an `sr-only` element
     - Reason: the label became a hidden prefix and the paragraph is gone
     - _Requirements: 7.1, 7.2, 7.3, 7.5, 8.5_
-  - [ ] 11.2 Create `components/seance/exchange-card.test.tsx`
+  - [x] 11.2 Create `components/seance/exchange-card.test.tsx`
     - Example tests: question, spirit name and word only; the word has the larger size class than the question; the latest word has `border-ember`; the hidden prefix is `sr-only`
     - _Requirements: 7.1, 7.4, 8.3, 17.3_
-  - [ ] 11.3 Update `board.liveregion.property.test.ts`
+  - [x] 11.3 Update `board.liveregion.property.test.ts`
     - Change: the answer text is sr-only, appears once after the sequence finishes, and no reply words follow. Add the farewell text after GOODBYE
     - Reason: the reveal is gone and the label is hidden
     - _Requirements: 8.1, 8.2, 8.5_
-  - [ ] 11.4 Review `board-sound.test.tsx`, `haunting-wiring.test.tsx`, `seance-atmosphere.test.tsx`, `board.skip.property.test.ts`, `poetic-reveal.pacing.property.test.ts`, `seance-client.cancellation.property.test.ts`
+  - [x] 11.4 Review `board-sound.test.tsx`, `haunting-wiring.test.tsx`, `seance-atmosphere.test.tsx`, `board.skip.property.test.ts`, `poetic-reveal.pacing.property.test.ts`, `seance-client.cancellation.property.test.ts`
     - Run each. Change only the assertions that name removed markup or the reveal, and list every change here with its reason. The last three import `lib` modules only and are expected to pass unchanged. The word-tick assertions in `board-sound.test.tsx` already expect no tick and stay
     - _Requirements: 11.6_
-  - [ ] 11.5 Add a context test for `TurnProgress`
+  - [x] 11.5 Add a context test for `TurnProgress`
     - Rendering `SeanceClient` with a fake stream: `spelling` after the board frame, `done` after the sequence finishes or the stream fails, reset on a new turn, and `pending` hides only the latest word
     - _Requirements: 7.6, 9.4_
 
-- [ ] 12. Documentation for Group 2
-  - [ ] 12.1 `README.md`
+- [x] 12. Documentation for Group 2
+  - [x] 12.1 `README.md`
     - Rewrite the intro, the flow bullets and the Streaming bullet so they no longer promise a poetic reply or a word-by-word reveal. The board spells one word and the log shows it
     - **Honest note (required):** add a line under the limitations or "How the specs changed the code" section stating that the paragraph rendering path (the `PoeticReveal` reveal code in `lib/board/reveal*.ts` and its timing constants) is kept but unused, and that the stream still sends `chunk` frames that the client ignores
     - **Word tick (required):** `grep -n -i "tick\|word by word\|word-by-word" README.md`. Anywhere the README mentions the word tick or per-word sounds, state that it no longer plays, because the reveal that fired it is no longer rendered. The sound bullet that lists "dead air ducking" stays accurate and needs no change
     - _Requirements: 11.1_
-  - [ ] 12.2 `seance-sound-design` spec
+  - [x] 12.2 `seance-sound-design` spec
     - Run `grep -n -i "word tick\|onWordRevealed\|PoeticReveal\|Poetic_Reveal" .kiro/specs/seance-sound-design/*.md` and amend every hit in `requirements.md`, `design.md` and `tasks.md`: the introduction paragraph and the "only permitted addition" sentence about `onWordRevealed`, the glossary entries for Poetic_Reveal and One_Shot_Voice/Event_Sound (keep the word tick as an engine capability), Requirement 5.6 (word tick), the design's event table row, the `PoeticReveal` section, the sequence description (the reveal no longer follows the board answer), and optional task 5.6
     - Mark each changed criterion "superseded by `spirit-voices` Requirement 9 and `design.md` section 2: the paragraph is no longer rendered, so the word tick no longer plays. `playWordTick` and the `word` event stay in the engine and its tests, dormant". Do not delete the text
     - State that the dead-air duck is unaffected (keyed to hesitation voices)
     - _Requirements: 11.4_
-  - [ ] 12.3 `ouija-board-behavior` spec
+  - [x] 12.3 `ouija-board-behavior` spec
     - Amend and mark superseded, with the reason, the items listed in Requirement 11.3: the Introduction and Glossary (`Poetic_Reply`, `Apparition_Text`, `Poetic_Reveal`, `Reveal_Word`, `Reveal_Interval`, `Reveal_Duration`), Requirement 3 (list sizes and categories), Requirement 6 (chunk frames kept but ignored), Requirements 8.8 to 8.10, Requirement 10, Requirements 11.3 to 11.5 (the label), Requirement 14.2 and Requirement 16, plus the matching `design.md` and `tasks.md` parts
     - _Requirements: 11.3_
-  - [ ] 12.4 Steering documents
+  - [x] 12.4 Steering documents
     - `.kiro/steering/product.md`: flow step 3, the stream protocol note (chunks sent, ignored by the client), the Spirits section (twelve categories, own-name) and the sound paragraph (no word tick)
     - `.kiro/steering/structure.md`: remove `PoeticReveal` from the component list, add `seance-header`, `seance-status-line`, `farewell.ts`
     - `.kiro/steering/seance-conventions.md`: update the streaming section so `chunk` frames are described as ignored by the client
     - _Requirements: 11.2_
 
-- [ ] 13. Checkpoint 2: one word
+- [x] 13. Checkpoint 2: one word
   - `npm run typecheck`, `npm run lint`, `npx vitest --run`: all pass. Compare the counts with the baseline and explain every changed or removed test in Notes
   - `git diff --stat`: no changes under `app/api`, `lib/stream`, `lib/session`, `lib/provider`, `lib/spirits`, `lib/sound`
   - Browser check at 1440x900 and a narrow width on the running server: the log shows only the question, the spirit name and the word; the word is the largest element; the word stays hidden until the planchette stops, then appears; no visible "The board spelled"; Skip works and disappears when nothing is moving
@@ -311,7 +311,12 @@ Baseline: before task 1.1, run `npx vitest --run` and record the number of test 
   - Group 1, task 4.3: slang and new-category words added to the generators of `answer.determinism`, `answer.goodbye` and `answer.shape` property tests. `answer.validation` tests `isValidBoardAnswer` only and was not changed.
   - Added `answer.property.test.ts` (16 properties/tests) and `answer.examples.test.ts` (39 tests).
 - Sampling results before and after (task 14 and 19): (fill in)
+- Group 2 findings and notes:
+  - After Group 2: 51 test files, 413 tests pass; typecheck and lint clean; Prettier clean on all `.ts` and `.tsx`. `npm run build` was not run in Group 2, because it writes into the `.next` directory used by the running dev server. It is part of Checkpoint 3.
+  - Group 2 test changes: `board.liveregion.property.test.ts` rewritten (stateful harness, sr-only answer, GOODBYE then farewell, reload case); `exchange-card.label.property.test.ts` rewritten for the word; new `exchange-card.test.tsx`, `farewell.test.ts`, `turn-progress.test.ts`; `board-sound`, `haunting-wiring` and `seance-atmosphere` tests only gained the three new context fields. `poetic-reveal.pacing`, `board.skip` and `seance-client.cancellation` tests import `lib` only and pass unchanged.
+  - **New finding for Group 3 (task 14 and 19): the hard-edged band.** At veil 0 the screenshot shows a darker rectangle with hard edges. `.vignette-layer` measures 144 to 1296 by 90 to 810 at 1440x900 (`transform: scale(0.4)` of a 2880x1800 layer, opacity 0.22). Because the layer is only `inset: -50%`, once the scale drops below 0.5 (veil about 16 or less) its own box is smaller than the screen. The gradient ends at full shade at the box edge, and nothing is drawn outside it, so the screen outside the box is lighter. That matches the reported band (about 136 to 1222 at 1440, likely captured mid-transition, since the layer transitions over 1.4 s). It did not show in the veil 80 to 100 measurements. Group 3 must fix this at the source (the layer must still cover the viewport at its smallest scale) while keeping one vignette, the 0.22 alpha cap and the tighter look at low veil
 - Mutation survivors:
   - Group 1 (manual, against `lib/board/answer*.ts`): 9 mutants tried (escape override flipped, presence override dropped, slang `r` disabled, own-name after person, `name` back in person, own-name list wrong word, entry over 12 characters, `how` before `harm`, `person` before `how`/`stay`). All killed after one test was added for `why`/`how` against the earlier categories. Equivalent mutant: replacing `list.length > 1 &&` with `true &&` in the no-repeat guard survives, because with a one-entry list `(0 + 1) % 1` is 0 again, so behaviour is identical. The guard stays for clarity.
+  - Group 2 (manual): 8 mutants killed (word loses the pending-hide class, prefix not sr-only, live announcement not sr-only, farewell ignoring GOODBYE, farewell shown while open, `data-pending` never set, board-accepted reopening a finished answer, GOODBYE released before the reply). No survivors.
   - (Group 3 mutation checks: fill in at task 18.3)
 - Dormant code kept on purpose (Route A): `lib/board/reveal.ts`, `reveal-schedule.ts`, the reveal constants in `lib/board/timing.ts`, `playWordTick` and the `word` event in `lib/sound` and `use-sound-engine-events.ts`, the `reply-chunk` and `final-chunk` reducer actions, the `chunk` frames and their server pacing, `Exchange.reply` and `Session.finalMessage`. A later change can remove them together with the protocol.

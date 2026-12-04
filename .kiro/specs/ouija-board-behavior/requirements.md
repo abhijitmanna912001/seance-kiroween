@@ -1,5 +1,7 @@
 # Requirements Document
 
+> **Amended by `spirit-voices` (Group 2).** The board now spells one word and the spirit's paragraph is no longer shown anywhere. Everything about the Poetic_Reply, the Poetic_Reveal and the "The board spelled:" label is **superseded**, with the text kept for the record: Glossary terms Poetic_Reply, Apparition_Text, Poetic_Reveal, Reveal_Word, Reveal_Interval, Reveal_Duration; Requirement 3 (list sizes and categories, now 12 categories with 8+ entries); Requirement 6 (the server still sends `chunk` frames, the client ignores them); Requirements 8.8 to 8.10; Requirement 10; Requirements 11.3 to 11.5 (the label is now a visually hidden prefix, and the word is shown large in the log); Requirement 14.2; Requirement 16 (Skip now finishes only the board sequence). The `lib/board` reveal modules and their tests are kept but unused. The board answer, the sequence, the timing of the planchette, cancellation and reduced motion are **not** changed.
+
 ## Introduction
 
 Today the planchette hops to every character of a 90 to 140 character spirit reply at 35 ms per character, which looks frantic. A real ouija board gives short answers, slowly. This feature splits each spirit reply into two layers. The first layer is a short Board_Answer that the planchette spells slowly: YES or NO for yes/no questions, one or two short words in the spirit's voice for other questions, and GOODBYE at closing. The second layer is the existing poetic reply. After the Board_Answer finishes, the client reveals the poetic reply word by word with a fade at its own calm pace, with no planchette movement. The client alone paces this reveal, so the server's per-chunk delay no longer affects what the user sees. YES and NO are chosen from a deterministic hash of the spirit, the question and the exchange count, so consecutive answers may repeat. Only word answers are protected from repeating the previous board answer. The feature also defines clean cancellation of all timers and the in-flight request.
@@ -12,12 +14,12 @@ The feature builds on `lib/board`, `lib/stream`, `lib/spirits`, `lib/session`, `
 - **Planchette**: The movable pointer on the Board that glides to a target and rests on it.
 - **Board_Answer**: The short answer the Planchette spells. It is either `YES`, `NO`, `GOODBYE`, or a Word_Answer.
 - **Word_Answer**: A Board_Answer of one or two words, containing only the letters A to Z and spaces, with a total length of at most 12 characters including spaces.
-- **Poetic_Reply**: The existing spirit reply text, 90 to 140 characters, streamed as chunk frames.
-- **Apparition_Text**: The fading text presentation of the Poetic_Reply, as rendered by the existing apparition text component.
-- **Poetic_Reveal**: The client-paced display of the Poetic_Reply, one word at a time, each word fading in.
-- **Reveal_Word**: A maximal run of non-whitespace characters of the Poetic_Reply. A Reveal_Word is complete once a whitespace character follows it or the done frame has been received.
-- **Reveal_Interval**: The time between the starts of two consecutive Reveal_Words, computed from Board_Timing.
-- **Reveal_Duration**: The time from the first Reveal_Word starting to fade in to the last Reveal_Word being fully faded in.
+- **Poetic_Reply**: *(superseded by `spirit-voices`, no longer rendered)* The existing spirit reply text, 90 to 140 characters, streamed as chunk frames.
+- **Apparition_Text**: *(superseded by `spirit-voices`, no longer rendered)* The fading text presentation of the Poetic_Reply, as rendered by the existing apparition text component.
+- **Poetic_Reveal**: *(superseded by `spirit-voices`, no longer rendered)* The client-paced display of the Poetic_Reply, one word at a time, each word fading in.
+- **Reveal_Word**: *(superseded by `spirit-voices`, no longer rendered)* A maximal run of non-whitespace characters of the Poetic_Reply. A Reveal_Word is complete once a whitespace character follows it or the done frame has been received.
+- **Reveal_Interval**: *(superseded by `spirit-voices`, no longer rendered)* The time between the starts of two consecutive Reveal_Words, computed from Board_Timing.
+- **Reveal_Duration**: *(superseded by `spirit-voices`, no longer rendered)* The time from the first Reveal_Word starting to fade in to the last Reveal_Word being fully faded in.
 - **Yes_No_Detector**: The pure function `isYesNoQuestion(question: string): boolean`.
 - **Answer_Selector**: The deterministic function that produces the Board_Answer from the spirit, the question, the exchange count, the session status and the Previous_Board_Answer.
 - **Normalized_Question**: The question text after trimming leading and trailing whitespace, converting to lowercase, removing every Unicode punctuation and symbol code point (general categories P and S), collapsing each run of whitespace to one space, and trimming again.
@@ -70,6 +72,8 @@ The feature builds on `lib/board`, `lib/stream`, `lib/spirits`, `lib/session`, `
 
 ### Requirement 3: Board answer for other questions
 
+> *Partly superseded by `spirit-voices` Requirement 5: the lists now cover 12 categories, with at least 8 entries each (10 for `generic`) and a one-entry `own-name` list. Criteria 3.2 and 3.5 are replaced.*
+
 **User Story:** As a seance participant, I want an open question answered with one or two eerie words, so that the board feels cryptic and in the spirit's voice.
 
 #### Acceptance Criteria
@@ -105,6 +109,8 @@ The feature builds on `lib/board`, `lib/stream`, `lib/spirits`, `lib/session`, `
 3. WHEN the Board_Answer is GOODBYE, THE Answer_Selector SHALL exempt it from the no-repeat rule of Requirement 4, per Requirement 4.3.
 
 ### Requirement 6: Board frame in the stream protocol
+
+> *Partly superseded by `spirit-voices` Requirement 10 (Route A): the `chunk` frames are still sent by the server and decoded, but the client ignores them. Criteria 6.5 to 6.7 about the board frame stay in force.*
 
 **User Story:** As a developer, I want the board answer carried as its own frame, so that the client can start the planchette before the poetic reply arrives.
 
@@ -142,9 +148,9 @@ The feature builds on `lib/board`, `lib/stream`, `lib/spirits`, `lib/session`, `
 5. THE Board SHALL complete the total Board_Answer sequence, from the Hesitation start to the Planchette resting on the last Planchette_Target, in at most Board_Answer_Max_Duration (8000 ms) for every Board_Answer (YES, NO, GOODBYE, or any Word_Answer of up to 12 characters including spaces), in both normal and Reduced_Motion modes.
 6. THE Board SHALL NOT count the GOODBYE hold before the drift-off in the duration of Requirement 8.5, because that hold begins after the Board_Answer is finished.
 7. THE Board_Timing SHALL NOT derive any Planchette or reveal timing from the server's per-chunk delay or from chunk arrival times.
-8. THE Board_Timing SHALL set Word_Interval, the base Reveal_Interval, to 280 ms, Word_Fade_Duration to 600 ms, and Max_Reveal_Duration to 8000 ms.
-9. THE Board_Timing SHALL set Reduced_Reveal_Duration to 500 ms, which is at most 1000 ms.
-10. THE Board_Timing SHALL export a pure function that computes the Reveal_Interval and the Reveal_Duration from the number of Reveal_Words, as defined in Requirement 10.3.
+8. *(Superseded by `spirit-voices`: the reveal is not rendered; the constants are kept, unused.)* THE Board_Timing SHALL set Word_Interval, the base Reveal_Interval, to 280 ms, Word_Fade_Duration to 600 ms, and Max_Reveal_Duration to 8000 ms.
+9. *(Superseded by `spirit-voices`: the reveal is not rendered; the constants are kept, unused.)* THE Board_Timing SHALL set Reduced_Reveal_Duration to 500 ms, which is at most 1000 ms.
+10. *(Superseded by `spirit-voices`: the reveal is not rendered; the constants are kept, unused.)* THE Board_Timing SHALL export a pure function that computes the Reveal_Interval and the Reveal_Duration from the number of Reveal_Words, as defined in Requirement 10.3.
 11. WHEN the nominal total of the Sequence_Timing (Glide 900 ms, Dwell 700 ms, the Word_Pause, and the Hesitation of 600 ms to 1200 ms) is at most 8000 ms, THE Board_Timing SHALL use the nominal values.
 12. WHEN the nominal total of the Sequence_Timing would exceed 8000 ms, THE Board_Timing SHALL scale the per-letter Glide, Dwell and Word_Pause down by one common factor, so that the total is at most 8000 ms.
 13. THE Board_Timing SHALL NOT scale the Glide below a minimum Glide of 250 ms, the Dwell below a minimum Dwell of 200 ms, or the Word_Pause below a minimum Word_Pause of 300 ms.
@@ -167,6 +173,8 @@ The feature builds on `lib/board`, `lib/stream`, `lib/spirits`, `lib/session`, `
 
 ### Requirement 10: Poetic reply after the board answer
 
+> *Superseded by `spirit-voices` Requirement 9: there is no Poetic_Reveal, so none of the criteria below apply. They are kept for the record.*
+
 **User Story:** As a seance participant, I want the poetic reply to appear slowly, word by word, after the board has spelled its answer, so that I read the short answer first and then the poem at a calm pace.
 
 #### Acceptance Criteria
@@ -188,6 +196,8 @@ The feature builds on `lib/board`, `lib/stream`, `lib/spirits`, `lib/session`, `
 15. WHEN the closing final segment's Board_Frame and chunk frames arrive while the reply's Poetic_Reveal is still in progress, THE Seance UI SHALL hold the final segment's Board_Answer and final text until the reply's Poetic_Reveal has finished or been skipped, SHALL then play the GOODBYE sequence, and SHALL then start the Poetic_Reveal of the final message (Requirement 10.13).
 
 ### Requirement 11: Persisting the board answer on the exchange
+
+> *Criteria 11.3 to 11.5 superseded by `spirit-voices` Requirement 7: the log shows the word, large, with a visually hidden "The board spelled: " prefix instead of a visible label. Criteria 11.1, 11.2 and 11.6 stay in force.*
 
 **User Story:** As a seance participant, I want the board answer saved with each exchange, so that the log and a page reload show what the board spelled.
 
@@ -222,6 +232,8 @@ The feature builds on `lib/board`, `lib/stream`, `lib/spirits`, `lib/session`, `
 
 ### Requirement 14: Accessibility
 
+> *Criterion 14.2 superseded by `spirit-voices` Requirement 8: the label is visually hidden. Criteria 14.1 and 14.3 stay in force.*
+
 **User Story:** As a keyboard or screen reader user, I want to know what the board spelled, so that I do not depend on watching the planchette.
 
 #### Acceptance Criteria
@@ -247,6 +259,8 @@ The feature builds on `lib/board`, `lib/stream`, `lib/spirits`, `lib/session`, `
 9. WHEN a Skip occurs, THE Turn_Cancellation_Scope SHALL cancel every pending Planchette timer, Planchette animation and Reveal_Timer by the same timer-cancellation as in Requirements 15.1 and 15.2, and SHALL NOT abort the in-flight stream request.
 
 ### Requirement 16: Skipping the spelling and the reveal
+
+> *Superseded by `spirit-voices` Requirement 9.4: Skip finishes the board sequence only, because no reply is revealed. Criteria about showing buffered reveal words no longer apply.*
 
 **User Story:** As a seance participant, I want to skip the slow spelling and the word-by-word reveal, so that I can read the answer at once when I do not want to wait.
 

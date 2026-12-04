@@ -48,6 +48,9 @@ function value(veil: number, withTurn: boolean): SeanceStreamValue {
     error: null,
     refreshNotice: null,
     turn: withTurn ? createTurnScope() : null,
+    answerPhase: withTurn ? "spelling" : "none",
+    goodbyeDone: false,
+    markAnswerFinished: () => {},
     ask: async () => {},
   }
 }

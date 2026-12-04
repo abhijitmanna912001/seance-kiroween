@@ -1,6 +1,6 @@
 # Séance
  
-A haunted spirit board that lives in your browser. Pick a spirit, ask a question, and watch the planchette glide across the board to spell a short answer. Then the spirit speaks, word by word, in a poetic reply. Every question you ask thins the veil. The tenth one closes the séance.
+A haunted spirit board that lives in your browser. Pick a spirit, ask a question, and watch the planchette glide across the board to spell one short word, and nothing more. The spirit does not explain itself. Every question you ask thins the veil. The tenth one closes the séance.
  
 **Live:** https://seance-kiroween.fly.dev
 
@@ -24,21 +24,21 @@ Built for Kiroween 2026 (Costume Contest category) with Kiro's spec-driven workf
  
 ## What you can do
  
-- **Choose a spirit.** Morwenna Ashgrove (Cornwall, 1693), Ambrose Vane (London, 1888) or Lucinda Voss (New Orleans, 1927). Each has her or his own voice and replies.
-- **Ask the board.** Yes/no questions get YES or NO. Other questions get one or two words, chosen by what you asked (a warning, a place, a time, a person). The planchette hesitates, glides and dwells on each letter before the reply appears.
+- **Choose a spirit.** Morwenna Ashgrove (Cornwall, 1693), Ambrose Vane (London, 1888) or Lucinda Voss (New Orleans, 1927). Each answers in a voice of her or his own.
+- **Ask the board.** Yes/no questions get YES or NO, and "Is anyone there?" is always YES while "Can I leave?" is always NO. Other questions get one or two words chosen by what you asked: a threat, a reason, a method, a warning, a place, a time or a person. Ask the spirit's name and it spells its own. Chat slang such as `u` and `ur` is understood. The planchette hesitates, glides and dwells on each letter, and the word then appears, large, in the Spirit Log with your question and the spirit's name.
 - **Watch the veil.** It starts at 100 and drops by 10 per question. As it thins, the page darkens at the edges, the board glow flickers faster, and the room sounds change.
-- **Say goodbye.** The tenth question closes the séance. The board spells GOODBYE and the veil falls.
+- **Say goodbye.** The tenth question closes the séance. The board spells GOODBYE, the veil falls, and a plain line next to the back link says the séance has ended.
 - **Skip ahead.** Click the board, press Escape, or use the Skip button to jump to the end of the answer.
 - **Turn sound on.** It is off by default. Open the speaker toggle for a drone, creaks, a scraping planchette, chimes and a heartbeat, all synthesised in the browser with Web Audio. There are no audio files.
  
-No account and no API key. The replies come from a local, deterministic spirit engine, not from a language model at runtime.
+No account and no API key. The answers come from local, deterministic code, not from a language model at runtime.
  
 ## Run it locally
  
 ```bash
 npm install
 npm run dev        # http://localhost:3000
-npm test           # 46 test files, 328 tests
+npm test           # 51 test files, 413 tests
 npm run typecheck
 npm run lint
 npm run build
@@ -49,8 +49,8 @@ Node 22 is what the Docker image uses.
 ## How it works
  
 - **Routes.** `/` is the spirit picker. Choosing one calls `POST /api/session` and opens `/seance`. Questions go to `POST /api/ask`.
-- **Streaming.** `/api/ask` answers with newline-delimited JSON frames: `board` (the short spelled answer), then `chunk` frames (the poetic reply), then `done`. A closing question adds a second `board` frame for GOODBYE after `done`.
-- **Board logic.** `lib/board` holds the pure parts: answer selection (a stable hash of spirit, question and exchange count), the timing model, the sequence builder and the reveal schedule. A turn scope handles skip and cancel cleanly.
+- **Streaming.** `/api/ask` answers with newline-delimited JSON frames: `board` (the short spelled answer), then `chunk` frames, then `done`. A closing question adds a second `board` frame for GOODBYE after `done`. The client ignores the `chunk` frames (see the honest notes).
+- **Board logic.** `lib/board` holds the pure parts: answer selection (a stable hash of spirit, question and exchange count), the timing model and the sequence builder. A turn scope handles skip and cancel cleanly.
 - **Sound.** `lib/sound` maps board and veil events to sounds; the engine owns the Web Audio nodes (master gain capped at 0.3, a limiter, a generated reverb, stick-slip scrape, stereo pan that follows the planchette, and "dead air" ducking during hesitations).
 - **Atmosphere.** `lib/atmosphere` maps the veil to one vignette and one flicker, driven by CSS custom properties. No per-frame React state.
 - **Sessions** live in server memory (up to 50 exchanges, one hour idle expiry). A redeploy clears them.
@@ -59,15 +59,15 @@ Stack: Next.js 16 with Cache Components, React 19, Tailwind v4, shadcn/ui on Bas
  
 ## Accessibility
  
-- Reduced motion turns off the flicker and glide and shortens the reveal.
-- The answer is announced through a live region.
+- Reduced motion turns off the flicker and the glide.
+- The answer, and the closing line, are announced through a live region. The visible "The board spelled" label is gone; the word is read as a word, with a hidden prefix, not letter by letter.
 - Contrast pairings are checked by tests, including the label nearest the vignette.
 - The flicker stays under three brightness changes per second.
 - Sound is opt-in and remembered per browser.
  
 ## Built with Kiro
  
-The project is organised around four specs in `.kiro/specs/`, each with `requirements.md`, `design.md` and `tasks.md` (about 5,400 lines in total):
+The project is organised around five specs in `.kiro/specs/`, each with `requirements.md`, `design.md` and `tasks.md` (several thousand lines in total):
  
 | Spec | What it covers |
 | --- | --- |
@@ -75,6 +75,7 @@ The project is organised around four specs in `.kiro/specs/`, each with `require
 | `ouija-board-behavior` | The board answer flow, timing, skip and the closing |
 | `seance-sound-design` | The Web Audio engine, voices, atmosphere, caps and limits |
 | `haunting-atmosphere` | The veil-driven vignette and flicker |
+| `spirit-voices` | Answers that fit the question, one word and no paragraph, a darker theme |
  
 Five steering files in `.kiro/steering/` (`product`, `tech`, `structure`, `motion`, `seance-conventions`) carry the project's rules: Cache Components, the React Compiler rules (no `useMemo` or `useCallback`, no refs read in render), the motion budget and the testing conventions. They were rewritten late in the project to match the code, after an audit found day-one text that was no longer true.
  
@@ -88,6 +89,8 @@ Five steering files in `.kiro/steering/` (`product`, `tech`, `structure`, `motio
 ### Honest notes
  
 - The first version of the board was built interactively before `ouija-board-behavior` existed; that spec then replaced its behaviour.
+- **The paragraph path is kept but unused.** The spirit's poetic reply no longer shows anywhere. The code that rendered it (the `PoeticReveal` reveal, the `lib/board/reveal*.ts` schedule and its timing constants) is kept in the repo and tested, but no component uses it. The server still streams `chunk` frames for the reply and the farewell, and the client drops them. Removing all of it, protocol included, is a separate change.
+- **The word tick no longer plays.** The optional quiet tick per revealed word was fired by that reveal. The sound engine can still play it (`playWordTick`), but nothing asks it to. Every other sound is unchanged, including the "dead air" duck during hesitations.
 - The React Compiler is not enabled in `next.config.ts`. The code follows its rules and ESLint enforces them.
 - I tried a save hook that runs the typecheck and related tests, but Kiro did not trigger it, so the repo has no hooks. No MCP servers are used.
  

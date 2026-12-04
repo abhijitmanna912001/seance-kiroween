@@ -19,7 +19,7 @@ export function SpiritLogShell({
   recordedCount,
   children,
 }: SpiritLogShellProps) {
-  const { state, dispatch } = useSeanceStream()
+  const { state, dispatch, answerPhase } = useSeanceStream()
   const live = visibleLiveExchange(state, recordedIds)
 
   useLayoutEffect(() => {
@@ -27,7 +27,13 @@ export function SpiritLogShell({
   }, [dispatch, recordedIds])
 
   return (
-    <div className="flex flex-col gap-3">
+    // `data-live` and `data-pending` drive the newest word: it stays invisible
+    // while the planchette is still spelling it (see ExchangeCard).
+    <div
+      className="group/log flex flex-col gap-3"
+      data-live={live ? "true" : "false"}
+      data-pending={answerPhase === "spelling" ? "true" : "false"}
+    >
       {live ? <LiveExchangeRow live={live} /> : null}
       {recordedCount === 0 && !live ? (
         <p className="flex items-center gap-2 text-sm text-muted-foreground">

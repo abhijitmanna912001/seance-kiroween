@@ -1,5 +1,7 @@
 # Requirements Document
 
+> **Superseded by `spirit-voices` (Requirement 9 and `design.md` section 2, Route A):** the poetic reply is no longer rendered, so `PoeticReveal` is gone and the word tick no longer plays. `playWordTick` and the `word` event stay in the engine and keep their tests, dormant. The dead-air duck is unaffected (it is keyed to hesitation voices from the board sequence). Items below that mention `PoeticReveal`, the Poetic_Reveal, `onWordRevealed` or the word tick are marked *superseded*.
+
 ## Introduction
 
 Séance sound design adds an optional, fully synthesized soundscape to the existing Séance app (see `.kiro/specs/seance-haunted-app`). All sound is generated with the Web Audio API in a small client-only module. The feature ships no audio files and adds no dependencies. Sound is off by default and the app works the same without it.
@@ -19,7 +21,7 @@ The feature reuses the signals that already exist and changes none of the server
 
 One question plays in this order: a short board answer (hesitate, then a glide and a dwell per letter with word pauses between words, then rest), then the poetic reply revealed word by word. The closing exchange plays the reply sequence, then the reply reveal, then a GOODBYE sequence followed by a drift-off, then the final text.
 
-The stream protocol, the Session_Store and the API route handlers are not changed. The board and sequence modules (`driver.ts`, `sequence.ts`, `timing.ts`, `turn-scope.ts`, `reveal-schedule.ts`) are not changed either. Sound code learns about board events from the `BoardActuator` callbacks that `OuijaBoard` already implements, and about skip and cancel from the `TurnScope`. The only permitted addition outside the sound modules is a read-only, optional `onWordRevealed` callback on `PoeticReveal`, used for the optional word tick.
+The stream protocol, the Session_Store and the API route handlers are not changed. The board and sequence modules (`driver.ts`, `sequence.ts`, `timing.ts`, `turn-scope.ts`, `reveal-schedule.ts`) are not changed either. Sound code learns about board events from the `BoardActuator` callbacks that `OuijaBoard` already implements, and about skip and cancel from the `TurnScope`. The only permitted addition outside the sound modules is a read-only, optional `onWordRevealed` callback on `PoeticReveal`, used for the optional word tick. *(Superseded: `PoeticReveal` was removed, so this callback no longer exists.)*
 
 Assumption: browsers block audio before a gesture, so a stored preference of "on" is restored after load but starts no audio and shows the Sound_Toggle as not pressed until the first User_Gesture of any kind. That first gesture starts the audio and flips the Sound_Toggle to pressed. A reload therefore never shows the Sound_Toggle as "on" while the page is silent.
 
@@ -35,7 +37,7 @@ Assumption: the AudioContext is created and resumed synchronously inside the ges
 - **Final_Message**: The authored closing text of a Spirit, revealed on the Board when the session closes.
 - **Board_Driver**: The module `lib/board/driver.ts`. Its `createBoardSequenceDriver` plays a Board_Sequence and calls the BoardActuator.
 - **Board_Sequence**: The short board answer of one question: a hesitation, then a glide and a dwell per letter with word pauses between words, then rest. The planchette stays on its last letter.
-- **Poetic_Reveal**: The word-by-word reveal of the reply text (and of the final text) by the `PoeticReveal` component.
+- **Poetic_Reveal** *(superseded: no longer rendered)*: The word-by-word reveal of the reply text (and of the final text) by the `PoeticReveal` component.
 - **Turn_Scope**: The `TurnScope` of one question. `skip()` finishes the Board_Sequence and the Poetic_Reveal at once. `cancel()` stops everything and aborts the scope's signal.
 - **Board_Event**: One report from the board code to the sound code: hesitate, glide, glow, drift-off or word.
 - **Sound_Provider**: The client React context provider that owns the Sound_Preference, the Audio_Active state, the page-level gesture listeners, the creation of the AudioContext and the lazy loading of the Audio_Engine.
@@ -144,7 +146,7 @@ Assumption: the AudioContext is created and resumed synchronously inside the ges
 3. WHEN `moveTo` is called with a `durationMs` of 0 or without one (the settle after a Skip, or any move under reduced motion), THE Audio_Engine SHALL play no slide.
 4. WHEN the Board_Driver calls `glow(key, durationMs)`, THE Audio_Engine SHALL play one chime, audible on small speakers, whose length equals `durationMs`, at least 20 ms and at most `DWELL_MS` (700 ms), and `DWELL_MS` when `durationMs` is omitted.
 5. THE Seance_App SHALL report no Board_Event for a word pause and none for the rest event that ends a Board_Sequence, so those play no sound.
-6. WHERE the optional word tick is implemented, WHEN the Poetic_Reveal shows a word through its reveal loop, THE Audio_Engine SHALL play one word tick of 60 ms or less, and SHALL skip a word tick that would start less than `WORD_TICK_MIN_GAP_MS` (80 ms) after the previous one. Words shown at once by a Skip, or by a reveal mounted after a Skip, SHALL play no word tick.
+6. *(Superseded by `spirit-voices`: no reveal loop runs, so no word tick plays. The engine capability and its tests remain.)* WHERE the optional word tick is implemented, WHEN the Poetic_Reveal shows a word through its reveal loop, THE Audio_Engine SHALL play one word tick of 60 ms or less, and SHALL skip a word tick that would start less than `WORD_TICK_MIN_GAP_MS` (80 ms) after the previous one. Words shown at once by a Skip, or by a reveal mounted after a Skip, SHALL play no word tick.
 7. THE Audio_Engine SHALL set the peak gain of each word tick below the peak gain of each chime, and the peak gain of each chime below the peak gain of each slide and each hesitation creak.
 8. WHILE the number of playing Event_Sounds is equal to or greater than the Event_Sound_Cap, THE Audio_Engine SHALL skip new Event_Sounds until the number falls below the Event_Sound_Cap.
 9. WHEN the Seance_Screen shows stored text with no Turn_Scope (a reloaded session), THE Seance_App SHALL report no Board_Event, so no Event_Sound plays.

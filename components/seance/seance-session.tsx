@@ -4,6 +4,7 @@ import { redirect } from "next/navigation"
 import { connection } from "next/server"
 import { ApparitionFallback } from "@/components/seance/apparition-fallback"
 import { Board } from "@/components/seance/board"
+import { SeanceHeader } from "@/components/seance/seance-header"
 import { SeanceLayout } from "@/components/seance/seance-layout"
 import { SeanceAtmosphere } from "@/components/seance/seance-atmosphere"
 import { QuestionForm } from "@/components/seance/question-form"
@@ -13,6 +14,7 @@ import {
   ConnectedVeilMeter,
 } from "@/components/seance/seance-connected"
 import { SeanceStateBoundary } from "@/components/seance/seance-state-boundary"
+import { SeanceStatusLine } from "@/components/seance/seance-status-line"
 import { SpiritLog } from "@/components/seance/spirit-log"
 import { SESSION_COOKIE_NAME } from "@/lib/session/cookie"
 import { buildInitialState } from "@/lib/session/initial-state"
@@ -37,6 +39,7 @@ export async function SeanceSession() {
     <SeanceStateBoundary>
       <SeanceClient initial={buildInitialState(session, spirit)}>
         <SeanceAtmosphere />
+        <SeanceHeader status={<SeanceStatusLine />} />
         <SeanceLayout
           main={
             <>

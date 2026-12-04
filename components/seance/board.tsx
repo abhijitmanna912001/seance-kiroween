@@ -2,56 +2,31 @@
 
 import { useState } from "react"
 
-import { ApparitionText } from "@/components/seance/apparition-text"
 import { OuijaBoard } from "@/components/seance/ouija-board"
-import { PoeticReveal } from "@/components/seance/poetic-reveal"
 import { useSoundEngineEvents } from "@/components/sound/use-sound-engine-events"
 import { useSeanceStream } from "@/components/seance/seance-stream-context"
 import { BOARD_SPELLED_PREFIX } from "@/lib/board/answer"
 import { boardPhase, veilAtmosphere } from "@/lib/board/atmosphere"
-import type { TurnScope } from "@/lib/board/turn-scope"
+import { FAREWELL_TEXT, farewellVisible } from "@/lib/board/farewell"
 import type { LiveExchange } from "@/lib/stream/live-exchange"
 
-/** Progress of the stages of one question. Reset whenever `turn` changes. */
-interface Progress {
-  turn: TurnScope | null
-  /** Changes with every turn: the key that remounts the reveals. */
-  id: number
-  /** The reply's Planchette_Sequence finished (played out or skipped). */
-  boardFinished: boolean
-  /** The reply's Poetic_Reveal finished (played out or skipped). */
-  replyDone: boolean
-  /** The GOODBYE sequence finished (closing exchange only). */
-  finalBoardFinished: boolean
-  /** The final text's Poetic_Reveal finished. */
-  finalDone: boolean
-}
-
-const FRESH: Omit<Progress, "turn" | "id"> = {
-  boardFinished: false,
-  replyDone: false,
-  finalBoardFinished: false,
-  finalDone: false,
-}
-
+/**
+ * Announces a finished board answer to assistive technology. Visually hidden:
+ * sighted users see the word in the Spirit Log, not a label.
+ */
 function BoardSpelled({ answer }: { answer: string }) {
-  return (
-    <p className="font-mono text-sm tracking-normal text-muted-foreground">
-      {`${BOARD_SPELLED_PREFIX}${answer}`}
-    </p>
-  )
+  return <p className="sr-only">{`${BOARD_SPELLED_PREFIX}${answer}`}</p>
 }
 
 /**
  * The spirit board. The ouija face is decorative and hidden from assistive
  * technology. The message area below it is the only aria-live region on the
- * screen and holds the real reply text, which stays readable at every veil
- * level: the haunting effects never touch it.
+ * screen. It holds the visually hidden announcements: what the board spelled
+ * (for the reply and for GOODBYE) and, once the séance is over, the plain
+ * farewell line. The spirit's paragraph is not rendered anywhere.
  *
- * Stages of a question: board sequence, then the reply's word reveal. For a
- * closing exchange the final board answer (GOODBYE) and the final text are
- * held until the reply reveal is done, then GOODBYE plays, then the final
- * text is revealed.
+ * Stages of a question: the board spells the answer. For a closing exchange
+ * GOODBYE is held until the reply's answer is done, then it plays.
  */
 export function Board() {
   const {
@@ -63,64 +38,50 @@ export function Board() {
     sessionStatus,
     veilThickness,
     turn,
+    answerPhase,
+    goodbyeDone,
+    markAnswerFinished,
   } = useSeanceStream()
-  const [progress, setProgress] = useState<Progress>({
-    turn: null,
-    id: 0,
-    ...FRESH,
-  })
-  // The last live exchange, kept after the log takes over so a reveal that
-  // is still running does not vanish when the exchange is recorded.
+  // The last live exchange, kept after the log takes over so the board keeps
+  // its answer while the stored entry replaces the live row.
   const [lastLive, setLastLive] = useState<LiveExchange | null>(null)
   if (state.live && state.live !== lastLive) setLastLive(state.live)
 
-  // A new turn starts every stage from scratch (derived during render).
-  const fresh = progress.turn !== turn
-  const p: Progress = fresh ? { turn, id: progress.id + 1, ...FRESH } : progress
-  if (fresh) setProgress(p)
-
-  function patch(change: Partial<Progress>) {
-    setProgress((prev) => (prev.turn === turn ? { ...prev, ...change } : prev))
-  }
-
-  // A failed stream drops its partial reply. A done one stays until replaced.
+  // A failed stream drops its live exchange. A done one stays until replaced.
   const shown =
     state.live ?? (lastLive?.phase === "reconciling" ? lastLive : null)
-  const reply = shown?.reply ?? ""
   const replyAnswer = shown?.boardAnswer ?? null
-  const replyComplete = shown !== null && shown.phase !== "streaming"
-  // Nothing to reveal for an empty finished reply, so nothing to wait for.
-  const replyDone = p.replyDone || (replyComplete && reply.trim().length === 0)
-  const replyCanStart = p.boardFinished || replyAnswer === null
+  // Done when the sequence finished, or when the exchange completed without a
+  // valid answer, so nothing is left to wait for.
+  const replyFinished =
+    answerPhase === "done" ||
+    (answerPhase === "none" && shown !== null && shown.phase !== "streaming")
 
-  // On reload of a closing or closed Session the full message is stored.
-  const finalText = state.finalText || (initial.finalMessage ?? "")
   const finalAnswer = state.finalBoardAnswer
-  // The final board answer is held until the reply reveal is done.
-  const finalAnswerReleased = replyDone ? finalAnswer : null
-  const finalCanStart = finalAnswer !== null ? p.finalBoardFinished : replyDone
-  const finalComplete = !busy
+  // The final board answer is held until the reply's answer is done.
+  const finalAnswerReleased = replyFinished ? finalAnswer : null
+  const playingFinal = finalAnswerReleased !== null
+  const sequenceAnswer = finalAnswerReleased ?? replyAnswer
+  const sequenceActive = playingFinal
+    ? !goodbyeDone
+    : replyAnswer !== null && !replyFinished
+  const active = turn !== null && sequenceActive
 
-  const hasText = reply.length > 0 || finalText.length > 0
   const streaming = busy || state.live?.phase === "streaming"
   const levels = veilAtmosphere(veilThickness)
   const phase = boardPhase(sessionStatus, veilThickness)
+  const farewell = farewellVisible({
+    sessionStatus,
+    initialStatus: initial.status,
+    goodbyeDone,
+  })
+  const hasAnswer = replyAnswer !== null || finalAnswer !== null
   const { reportBoardEvent } = useSoundEngineEvents({
     veilThickness,
     closing: phase === "closing",
     closed: phase === "closed",
     turn,
   })
-
-  const sequenceAnswer = finalAnswerReleased ?? replyAnswer
-  const playingFinal = finalAnswerReleased !== null
-  const sequenceActive = playingFinal
-    ? !p.finalBoardFinished
-    : replyAnswer !== null && !p.boardFinished
-  const revealActive =
-    (reply.trim().length > 0 && !replyDone) ||
-    (replyDone && finalText.length > 0 && !p.finalDone)
-  const active = turn !== null && (sequenceActive || revealActive)
 
   return (
     <section
@@ -137,11 +98,7 @@ export function Board() {
         boardAnswer={sequenceAnswer}
         active={active}
         onSequenceFinished={() =>
-          patch(
-            playingFinal
-              ? { finalBoardFinished: true }
-              : { boardFinished: true }
-          )
+          markAnswerFinished(playingFinal ? "goodbye" : "reply")
         }
         phase={phase}
         levels={levels}
@@ -154,40 +111,14 @@ export function Board() {
         aria-busy={streaming}
         className="mx-auto flex min-h-14 w-full max-w-[62ch] flex-col gap-2 px-1 pb-1 font-heading text-lg leading-relaxed tracking-wide sm:text-xl"
       >
-        {replyAnswer !== null && p.boardFinished ? (
+        {replyAnswer !== null && answerPhase === "done" ? (
           <BoardSpelled answer={replyAnswer} />
         ) : null}
-        {reply && turn ? (
-          <PoeticReveal
-            key={`reply-${p.id}`}
-            text={reply}
-            complete={replyComplete}
-            canStart={replyCanStart}
-            reducedMotion={reducedMotion}
-            scope={turn}
-            onRevealFinished={() => patch({ replyDone: true })}
-          />
-        ) : null}
-        {finalAnswer !== null && p.finalBoardFinished ? (
+        {finalAnswer !== null && goodbyeDone ? (
           <BoardSpelled answer={finalAnswer} />
         ) : null}
-        {finalText ? (
-          turn ? (
-            <PoeticReveal
-              key={`final-${p.id}`}
-              text={finalText}
-              complete={finalComplete}
-              canStart={finalCanStart}
-              reducedMotion={reducedMotion}
-              scope={turn}
-              onRevealFinished={() => patch({ finalDone: true })}
-              className="text-glow italic"
-            />
-          ) : (
-            <ApparitionText text={finalText} className="text-glow italic" />
-          )
-        ) : null}
-        {!hasText && !error ? (
+        {farewell ? <p className="sr-only">{FAREWELL_TEXT}</p> : null}
+        {!hasAnswer && !error && !farewell ? (
           <p className="text-sm text-muted-foreground">
             The board waits in silence.
           </p>

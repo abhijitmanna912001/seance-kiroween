@@ -1,5 +1,7 @@
 # Implementation Plan: Séance Sound Design
 
+> **Superseded by `spirit-voices` (Requirement 9 and `design.md` section 2, Route A):** the poetic reply is no longer rendered, so `PoeticReveal` is gone and the word tick no longer plays. `playWordTick` and the `word` event stay in the engine and keep their tests, dormant. The dead-air duck is unaffected (it is keyed to hesitation voices from the board sequence).
+
 ## Overview
 
 Implementation is bottom-up and in TypeScript, with no new dependencies. First the pure `lib/sound/mapping.ts` module, then the Web Audio `lib/sound/engine.ts`, then the client-side `SoundProvider`, `useSoundEngineEvents` hook and `SoundToggle`, and finally the wiring into `app/layout.tsx`, both page headers, the spirit picker, `OuijaBoard`, `Board` and, for the optional word tick, `PoeticReveal`. Each step ends with its code connected to what came before.
@@ -155,7 +157,7 @@ Colors come from theme tokens only, and the Next.js docs in `node_modules/next/d
     - Call `useSoundEngineEvents({ veilThickness, closing: phase === "closing", turn })` and pass the returned `reportBoardEvent` to `OuijaBoard`; reloading a `closed` session (no `turn`) reports no board event and plays no swell, heartbeat or creak
     - _Requirements: 4.6, 5.5, 5.9, 6.4, 7.1, 7.3_
 
-  - [ ]* 5.6 Add the optional word tick
+  - [ ]* 5.6 Add the optional word tick *(superseded by `spirit-voices`: `PoeticReveal` was removed, this task is closed as not applicable)*
     - In `components/seance/poetic-reveal.tsx` add the optional prop `onWordRevealed?: () => void`, store it in the existing `latest` ref effect and call it from the `onReveal` callback passed to `startRevealLoop`, once per newly shown word; no change to timing, gating or state
     - In `components/seance/board.tsx` pass `() => reportBoardEvent({ type: "word" })` to both `PoeticReveal` elements
     - _Requirements: 5.6, 5.10, 7.6, 14.2_

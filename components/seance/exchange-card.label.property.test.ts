@@ -1,5 +1,6 @@
-// Feature: ouija-board-behavior, Property 16: The "board spelled" label renders for exactly the Exchanges that have one
-// **Validates: Requirements 11.3, 11.4, 11.5**
+// Feature: spirit-voices (was ouija-board-behavior Property 16): the Spirit Log
+// shows the question, the spirit and one board word, and nothing else.
+// **Validates: Requirements 7.1, 7.2, 7.3, 7.5, 8.3, 8.5 (spirit-voices)**
 import * as fc from "fast-check"
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
@@ -11,8 +12,9 @@ import { BOARD_SPELLED_PREFIX } from "@/lib/board/answer"
 import type { Exchange } from "@/lib/session/types"
 
 const NUM_RUNS = 25
+const PARAGRAPH_MARK = "PARAGRAPH-MARK-"
 
-// Free text that never contains the label prefix, so label counting is exact.
+// Free text that never contains the label prefix, so counting is exact.
 const plainText = fc
   .string({ maxLength: 40 })
   .filter((s) => !s.includes(BOARD_SPELLED_PREFIX))
@@ -37,15 +39,15 @@ const caseArb = (id: number): fc.Arbitrary<Case> =>
   fc
     .record({
       question: plainText,
-      reply: plainText,
       answer: fc.oneof(answerArb, legacyArb),
     })
-    .map(({ question, reply, answer }) => ({
+    .map(({ question, answer }) => ({
       answer,
       exchange: {
         id: `ex-${id}`,
         question,
-        reply,
+        // The stored paragraph must never reach the markup.
+        reply: `${PARAGRAPH_MARK}${id}`,
         spiritId: "spirit",
         timestamp: id,
         // Legacy shapes (null, "") are tolerated at runtime by the component.
@@ -65,10 +67,15 @@ function parse(html: string): HTMLElement {
   return root
 }
 
-function labels(root: ParentNode): string[] {
-  return Array.from(root.querySelectorAll("p"))
-    .map((p) => p.textContent ?? "")
-    .filter((t) => t.startsWith(BOARD_SPELLED_PREFIX))
+function words(root: ParentNode): HTMLElement[] {
+  return Array.from(root.querySelectorAll<HTMLElement>("[data-board-word]"))
+}
+
+/** Text a sighted user can see: everything except sr-only elements. */
+function visibleText(root: HTMLElement): string {
+  const clone = root.cloneNode(true) as HTMLElement
+  clone.querySelectorAll(".sr-only").forEach((el) => el.remove())
+  return clone.textContent ?? ""
 }
 
 function renderList(exchanges: Exchange[]): string {
@@ -81,7 +88,7 @@ function renderCard(
   c: Exchange,
   override?: { omit: true } | { value: string | null | undefined }
 ): string {
-  const base = { question: c.question, reply: c.reply, spiritName: "Spirit" }
+  const base = { question: c.question, spiritName: "Spirit" }
   const props =
     override && "omit" in override
       ? base
@@ -89,44 +96,72 @@ function renderCard(
   return renderToStaticMarkup(createElement(ExchangeCard, props))
 }
 
-describe("Property 16: board spelled label", () => {
-  it("SpiritLogList renders the label for exactly the exchanges with a non-empty boardAnswer", () => {
+describe("board word in the Spirit Log", () => {
+  it("SpiritLogList shows the word for exactly the exchanges with a non-empty boardAnswer, and never the paragraph", () => {
     fc.assert(
       fc.property(casesArb, (cases) => {
-        const root = parse(renderList(cases.map((c) => c.exchange)))
+        const html = renderList(cases.map((c) => c.exchange))
+        expect(html).not.toContain(PARAGRAPH_MARK)
+        const root = parse(html)
         const items = Array.from(root.querySelectorAll("li"))
         expect(items).toHaveLength(cases.length)
 
         // The list renders newest first.
         const ordered = [...cases].reverse()
         ordered.forEach((c, i) => {
-          const found = labels(items[i])
+          const found = words(items[i])
           if (hasAnswer(c.answer)) {
+            expect(found).toHaveLength(1)
             // textContent comparison proves HTML escaping round-trips.
-            expect(found).toEqual([`${BOARD_SPELLED_PREFIX}${c.answer}`])
+            expect(found[0].textContent).toBe(
+              `${BOARD_SPELLED_PREFIX}${c.answer}`
+            )
           } else {
-            expect(found).toEqual([])
+            expect(found).toHaveLength(0)
           }
         })
 
         const expected = cases.filter((c) => hasAnswer(c.answer)).length
-        expect(labels(root)).toHaveLength(expected)
+        expect(words(root)).toHaveLength(expected)
       }),
       { numRuns: NUM_RUNS }
     )
   })
 
-  it("ExchangeCard renders the label once, escaped, only for a non-empty boardAnswer", () => {
+  it("only the newest stored entry is marked latest", () => {
+    fc.assert(
+      fc.property(casesArb, (cases) => {
+        const root = parse(renderList(cases.map((c) => c.exchange)))
+        const items = Array.from(root.querySelectorAll("li"))
+        const ordered = [...cases].reverse()
+        ordered.forEach((c, i) => {
+          if (!hasAnswer(c.answer)) return
+          const marker = words(items[i])[0].getAttribute("data-latest")
+          expect(marker).toBe(i === 0 ? "recorded" : null)
+        })
+      }),
+      { numRuns: NUM_RUNS }
+    )
+  })
+
+  it("names the word for assistive technology and shows no visible label", () => {
     fc.assert(
       fc.property(caseArb(0), (c) => {
         const html = renderCard(c.exchange)
-        const found = labels(parse(html))
+        const root = parse(html)
+        expect(root.querySelector("b")).toBeNull()
+        expect(visibleText(root)).not.toContain("The board spelled")
         if (hasAnswer(c.answer)) {
-          expect(found).toEqual([`${BOARD_SPELLED_PREFIX}${c.answer}`])
-          // No raw markup from the answer leaks into the HTML.
-          expect(parse(html).querySelector("b")).toBeNull()
+          const [word] = words(root)
+          const prefix = word.querySelector("span.sr-only")
+          expect(prefix?.textContent).toBe(BOARD_SPELLED_PREFIX)
+          // The word is one text node after the hidden prefix: letter spacing
+          // is CSS only, so it is read as a word, not letter by letter.
+          expect(word.childNodes).toHaveLength(2)
+          expect(word.lastChild?.textContent).toBe(c.answer)
+          expect(word.className).toContain("tracking-")
         } else {
-          expect(found).toEqual([])
+          expect(words(root)).toHaveLength(0)
         }
       }),
       { numRuns: NUM_RUNS }
