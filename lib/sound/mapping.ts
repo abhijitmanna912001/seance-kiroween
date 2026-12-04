@@ -1,5 +1,6 @@
 import { clampVeil } from "@/lib/board/atmosphere"
 import { BOARD_WIDTH } from "@/lib/board/layout"
+import { DREAD_TUNING } from "@/lib/sound/dread-tuning"
 
 /** Master_Gain_Cap. Master gain never exceeds this. */
 export const MASTER_GAIN_CAP = 0.3
@@ -166,4 +167,90 @@ export function scrapeSchedule(
       (SCRAPE_SEGMENT_MS_MAX - SCRAPE_SEGMENT_MS_MIN) * random()
   }
   return steps
+}
+
+// ---- Dread (pure) ------------------------------------------------------------
+// Every constant is in DREAD_TUNING (lib/sound/dread-tuning.ts).
+
+function clamp01(value: number): number {
+  if (!Number.isFinite(value)) return 0
+  return Math.min(Math.max(value, 0), 1)
+}
+
+/**
+ * Dread from 0 (veil 100) to 1 (veil 0). Pure and monotone: a thinner veil
+ * never lowers it. `NaN` counts as a full veil, as in `soundMapping`. Other
+ * values go through `clampVeil`, so the result is always finite in [0, 1].
+ */
+export function dreadFromVeil(veilThickness: number): number {
+  const veil = clampVeil(Number.isNaN(veilThickness) ? 100 : veilThickness)
+  const linear = (100 - veil) / 100
+  return clamp01(linear ** DREAD_TUNING.curve.DREAD_CURVE_EXPONENT)
+}
+
+/** Beat rate of the two main drone oscillators, in Hz. */
+export function droneBeatHz(dread: number): number {
+  const { DRONE_BEAT_HZ_MIN, DRONE_BEAT_HZ_MAX } = DREAD_TUNING.drone
+  return (
+    DRONE_BEAT_HZ_MIN + (DRONE_BEAT_HZ_MAX - DRONE_BEAT_HZ_MIN) * clamp01(dread)
+  )
+}
+
+/** A minor second is one equal-tempered semitone. */
+const MINOR_SECOND_RATIO = 2 ** (1 / 12)
+
+export interface DroneFrequencies {
+  lowHz: number
+  highHz: number
+  minorSecondHz: number
+}
+
+/** Frequencies of the three drone oscillators, all within 50 to 60 Hz. */
+export function droneFrequencies(dread: number): DroneFrequencies {
+  const base = DREAD_TUNING.drone.DRONE_BASE_HZ
+  return {
+    lowHz: base,
+    highHz: base + droneBeatHz(dread),
+    minorSecondHz: base * MINOR_SECOND_RATIO,
+  }
+}
+
+/** 0 up to MINOR_SECOND_ONSET_DREAD, then linear to MINOR_SECOND_GAIN_MAX. */
+export function minorSecondGain(dread: number): number {
+  const { MINOR_SECOND_ONSET_DREAD, MINOR_SECOND_GAIN_MAX } = DREAD_TUNING.drone
+  const d = clamp01(dread)
+  if (d <= MINOR_SECOND_ONSET_DREAD) return 0
+  return (
+    MINOR_SECOND_GAIN_MAX *
+    ((d - MINOR_SECOND_ONSET_DREAD) / (1 - MINOR_SECOND_ONSET_DREAD))
+  )
+}
+
+export type DreadEventKind = "whisper" | "woodCreak"
+
+/**
+ * Mean gap in ms between random events of one kind: null below the kind's
+ * onset, else linear from the rare gap to the frequent gap.
+ */
+export function eventMeanGapMs(
+  kind: DreadEventKind,
+  dread: number
+): number | null {
+  const d = clamp01(dread)
+  const { whisper, woodCreak } = DREAD_TUNING
+  const [onset, rare, frequent] =
+    kind === "whisper"
+      ? [
+          whisper.WHISPER_ONSET_DREAD,
+          whisper.WHISPER_MEAN_GAP_MS_RARE,
+          whisper.WHISPER_MEAN_GAP_MS_FREQUENT,
+        ]
+      : [
+          woodCreak.WOOD_CREAK_ONSET_DREAD,
+          woodCreak.WOOD_CREAK_MEAN_GAP_MS_RARE,
+          woodCreak.WOOD_CREAK_MEAN_GAP_MS_FREQUENT,
+        ]
+  if (d < onset) return null
+  const t = onset >= 1 ? 1 : (d - onset) / (1 - onset)
+  return rare + (frequent - rare) * t
 }

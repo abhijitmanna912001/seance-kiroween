@@ -5,9 +5,24 @@ import {
   HESITATION_MAX_MS,
 } from "@/lib/board/timing"
 import {
+  impactPlan,
+  initialPlannerState,
+  planDreadEvents,
+  riserPlan,
+  tapeStopPlan,
+  tollPlan,
+  type DreadPlannerState,
+  type WhisperPlan,
+  type WoodCreakPlan,
+} from "@/lib/sound/dread-schedule"
+import { DREAD_TUNING } from "@/lib/sound/dread-tuning"
+import {
   FADE_TIME_MS,
   MASTER_GAIN_CAP,
   SCRAPE_CENTRE_HZ_MIN,
+  dreadFromVeil,
+  droneFrequencies,
+  minorSecondGain,
   panForBoardX,
   scrapeSchedule,
   slideSpeed,
@@ -51,9 +66,22 @@ export interface AmbientSoundHandle {
   playCreak(): void
   /** Starts/stops the heartbeat scheduler; rate is read from last setVeil(). */
   setHeartbeatActive(active: boolean): void
-  /** Starts the closing swell (Req 7.1). Idempotent per session. */
-  playSwell(): void
-  /** Req 7.2: fades swell, heartbeat and ambient to silence over BOARD_FADE_MS. */
+  /**
+   * Starts the pre-answer riser: filtered noise that swells over the planned
+   * answer length in ms. Replaces a riser still running.
+   */
+  playRiser(plannedMs: number): void
+  /**
+   * The word lands: releases the riser, plays a low impact and ducks the
+   * ambient layer for DEAD_AIR_AFTER_IMPACT_MS. Not called on skip.
+   */
+  playImpact(): void
+  /**
+   * GOODBYE: the drone falls in pitch and fades like a tape stop, then one low
+   * toll. Idempotent per session. Starts the closed state.
+   */
+  playGoodbye(): void
+  /** Silent close (a reloaded closed session): fades the ambient layer over BOARD_FADE_MS. */
   closingFade(): void
   /** Req 14. Releases every live Event_Sound. Idempotent. */
   releaseEventSounds(mode: "skip" | "cancel"): void
@@ -80,7 +108,6 @@ const PEAK_SLIDE = 0.45
 const PEAK_HESITATION = 0.4
 const PEAK_CREAK = 0.4
 const PEAK_BEAT = 0.5
-const PEAK_SWELL = 0.5
 // Creak (hesitation creak and veil creak share one recipe): two detuned
 // sawtooths in 140 to 220 Hz, lowpassed near 1.1 kHz for upper harmonics, plus
 // a little bandpassed noise.
@@ -129,16 +156,6 @@ const BEAT_CLICK_HZ = 900
 const BEAT_CLICK_MS = 30
 const BEAT_WEIGHT_THUMP = 0.5
 const BEAT_WEIGHT_CLICK = 0.5
-// Swell: bass chord plus a rising mid-band layer (oscillator and noise).
-const SWELL_BASS_HZ = [73.4, 110, 146.8] as const
-const SWELL_BASS_LOWPASS_HZ = 500
-const SWELL_MID_HZ_START = 200
-const SWELL_MID_HZ_END = 1200
-const SWELL_MID_LOWPASS_HZ = 1400
-const SWELL_MID_NOISE_Q = 1.5
-const SWELL_WEIGHT_BASS = 0.5
-const SWELL_WEIGHT_MID_TONE = 0.3
-const SWELL_WEIGHT_MID_NOISE = 0.2
 // Master limiter. Declared peaks that can sound together at veil 0 are
 // drone 1.0 (two unit sines at DRONE_LEVEL 0.5) + wind 0.3 + swell 0.5 +
 // beat 0.5 + creak 0.4 + slide 0.45 + chime 0.35 = 3.5. Master_Gain 0.3 turns
@@ -155,7 +172,7 @@ const AMBIENT_ATTACK_MS = 200
 const VEIL_RAMP_MS = 250
 
 const MIN_VOICE_MS = 20
-const MIN_RELEASE_MS = 5
+const MIN_RELEASE_MS = DREAD_TUNING.safety.MIN_RELEASE_MS
 /** Release used when a voice is evicted to admit another. */
 const EVICT_RELEASE_MS = 5
 /** Wall-clock slack after a voice's scheduled end before the fallback cleanup. */
@@ -163,13 +180,21 @@ const CLEANUP_SLACK_MS = 50
 const TICK_MS = 50
 const CREAK_MS = 700
 const BEAT_MS = 350
-const SWELL_RISE_MS = 3000
-const SWELL_FALL_MS = 1000
 const MAX_QUEUED_CREAKS = 4
 const NOISE_SECONDS = 2
 
 type VoiceKind =
-  "hesitation" | "slide" | "chime" | "tick" | "creak" | "beat" | "swell"
+  | "hesitation"
+  | "slide"
+  | "chime"
+  | "tick"
+  | "creak"
+  | "beat"
+  | "whisper"
+  | "woodcreak"
+  | "riser"
+  | "impact"
+  | "toll"
 type Shape = "linear" | "exp" | "beat"
 type Source = OscillatorNode | AudioBufferSourceNode
 
@@ -180,6 +205,20 @@ const EVENT_KINDS: ReadonlySet<VoiceKind> = new Set([
   "tick",
 ])
 const isEvent = (kind: VoiceKind) => EVENT_KINDS.has(kind)
+/** Ambient colour: never evicts anything, and is evicted first. */
+const COLOUR_KINDS: ReadonlySet<VoiceKind> = new Set(["whisper", "woodcreak"])
+/** Admitted even when the pool is full (an event sound is evicted for them). */
+const PRIORITY_KINDS: ReadonlySet<VoiceKind> = new Set([
+  "riser",
+  "impact",
+  "toll",
+])
+interface VoiceOptions {
+  /** Start even after the session closed (the toll). */
+  allowClosed?: boolean
+  /** Send to the reverb, as event sounds do. */
+  wet?: boolean
+}
 
 interface Voice {
   id: number
@@ -204,6 +243,8 @@ interface VoiceBuilder {
   /** Tracks a source; it is started at t0 and stopped at t1. */
   oscillator: (type: OscillatorType, frequencyHz: number) => OscillatorNode
   noise: () => AudioBufferSourceNode
+  /** Looping white noise, for hiss (whispers, riser). */
+  whiteNoise: () => AudioBufferSourceNode
   /** Randomness for this voice; the engine's injected generator. */
   random: () => number
   panner: (pan: number) => StereoPannerNode
@@ -251,7 +292,12 @@ export function createSoundEngine(
   let master: GainNode
   let limiter: DynamicsCompressorNode
   let noiseBuffer: AudioBuffer
+  let whiteNoiseBuffer: AudioBuffer
   let droneGain: GainNode
+  let droneLowOsc: OscillatorNode
+  let droneHighOsc: OscillatorNode
+  let droneMinorOsc: OscillatorNode
+  let minorGain: GainNode
   let windGain: GainNode
   let windFilter: BiquadFilterNode
   let duck: GainNode
@@ -281,21 +327,47 @@ export function createSoundEngine(
       last = (last + 0.04 * (random() * 2 - 1)) / 1.04
       data[i] = last * 12
     }
+    whiteNoiseBuffer = context.createBuffer(1, length, context.sampleRate)
+    const white = whiteNoiseBuffer.getChannelData(0)
+    for (let i = 0; i < white.length; i++) white[i] = random() * 2 - 1
 
     const t = context.currentTime
-    droneGain = ambientTrack(context.createGain())
-    droneGain.gain.setValueAtTime(0, t)
-    for (const hz of [55, 55.7]) {
+    // Drone: two detuned triangle oscillators around 55 Hz (slow beating) and
+    // a minor second above them that fades in with dread. Triangles carry
+    // upper harmonics, so small speakers still play the beating.
+    const droneHz = droneFrequencies(0)
+    const droneLowpass = ambientTrack(context.createBiquadFilter())
+    droneLowpass.type = "lowpass"
+    droneLowpass.frequency.value = DREAD_TUNING.drone.DRONE_LOWPASS_HZ
+    const makeDroneOsc = (hz: number) => {
       const osc = ambientTrack(context.createOscillator())
-      osc.type = "sine"
+      osc.type = "triangle"
       osc.frequency.value = hz
-      osc.connect(droneGain)
       osc.start(t)
       ambientSources.push(osc)
+      return osc
     }
-
+    droneLowOsc = makeDroneOsc(droneHz.lowHz)
+    droneHighOsc = makeDroneOsc(droneHz.highHz)
+    droneMinorOsc = makeDroneOsc(droneHz.minorSecondHz)
+    droneGain = ambientTrack(context.createGain())
+    droneGain.gain.setValueAtTime(0, t)
+    droneLowpass.connect(droneGain)
     windGain = ambientTrack(context.createGain())
     windGain.gain.setValueAtTime(0, t)
+    // Per-oscillator gains come after the drone and wind gains on purpose.
+    const lowGain = ambientTrack(context.createGain())
+    lowGain.gain.value = DREAD_TUNING.drone.DRONE_OSC_GAIN
+    droneLowOsc.connect(lowGain)
+    lowGain.connect(droneLowpass)
+    const highGain = ambientTrack(context.createGain())
+    highGain.gain.value = DREAD_TUNING.drone.DRONE_OSC_GAIN
+    droneHighOsc.connect(highGain)
+    highGain.connect(droneLowpass)
+    minorGain = ambientTrack(context.createGain())
+    minorGain.gain.setValueAtTime(0, t)
+    droneMinorOsc.connect(minorGain)
+    minorGain.connect(droneLowpass)
     windFilter = ambientTrack(context.createBiquadFilter())
     windFilter.type = "lowpass"
     windFilter.connect(windGain)
@@ -345,13 +417,22 @@ export function createSoundEngine(
   let closed = false
   /** True while the context is suspended on purpose. */
   let suspended = false
-  let swellPlayed = false
-
+  /** True after GOODBYE has started, until a fresh session. */
+  let goodbyePlayed = false
+  /** True while sound is faded out or muted: no dread events start. */
+  let silenced = false
+  /** The veil the ambient layer was last set to. */
+  let currentVeil = 100
   function applyVeil(veil: number, ms: number) {
     const mapped = soundMapping(veil)
     lastBpm = mapped.heartbeatBpm
+    currentVeil = veil
+    const dread = dreadFromVeil(veil)
+    const hz = droneFrequencies(dread)
     ramp(droneGain.gain, mapped.droneGain * DRONE_LEVEL, ms)
     ramp(windFilter.frequency, mapped.windFilterFrequencyHz, ms)
+    ramp(droneHighOsc.frequency, hz.highHz, ms)
+    ramp(minorGain.gain, minorSecondGain(dread), ms)
   }
 
   applyVeil(100, AMBIENT_ATTACK_MS)
@@ -437,18 +518,24 @@ export function createSoundEngine(
 
   /** Req 5.8 and 9.4 to 9.6. Returns false when the new voice is dropped. */
   function admit(kind: VoiceKind): boolean {
+    // Colour never evicts anything.
+    if (COLOUR_KINDS.has(kind)) return voices.size < VOICE_CAP
+    // Everything else may take the place of a colour voice.
+    if (voices.size >= VOICE_CAP) {
+      const colour = mostRecent((k) => COLOUR_KINDS.has(k))
+      if (colour !== null) evict(colour)
+    }
     if (isEvent(kind)) {
       return eventCount() < EVENT_SOUND_CAP && voices.size < VOICE_CAP
     }
     if (voices.size < VOICE_CAP) return true
-    const victim =
-      kind === "swell"
-        ? (mostRecent(isEvent) ??
-          mostRecent((k) => k === "beat") ??
-          mostRecent((k) => k === "creak"))
-        : kind === "creak"
-          ? (mostRecent(isEvent) ?? mostRecent((k) => k === "beat"))
-          : mostRecent(isEvent)
+    const victim = PRIORITY_KINDS.has(kind)
+      ? (mostRecent(isEvent) ??
+        mostRecent((k) => k === "beat") ??
+        mostRecent((k) => k === "creak"))
+      : kind === "creak"
+        ? (mostRecent(isEvent) ?? mostRecent((k) => k === "beat"))
+        : mostRecent(isEvent)
     if (victim === null) return false
     evict(victim)
     return true
@@ -490,9 +577,10 @@ export function createSoundEngine(
     peak: number,
     shape: Shape,
     attackMs: number,
-    build: (b: VoiceBuilder) => void
+    build: (b: VoiceBuilder) => void,
+    options: VoiceOptions = {}
   ): Voice | null {
-    if (disposed || closed) return null
+    if (disposed || (closed && !options.allowClosed)) return null
     if (!admit(kind)) return null
     const lengthSec = Math.max(lengthMs, MIN_VOICE_MS) / 1000
     const t0 = context.currentTime
@@ -509,9 +597,10 @@ export function createSoundEngine(
       done: false,
     }
     try {
-      applyEnvelope(voice.env.gain, shape, peak, t0, t1, attackMs / 1000)
+      const cappedPeak = Math.min(peak, DREAD_TUNING.safety.EVENT_PEAK_CAP)
+      applyEnvelope(voice.env.gain, shape, cappedPeak, t0, t1, attackMs / 1000)
       voice.env.connect(master)
-      if (isEvent(kind)) voice.env.connect(wetSend)
+      if (isEvent(kind) || options.wet) voice.env.connect(wetSend)
       const track = <T extends AudioNode>(node: T): T => {
         voice.nodes.push(node)
         return node
@@ -538,6 +627,13 @@ export function createSoundEngine(
         noise() {
           const s = track(context.createBufferSource())
           s.buffer = noiseBuffer
+          s.loop = true
+          voice.sources.push(s)
+          return s
+        },
+        whiteNoise() {
+          const s = track(context.createBufferSource())
+          s.buffer = whiteNoiseBuffer
           s.loop = true
           voice.sources.push(s)
           return s
@@ -737,45 +833,260 @@ export function createSoundEngine(
     heartbeatTimer = setTimeout(pumpHeartbeat, 60000 / lastBpm)
   }
 
-  let swell: Voice | null = null
-  function playSwell() {
-    if (swellPlayed || disposed || closed) return
-    swellPlayed = true
-    swell = startVoice(
-      "swell",
-      SWELL_RISE_MS + SWELL_FALL_MS,
-      PEAK_SWELL,
+  // ---- Dread layers --------------------------------------------------------
+  const { whisper, woodCreak, riser, impact } = DREAD_TUNING
+
+  function currentDread() {
+    return dreadFromVeil(currentVeil)
+  }
+
+  /** Whisper: white noise through 2 or 3 formants, chopped at a syllable rate. */
+  function playWhisper(plan: WhisperPlan) {
+    startVoice(
+      "whisper",
+      plan.durationMs,
+      plan.peak,
       "linear",
-      SWELL_RISE_MS,
+      whisper.WHISPER_ATTACK_MS,
       (b) => {
-        const bassLp = b.filter("lowpass", SWELL_BASS_LOWPASS_HZ, 1)
-        bassLp.connect(mix(b, SWELL_WEIGHT_BASS, b.out))
-        for (const hz of SWELL_BASS_HZ) {
-          b.oscillator("sine", hz).connect(
-            mix(b, 1 / SWELL_BASS_HZ.length, bassLp)
+        const panner = b.panner(plan.pan)
+        panner.connect(b.out)
+        // Syllables: a gain that an oscillator swings between 1 - depth and 1.
+        const syllables = b.track(context.createGain())
+        syllables.gain.value = 1 - whisper.WHISPER_AM_DEPTH
+        syllables.connect(panner)
+        const lfo = b.oscillator("sine", plan.syllableHz)
+        const lfoDepth = b.track(context.createGain())
+        lfoDepth.gain.value = whisper.WHISPER_AM_DEPTH
+        lfo.connect(lfoDepth)
+        lfoDepth.connect(syllables.gain)
+        const sum = b.track(context.createGain())
+        sum.gain.value = 1
+        sum.connect(syllables)
+        const hp = b.filter("highpass", whisper.WHISPER_HIGHPASS_HZ, 0.7)
+        for (const formant of plan.formants) {
+          const bp = b.filter("bandpass", formant.hz, formant.q)
+          hp.connect(bp)
+          bp.connect(mix(b, 1 / plan.formants.length, sum))
+        }
+        b.whiteNoise().connect(hp)
+      },
+      { wet: true }
+    )
+  }
+
+  /** Wood creak: a low sawtooth glide through a resonant, sweeping lowpass. */
+  function playWoodCreak(plan: WoodCreakPlan) {
+    startVoice(
+      "woodcreak",
+      plan.durationMs,
+      plan.peak,
+      "linear",
+      woodCreak.WOOD_CREAK_ATTACK_MS,
+      (b) => {
+        const panner = b.panner(plan.pan)
+        panner.connect(b.out)
+        const lp = b.filter(
+          "lowpass",
+          woodCreak.WOOD_CREAK_CUTOFF_START_HZ,
+          woodCreak.WOOD_CREAK_Q
+        )
+        lp.frequency.setValueAtTime(woodCreak.WOOD_CREAK_CUTOFF_START_HZ, b.t0)
+        lp.frequency.linearRampToValueAtTime(
+          woodCreak.WOOD_CREAK_CUTOFF_END_HZ,
+          b.t1
+        )
+        lp.connect(panner)
+        const saw = b.oscillator("sawtooth", woodCreak.WOOD_CREAK_HZ_START)
+        saw.detune.value = plan.detuneCents
+        glide(
+          saw.frequency,
+          woodCreak.WOOD_CREAK_HZ_START,
+          woodCreak.WOOD_CREAK_HZ_END,
+          b
+        )
+        saw.connect(mix(b, 1 - woodCreak.WOOD_CREAK_NOISE_WEIGHT, lp))
+        const bp = b.filter("bandpass", woodCreak.WOOD_CREAK_NOISE_HZ, 1.5)
+        bp.connect(mix(b, woodCreak.WOOD_CREAK_NOISE_WEIGHT, lp))
+        b.noise().connect(bp)
+      },
+      { wet: true }
+    )
+  }
+
+  // Random dread events: one timer chain asks a pure planner what to play.
+  let plannerState: DreadPlannerState = initialPlannerState()
+  let dreadTimer: ReturnType<typeof setTimeout> | null = null
+  function stopDreadLoop() {
+    if (dreadTimer !== null) clearTimeout(dreadTimer)
+    dreadTimer = null
+  }
+  function startDreadLoop() {
+    if (dreadTimer !== null) return
+    if (disposed || closed || suspended || silenced) return
+    dreadTimer = setTimeout(dreadTick, DREAD_TUNING.curve.DREAD_TICK_MS)
+  }
+  function dreadTick() {
+    dreadTimer = null
+    if (disposed || closed || suspended || silenced) return
+    const planned = planDreadEvents(
+      plannerState,
+      {
+        dread: currentDread(),
+        nowMs: context.currentTime * 1000,
+        tickMs: DREAD_TUNING.curve.DREAD_TICK_MS,
+      },
+      random
+    )
+    plannerState = planned.state
+    for (const event of planned.events) {
+      if (event.kind === "whisper") playWhisper(event.plan)
+      else playWoodCreak(event.plan)
+    }
+    startDreadLoop()
+  }
+  /** Releases whispers and wood creaks (they are ambient colour). */
+  function releaseColour(ms: number) {
+    for (const v of [...voices.values()]) {
+      if (COLOUR_KINDS.has(v.kind)) releaseVoice(v, ms)
+    }
+  }
+
+  // Riser and impact.
+  let riserVoice: Voice | null = null
+  function releaseRiser(ms: number) {
+    if (riserVoice && !riserVoice.done) releaseVoice(riserVoice, ms)
+    riserVoice = null
+  }
+  function playRiser(plannedMs: number) {
+    if (disposed || closed || silenced) return
+    releaseRiser(riser.RISER_RELEASE_MS)
+    const plan = riserPlan(plannedMs, currentDread())
+    riserVoice = startVoice(
+      "riser",
+      plan.voiceMs,
+      plan.peak,
+      "linear",
+      plan.riseMs,
+      (b) => {
+        const bp = b.filter("bandpass", plan.startHz, riser.RISER_Q)
+        bp.frequency.setValueAtTime(plan.startHz, b.t0)
+        bp.frequency.exponentialRampToValueAtTime(
+          plan.endHz,
+          b.t0 + plan.riseMs / 1000
+        )
+        bp.connect(b.out)
+        b.whiteNoise().connect(bp)
+      },
+      { wet: true }
+    )
+  }
+  let impactDuckTimer: ReturnType<typeof setTimeout> | null = null
+  function endImpactDuck(restoreMs: number) {
+    if (impactDuckTimer !== null) clearTimeout(impactDuckTimer)
+    impactDuckTimer = null
+    ducked = false
+    // A hesitation that is still playing keeps the duck.
+    syncDeadAir(restoreMs)
+    if (!ducked) ramp(duck.gain, 1, restoreMs)
+  }
+  function playImpact() {
+    if (disposed || closed || silenced) return
+    releaseRiser(riser.RISER_RELEASE_MS)
+    const plan = impactPlan(currentDread())
+    startVoice(
+      "impact",
+      plan.decayMs,
+      plan.peak,
+      "exp",
+      plan.attackMs,
+      (b) => {
+        const thump = b.oscillator("sine", plan.startHz)
+        glide(thump.frequency, plan.startHz, plan.endHz, b)
+        thump.connect(mix(b, 1 - plan.bodyWeight, b.out))
+        const lp = b.filter("lowpass", plan.bodyLowpassHz, 1)
+        lp.connect(mix(b, plan.bodyWeight, b.out))
+        b.noise().connect(lp)
+      },
+      { wet: true }
+    )
+    // Dead air after the landing: the ambient layer ducks, then comes back.
+    if (impactDuckTimer !== null) clearTimeout(impactDuckTimer)
+    ducked = true
+    ramp(duck.gain, DEAD_AIR_LEVEL, DEAD_AIR_DUCK_MS)
+    impactDuckTimer = setTimeout(
+      () => endImpactDuck(DEAD_AIR_RESTORE_MS),
+      impact.DEAD_AIR_AFTER_IMPACT_MS
+    )
+  }
+
+  // GOODBYE: tape stop on the drone, then one toll.
+  let tollTimer: ReturnType<typeof setTimeout> | null = null
+  function rampExponential(param: AudioParam, target: number, ms: number) {
+    const now = context.currentTime
+    param.cancelScheduledValues(now)
+    param.setValueAtTime(param.value, now)
+    param.exponentialRampToValueAtTime(Math.max(target, 0.001), now + ms / 1000)
+  }
+  function playToll() {
+    tollTimer = null
+    if (disposed) return
+    const plan = tollPlan()
+    startVoice(
+      "toll",
+      plan.decayMs,
+      plan.peak,
+      "exp",
+      plan.attackMs,
+      (b) => {
+        b.oscillator("sine", plan.fundamentalHz).connect(
+          mix(b, plan.fundamentalWeight, b.out)
+        )
+        for (const partial of plan.partials) {
+          b.oscillator("sine", partial.hz).connect(
+            mix(b, partial.weight, b.out)
           )
         }
-        // Mid-band layer rising from 200 Hz to 1.2 kHz over the rise.
-        const riseEnd = b.t0 + SWELL_RISE_MS / 1000
-        const midLp = b.filter("lowpass", SWELL_MID_LOWPASS_HZ, 1)
-        midLp.connect(b.out)
-        const tone = b.oscillator("triangle", SWELL_MID_HZ_START)
-        tone.frequency.setValueAtTime(SWELL_MID_HZ_START, b.t0)
-        tone.frequency.linearRampToValueAtTime(SWELL_MID_HZ_END, riseEnd)
-        tone.connect(mix(b, SWELL_WEIGHT_MID_TONE, midLp))
-        const bp = b.filter("bandpass", SWELL_MID_HZ_START, SWELL_MID_NOISE_Q)
-        bp.frequency.setValueAtTime(SWELL_MID_HZ_START, b.t0)
-        bp.frequency.linearRampToValueAtTime(SWELL_MID_HZ_END, riseEnd)
-        bp.connect(mix(b, SWELL_WEIGHT_MID_NOISE, midLp))
-        b.noise().connect(bp)
+      },
+      { allowClosed: true, wet: true }
+    )
+  }
+  function playGoodbye() {
+    if (disposed || goodbyePlayed || closed) return
+    goodbyePlayed = true
+    closed = true
+    stopHeartbeatTimer()
+    clearCreakQueue()
+    stopDreadLoop()
+    releaseRiser(MIN_RELEASE_MS)
+    const tape = tapeStopPlan()
+    for (const osc of [droneLowOsc, droneHighOsc, droneMinorOsc]) {
+      rampExponential(
+        osc.frequency,
+        osc.frequency.value * tape.endRatio,
+        tape.durationMs
+      )
+    }
+    ramp(droneGain.gain, 0, tape.durationMs)
+    ramp(windGain.gain, 0, tape.durationMs)
+    for (const v of voices.values()) {
+      if (v.kind === "beat" || COLOUR_KINDS.has(v.kind)) {
+        releaseVoice(v, tape.durationMs)
       }
+    }
+    tollTimer = setTimeout(playToll, tape.durationMs)
+    closeTimer = setTimeout(
+      () => {
+        closeTimer = null
+        stopAllVoices()
+      },
+      tape.durationMs + tollPlan().decayMs + 2 * CLEANUP_SLACK_MS
     )
   }
   // ---- Fades and lifecycle --------------------------------------------------
   let fadeTimer: ReturnType<typeof setTimeout> | null = null
   let fadeResolve: (() => void) | null = null
   let closeTimer: ReturnType<typeof setTimeout> | null = null
-
   function cancelPendingFade() {
     if (fadeTimer !== null) clearTimeout(fadeTimer)
     fadeTimer = null
@@ -783,38 +1094,54 @@ export function createSoundEngine(
     fadeResolve = null
     resolve?.()
   }
-
   function closingFade() {
     if (disposed || closed) return
     closed = true
     stopHeartbeatTimer()
     clearCreakQueue()
+    stopDreadLoop()
+    releaseRiser(MIN_RELEASE_MS)
     ramp(droneGain.gain, 0, BOARD_FADE_MS)
     ramp(windGain.gain, 0, BOARD_FADE_MS)
-    if (swell && !swell.done) releaseVoice(swell, BOARD_FADE_MS)
     for (const v of voices.values()) {
-      if (v.kind === "beat") releaseVoice(v, BOARD_FADE_MS)
+      if (v.kind === "beat" || COLOUR_KINDS.has(v.kind)) {
+        releaseVoice(v, BOARD_FADE_MS)
+      }
     }
     closeTimer = setTimeout(() => {
       closeTimer = null
       stopAllVoices()
     }, BOARD_FADE_MS + CLEANUP_SLACK_MS)
   }
-
   function restoreAmbient() {
     closed = false
-    swellPlayed = false
-    swell = null
+    goodbyePlayed = false
     if (closeTimer !== null) clearTimeout(closeTimer)
     closeTimer = null
+    if (tollTimer !== null) clearTimeout(tollTimer)
+    tollTimer = null
     stopAllVoices()
+    riserVoice = null
+    endImpactDuck(DEAD_AIR_IMMEDIATE_MS)
+    // The drone is silent here, so its pitch can return at once.
+    const now = context.currentTime
+    const base = droneFrequencies(0)
+    for (const [osc, hz] of [
+      [droneLowOsc, base.lowHz],
+      [droneHighOsc, base.highHz],
+      [droneMinorOsc, base.minorSecondHz],
+    ] as const) {
+      osc.frequency.cancelScheduledValues(now)
+      osc.frequency.setValueAtTime(hz, now)
+    }
+    plannerState = initialPlannerState()
     ducked = false
     ramp(duck.gain, 1, FADE_TIME_MS)
     ramp(windGain.gain, WIND_LEVEL, FADE_TIME_MS)
+    startDreadLoop()
   }
-
   let disposePromise: Promise<void> | null = null
-
+  startDreadLoop()
   return {
     setVeil(veilThickness) {
       if (disposed) return
@@ -842,24 +1169,34 @@ export function createSoundEngine(
       }
       if (heartbeatTimer === null) pumpHeartbeat()
     },
-    playSwell,
+    playRiser,
+    playImpact,
+    playGoodbye,
     closingFade,
     releaseEventSounds(mode) {
       const ms = mode === "skip" ? SKIP_FADE_MS : CANCEL_RELEASE_MS
       for (const v of [...voices.values()]) {
-        if (isEvent(v.kind)) releaseVoice(v, ms)
+        if (isEvent(v.kind) || v.kind === "riser") releaseVoice(v, ms)
       }
-      // Skip and cancel end the dead air at once.
+      riserVoice = null
+      // Skip and cancel end the dead air at once, and play no impact.
+      endImpactDuck(DEAD_AIR_IMMEDIATE_MS)
       syncDeadAir(DEAD_AIR_IMMEDIATE_MS)
     },
     fadeIn() {
       if (disposed) return
       cancelPendingFade()
+      silenced = false
       rampMaster(MASTER_GAIN_CAP, FADE_TIME_MS)
+      startDreadLoop()
     },
     fadeOut(options) {
       if (disposed) return Promise.resolve()
       cancelPendingFade()
+      silenced = true
+      stopDreadLoop()
+      releaseRiser(MIN_RELEASE_MS)
+      releaseColour(FADE_TIME_MS)
       rampMaster(0, FADE_TIME_MS)
       return new Promise<void>((resolve) => {
         fadeResolve = resolve
@@ -870,6 +1207,7 @@ export function createSoundEngine(
             suspended = true
             stopHeartbeatTimer()
             clearCreakQueue()
+            stopDreadLoop()
             stopAllVoices()
             try {
               await context.suspend()
@@ -886,6 +1224,7 @@ export function createSoundEngine(
       await context.resume()
       suspended = false
       pumpHeartbeat()
+      startDreadLoop()
     },
     dispose() {
       if (disposePromise) return disposePromise
@@ -893,6 +1232,11 @@ export function createSoundEngine(
       cancelPendingFade()
       stopHeartbeatTimer()
       clearCreakQueue()
+      stopDreadLoop()
+      if (tollTimer !== null) clearTimeout(tollTimer)
+      tollTimer = null
+      if (impactDuckTimer !== null) clearTimeout(impactDuckTimer)
+      impactDuckTimer = null
       rampMaster(0, FADE_TIME_MS)
       disposePromise = new Promise<void>((resolve) => {
         setTimeout(async () => {

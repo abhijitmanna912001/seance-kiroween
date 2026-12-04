@@ -358,54 +358,54 @@ Do not start work on these tasks until the maintainer approves the documents.
 
 Order: pure code first (tuning, mapping, planners), then the engine, then the hook. Must-have layers (a) to (e) are tasks 29 to 38 and end at Checkpoint 5a. Nice-to-have layers are tasks 39 to 42 and end at Checkpoint 5b. Do not start 39 until the maintainer has listened at 5a and agreed.
 
-- [ ] 29. Baseline
-  - [ ] 29.1 Record the pass counts of `npx vitest --run lib/sound components/sound` and of the full suite in Notes ("Before Group 5")
-  - [ ] 29.2 Read `lib/sound/engine.ts` (`startVoice`, `applyEnvelope`, `cleanup`, `closingFade`, `restoreAmbient`, `dispose`), `use-sound-engine-events.ts` and `fake-audio.ts` once more. Find where the board sequence starts, where its total duration is known (`computeSequenceTiming` in `lib/board/timing.ts`) and where it finishes (the "rest" after the last dwell). Write the finding into Notes. This decides how `answer-plan` and `land` are emitted (task 36)
+- [x] 29. Baseline
+  - [x] 29.1 Record the pass counts of `npx vitest --run lib/sound components/sound` and of the full suite in Notes ("Before Group 5")
+  - [x] 29.2 Read `lib/sound/engine.ts` (`startVoice`, `applyEnvelope`, `cleanup`, `closingFade`, `restoreAmbient`, `dispose`), `use-sound-engine-events.ts` and `fake-audio.ts` once more. Find where the board sequence starts, where its total duration is known (`computeSequenceTiming` in `lib/board/timing.ts`) and where it finishes (the "rest" after the last dwell). Write the finding into Notes. This decides how `answer-plan` and `land` are emitted (task 36)
     - _Requirements: 29.1, 29.2_
-- [ ] 30. Tuning block and dread mapping (pure)
-  - [ ] 30.1 Create `lib/sound/dread-tuning.ts` exporting a frozen `DREAD_TUNING` grouped as in design 11.6, every constant commented (unit, effect). Also export named top-level aliases only if a test needs them
+- [x] 30. Tuning block and dread mapping (pure)
+  - [x] 30.1 Create `lib/sound/dread-tuning.ts` exporting a frozen `DREAD_TUNING` grouped as in design 11.6, every constant commented (unit, effect). Also export named top-level aliases only if a test needs them
     - _Requirements: 25.3, 33.1_
-  - [ ] 30.2 Add `dreadFromVeil`, `droneBeatHz`, `droneFrequencies`, `minorSecondGain` and `eventMeanGapMs` to `lib/sound/mapping.ts`. `NaN` is veil 100, other inputs go through `clampVeil`, results finite
+  - [x] 30.2 Add `dreadFromVeil`, `droneBeatHz`, `droneFrequencies`, `minorSecondGain` and `eventMeanGapMs` to `lib/sound/mapping.ts`. `NaN` is veil 100, other inputs go through `clampVeil`, results finite
     - _Requirements: 25.1, 25.2, 27.1, 27.2_
-  - [ ] 30.3 Tests: `dread.property.test.ts` (endpoints 0 and 1, monotone non-increasing in veil, in [0, 1], finite for `NaN`, `Infinity`, `-Infinity`, huge and negative reals; drone frequencies stay in 50 to 60 Hz; minor-second gain 0 at or below the onset and monotone); `dread-tuning.test.ts` (ranges ordered, peaks at most `EVENT_PEAK_CAP`, drone frequencies in the band, `TOLL_PARTIAL_WEIGHTS` plus fundamental weight at most 1, every number finite)
+  - [x] 30.3 Tests: `dread.property.test.ts` (endpoints 0 and 1, monotone non-increasing in veil, in [0, 1], finite for `NaN`, `Infinity`, `-Infinity`, huge and negative reals; drone frequencies stay in 50 to 60 Hz; minor-second gain 0 at or below the onset and monotone); `dread-tuning.test.ts` (ranges ordered, peaks at most `EVENT_PEAK_CAP`, drone frequencies in the band, `TOLL_PARTIAL_WEIGHTS` plus fundamental weight at most 1, every number finite)
     - _Requirements: 25, 33.2, 34.1_
-- [ ] 31. Pure planners in `lib/sound/dread-schedule.ts`
-  - [ ] 31.1 `whisperPlan(dread, random)`, `woodCreakPlan(dread, random)`, `riserPlan(durationMs, dread)`, `impactPlan(dread)`, `tapeStopPlan()`, `tollPlan()`. All values clamped and finite for any input
+- [x] 31. Pure planners in `lib/sound/dread-schedule.ts`
+  - [x] 31.1 `whisperPlan(dread, random)`, `woodCreakPlan(dread, random)`, `riserPlan(durationMs, dread)`, `impactPlan(dread)`, `tapeStopPlan()`, `tollPlan()`. All values clamped and finite for any input
     - _Requirements: 28.2, 29.4, 30.2, 31.1, 31.2_
-  - [ ] 31.2 `planDreadEvents(state, input, random)` per design 11.4, with the global and per-kind minimum gaps and the onset rules. Non-finite input returns no event and the same state
+  - [x] 31.2 `planDreadEvents(state, input, random)` per design 11.4, with the global and per-kind minimum gaps and the onset rules. Non-finite input returns no event and the same state
     - _Requirements: 26.4, 26.5, 28.3, 30.2_
-  - [ ] 31.3 Property tests with `createSeededRandom` and with fast-check random generators: every field within its tuning range; pan within ±0.9 (whisper) and ±0.6 (creak); 2 or 3 formants; syllable rate in 3 to 7 Hz; all peaks at most the cap; frequencies positive and below 10 000 Hz; planner never emits two events closer than the global gap or one kind closer than its gap, over a 30 minute simulated run; no event at dread 0 and none below an onset; over many seeds the number of events at dread 1 is greater than at dread 0.3 (expectation test with a wide margin); same seed gives the same sequence
+  - [x] 31.3 Property tests with `createSeededRandom` and with fast-check random generators: every field within its tuning range; pan within ±0.9 (whisper) and ±0.6 (creak); 2 or 3 formants; syllable rate in 3 to 7 Hz; all peaks at most the cap; frequencies positive and below 10 000 Hz; planner never emits two events closer than the global gap or one kind closer than its gap, over a 30 minute simulated run; no event at dread 0 and none below an onset; over many seeds the number of events at dread 1 is greater than at dread 0.3 (expectation test with a wide margin); same seed gives the same sequence
     - _Requirements: 26.4, 26.5, 34.1_
-- [ ] 32. Fake-audio support
-  - [ ] 32.1 Extend `lib/sound/test-support/fake-audio.ts` only as needed (for example helper methods `gainEnvelopeViolations(maxPeak, minAttackMs)`, `nodesOfType`, and recording `StereoPanner.pan` values). Keep every existing test passing
+- [x] 32. Fake-audio support
+  - [x] 32.1 Extend `lib/sound/test-support/fake-audio.ts` only as needed (for example helper methods `gainEnvelopeViolations(maxPeak, minAttackMs)`, `nodesOfType`, and recording `StereoPanner.pan` values). Keep every existing test passing
     - _Requirements: 34.3_
-- [ ] 33. Engine: drone and lifecycle
-  - [ ] 33.1 Replace the two drone oscillators with the three-oscillator triangle drone through a lowpass (design 11.3a). `setVeil` ramps the beat and the minor-second gain over `VEIL_RAMP_MS`
+- [x] 33. Engine: drone and lifecycle
+  - [x] 33.1 Replace the two drone oscillators with the three-oscillator triangle drone through a lowpass (design 11.3a). `setVeil` ramps the beat and the minor-second gain over `VEIL_RAMP_MS`
     - _Requirements: 27.1 to 27.4_
-  - [ ] 33.2 Add the random-event loop (`setTimeout` chain, `DREAD_TICK_MS`, state in a closure) and one `stopDreadLoop()` used by `closingFade`, `fadeOut({ suspend })`, `dispose`, and restarted by `resume()`, `restoreAmbient()` and the first fade-in
+  - [x] 33.2 Add the random-event loop (`setTimeout` chain, `DREAD_TICK_MS`, state in a closure) and one `stopDreadLoop()` used by `closingFade`, `fadeOut({ suspend })`, `dispose`, and restarted by `resume()`, `restoreAmbient()` and the first fade-in
     - _Requirements: 26.6, 26.7, 26.8_
-- [ ] 34. Engine: whisper, wood creak, riser, impact
-  - [ ] 34.1 Whisper voice (design 11.3b): noise, 2 or 3 bandpass formants, syllabic AM, `StereoPanner`. Voice kind `whisper`, counted in `VOICE_CAP`, not in `EVENT_SOUND_CAP`
+- [x] 34. Engine: whisper, wood creak, riser, impact
+  - [x] 34.1 Whisper voice (design 11.3b): noise, 2 or 3 bandpass formants, syllabic AM, `StereoPanner`. Voice kind `whisper`, counted in `VOICE_CAP`, not in `EVENT_SOUND_CAP`
     - _Requirements: 28.1, 28.4_
-  - [ ] 34.2 Wood creak voice (11.3d): sawtooth glide, resonant lowpass sweep, friction noise, panner
+  - [x] 34.2 Wood creak voice (11.3d): sawtooth glide, resonant lowpass sweep, friction noise, panner
     - _Requirements: 30.1_
-  - [ ] 34.3 Riser and impact (11.3c): `playRiser(durationMs)`, `playImpact()`, post-impact duck using the existing `duck` gain. `releaseEventSounds("skip" | "cancel")` releases the riser and cancels the post-impact duck, with no impact on skip
+  - [x] 34.3 Riser and impact (11.3c): `playRiser(durationMs)`, `playImpact()`, post-impact duck using the existing `duck` gain. `releaseEventSounds("skip" | "cancel")` releases the riser and cancels the post-impact duck, with no impact on skip
     - _Requirements: 29.1 to 29.3_
-  - [ ] 34.4 Every new envelope goes through `applyEnvelope` with an attack of at least `ATTACK_MS_MIN` and a release of at least `MIN_RELEASE_MS`. Cap each scheduled peak at `EVENT_PEAK_CAP` in one helper
+  - [x] 34.4 Every new envelope goes through `applyEnvelope` with an attack of at least `ATTACK_MS_MIN` and a release of at least `MIN_RELEASE_MS`. Cap each scheduled peak at `EVENT_PEAK_CAP` in one helper
     - _Requirements: 26.2, 26.3_
-- [ ] 35. Engine: GOODBYE
-  - [ ] 35.1 Add `playGoodbye()`: tape-stop frequency and gain ramps on the drone oscillators, minor-second layer and wind, then one toll voice after `TAPE_STOP_MS`. Idempotent per session. `closingFade` delays `stopAllVoices` until after the toll. `restoreAmbient` resets frequencies and flags. Remove the swell code and its constants (Open question 5) or, if the maintainer chooses to keep it, play both
+- [x] 35. Engine: GOODBYE
+  - [x] 35.1 Add `playGoodbye()`: tape-stop frequency and gain ramps on the drone oscillators, minor-second layer and wind, then one toll voice after `TAPE_STOP_MS`. Idempotent per session. `closingFade` delays `stopAllVoices` until after the toll. `restoreAmbient` resets frequencies and flags. Remove the swell code and its constants (Open question 5) or, if the maintainer chooses to keep it, play both
     - _Requirements: 31.1 to 31.4_
-- [ ] 36. Hook wiring
-  - [ ] 36.1 In `components/sound/use-sound-engine-events.ts` add the board events `answer-plan` and `land`, route `closing`/GOODBYE to `playGoodbye`, and keep the engine calls out of component state (refs and effects, as the steering requires). Emit the events from the place found in 29.2. No `useMemo`, `useCallback` or `React.memo`
-  - [ ] 36.2 Update `use-sound-engine-events.test.tsx` for the new events and the GOODBYE path
+- [x] 36. Hook wiring
+  - [x] 36.1 In `components/sound/use-sound-engine-events.ts` add the board events `answer-plan` and `land`, route `closing`/GOODBYE to `playGoodbye`, and keep the engine calls out of component state (refs and effects, as the steering requires). Emit the events from the place found in 29.2. No `useMemo`, `useCallback` or `React.memo`
+  - [x] 36.2 Update `use-sound-engine-events.test.tsx` for the new events and the GOODBYE path
     - _Requirements: 29.1, 29.2, 31.1_
-- [ ] 37. Engine tests (structure and caps only) and mutation checks
-  - [ ] 37.1 `lib/sound/engine.dread.test.ts` and `engine.dread.property.test.ts` with `FakeAudioContext`: the checks of Requirement 34.2 (peaks at most 0.6, attacks at least 5 ms from 0, master at most 0.3, drone has two oscillators in 50 to 60 Hz and a minor-second oscillator with gain 0 at dread 0, whisper has 2 or 3 bandpass filters, a panner within ±0.9 and an AM gain, riser starts with the answer and the impact follows the landing, skip and cancel release it with no impact on skip, GOODBYE ramps frequency down and plays exactly one toll, `fadeOut`, `closingFade` and `dispose` clear the loop (`vi.getTimerCount() === 0` after dispose) and leave `liveNodes()` empty, no event within a long fake-time window at dread 0)
-  - [ ] 37.2 Update, with a reason each, the tests the old swell, the old 55 and 55.7 Hz drone and the `closingFade` timing break (design 11.8). Do not loosen an assertion silently
-  - [ ] 37.3 Mutation checks as in task 27 (backup, mutate, run, restore, `git diff`): raise a peak above 0.6; set an attack to 0; drop the global minimum gap; drop `clearTimeout` of the loop in `dispose`; skip disconnecting one new node; make `dreadFromVeil` non-monotone; make the toll play twice; remove the riser release on skip; remove the post-impact duck restore; let the planner emit at dread 0; set a whisper pan to 1.2. Report survivors with a test or an explanation
+- [x] 37. Engine tests (structure and caps only) and mutation checks
+  - [x] 37.1 `lib/sound/engine.dread.test.ts` and `engine.dread.property.test.ts` with `FakeAudioContext`: the checks of Requirement 34.2 (peaks at most 0.6, attacks at least 5 ms from 0, master at most 0.3, drone has two oscillators in 50 to 60 Hz and a minor-second oscillator with gain 0 at dread 0, whisper has 2 or 3 bandpass filters, a panner within ±0.9 and an AM gain, riser starts with the answer and the impact follows the landing, skip and cancel release it with no impact on skip, GOODBYE ramps frequency down and plays exactly one toll, `fadeOut`, `closingFade` and `dispose` clear the loop (`vi.getTimerCount() === 0` after dispose) and leave `liveNodes()` empty, no event within a long fake-time window at dread 0)
+  - [x] 37.2 Update, with a reason each, the tests the old swell, the old 55 and 55.7 Hz drone and the `closingFade` timing break (design 11.8). Do not loosen an assertion silently
+  - [x] 37.3 Mutation checks as in task 27 (backup, mutate, run, restore, `git diff`): raise a peak above 0.6; set an attack to 0; drop the global minimum gap; drop `clearTimeout` of the loop in `dispose`; skip disconnecting one new node; make `dreadFromVeil` non-monotone; make the toll play twice; remove the riser release on skip; remove the post-impact duck restore; let the planner emit at dread 0; set a whisper pan to 1.2. Report survivors with a test or an explanation
     - _Requirements: 26, 34, 34.4_
-- [ ] 38. Checkpoint 5a: must-have layers
+- [x] 38. Checkpoint 5a: must-have layers
   - `npm run typecheck`, `npm run lint`, `npm run build`, `npx vitest --run`: all pass. Counts compared with 29.1
   - `git diff --stat`: only `lib/sound/**`, `components/sound/**` and the tests of 36 and 37 (plus the emitting place found in 29.2, listed). `app/globals.css` untouched
   - In Notes: for each layer (a) to (e), the three or four `DREAD_TUNING` constants most likely to be adjusted by ear
@@ -441,6 +441,14 @@ Order: pure code first (tuning, mapping, planners), then the engine, then the ho
   - Ask the maintainer to review
 
 ## Notes
+- Group 5a (executed, must-have layers only):
+  - Before: 54 files, 570 tests (sound and board-sound slice: 17 files, 148 tests). After: 56 files, 623 tests pass; typecheck, lint and Prettier clean; `npm run build` passed in a copy of the repo under `/tmp`.
+  - Where the board reports the plan and the landing (task 29.2): `ouija-board.tsx` emits `answer-plan` (from `computeSequenceTiming`, with the middle of the hesitation range as stand-in, because the driver samples the hesitation itself) just before `driver.play`, and `land` from `driver.onFinished` (which also fires on skip; the hook drops it for a skipped or cancelled turn). `drift-off` now calls `playGoodbye` instead of `closingFade`. `closingFade` stays for the silent close of a reloaded closed session.
+  - Deviations from the design: (1) the tuning block holds the must-have groups only (`curve`, `safety`, `drone`, `whisper`, `riser`, `impact`, `woodCreak`, `goodbye`); heartbeat, knock and breath groups come with 5b. (2) A second, white noise buffer is created for whispers and the riser (the shared brown noise has too little energy above 300 Hz for the formants). (3) The riser, impact, whispers, wood creaks and toll are sent to the reverb. (4) The toll bypasses the `closed` guard through a voice option. (5) New voice kinds `whisper` and `woodcreak` are "colour": they never evict anything and are evicted first; `riser`, `impact` and `toll` are admitted even when the pool is full. (6) The GOODBYE sequence starts at the drift-off (end of the GOODBYE hold), not at the start of closing, so the tape stop follows the word instead of running under it.
+  - Changed tests and reasons: `engine.test.ts` (swell tests replaced: closingFade, skip/cancel, dispose and cap tests use the riser or the impact; the swell rise, swell mid-layer and swell peak tests removed; "exactly one noise buffer" is now two; one test for GOODBYE once per session added), `engine.property.test.ts` (the swell action is now the impact, which is also admitted when the pool is full; the final drain calls `fadeOut` first because whispers keep arriving at a thin veil; buffers 2), `use-sound-engine-events.test.tsx` and `board-sound.test.tsx` (spy engine gets `playRiser`, `playImpact`, `playGoodbye` and loses `playSwell`; the swell-on-closing test is replaced by riser, impact and GOODBYE-at-drift-off tests). New: `dread.property.test.ts`, `engine.dread.test.ts`.
+  - Mutation checks (39 mutants, scripted with backups, files compared byte for byte after): 36 killed. Survivors, all explained: `peak cap removed in startVoice` (the tuning test and the planner tests already hold every peak at or under 0.6, so the cap is a second layer; with a peak of 0.9 and the cap removed together it is killed); `engine attack clamp removed` (every planned attack is already 5 ms or more; killed when combined with an attack of 0 in the tuning or the plan); `closed session accepts a riser` (equivalent: `startVoice` refuses voices on a closed engine anyway). Two mutants first survived or did not apply and were fixed: `whisper not wet` (a reverb-send test was added, now killed) and the hook `drift-off` mutant (pattern did not match; re-run by hand, killed). An interrupted run left no mutation in place: all six source files were compared byte for byte with the pre-mutation copies.
+  - Tuning constants most likely to be adjusted by ear (all in `DREAD_TUNING`): drone: `DRONE_BEAT_HZ_MAX`, `MINOR_SECOND_GAIN_MAX`, `DRONE_LOWPASS_HZ`, `DRONE_OSC_GAIN`. Whispers: `WHISPER_MEAN_GAP_MS_RARE` and `_FREQUENT`, `WHISPER_PEAK_MAX`, `WHISPER_FORMANT_Q_MAX`, `WHISPER_ONSET_DREAD`. Riser and impact: `RISER_PEAK`, `RISER_DREAD_FLOOR`, `RISER_HZ_END`, `IMPACT_PEAK`, `IMPACT_HZ_START`, `IMPACT_BODY_LOWPASS_HZ`, `DEAD_AIR_AFTER_IMPACT_MS`. Wood creak: `WOOD_CREAK_MEAN_GAP_MS_*`, `WOOD_CREAK_PEAK`, `WOOD_CREAK_Q`. GOODBYE: `TAPE_STOP_MS`, `TAPE_STOP_END_RATIO`, `TOLL_PEAK`, `TOLL_HZ`, `TOLL_DECAY_MS`. Global: `DREAD_CURVE_EXPONENT`.
+  - Not heard: the tests verify structure, ranges, caps, finiteness and disposal. Nobody has listened to the result.
 - Group 4 (executed):
   - Before: 52 files, 450 tests; typecheck and lint clean. After: 54 files, 570 tests pass; typecheck, lint and Prettier clean. `npm run build` was run in a copy of the repo under `/tmp` (the dev server on :3000 uses `.next`), and passed.
   - Changed tests and reasons: `answer-lists.test.ts` (19 categories, generic 12+, banned and disjointness checks; the "3 unique entries per list" check still passes), `answer.examples.test.ts` ("How will you kill me?" now `death-how`; word-form pins use the death lists; Group 4 table, list pins, extras), `answer.property.test.ts` (list shape, death-topic yes/no, category-order properties use the new order where a death phrase plus a question word picks a death list), `answer.norepeat.property.test.ts` (question table gets the 7 new categories; `harm` question is now "What killed you"), `answer.determinism`, `goodbye`, `shape` (generators gain death, want, nature, dark and kind words). New: `question-intent.test.ts`, `answer.intent.property.test.ts`.

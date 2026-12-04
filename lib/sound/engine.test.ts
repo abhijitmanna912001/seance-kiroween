@@ -194,11 +194,11 @@ describe("sound engine", () => {
     expect(t.voices()).toHaveLength(0)
   })
 
-  it("fades the swell and the heartbeat on closingFade", () => {
+  it("fades the riser and the heartbeat on closingFade", () => {
     const t = setup()
     t.engine.setVeil(10)
     t.engine.setHeartbeatActive(true)
-    t.engine.playSwell()
+    t.engine.playRiser(3000)
     expect(t.voices().length).toBeGreaterThanOrEqual(2)
     t.engine.closingFade()
     t.ctx.advance(BOARD_FADE_MS + 100)
@@ -216,7 +216,7 @@ describe("sound engine", () => {
       const t = setup()
       t.engine.setVeil(10)
       t.engine.setHeartbeatActive(true)
-      t.engine.playSwell()
+      t.engine.playImpact()
       t.engine.playCreak()
       const [chime] = t.newVoices(() => t.engine.playChime(700))
       const [slide] = t.newVoices(() => t.engine.playSlide(900))
@@ -284,20 +284,15 @@ describe("sound engine", () => {
     expect(starts[1] - starts[0]).toBeGreaterThanOrEqual(0.5)
   })
 
-  it("plays the swell once per session and rises over 2 to 4 seconds", () => {
+  it("plays GOODBYE once per session: one toll after the tape stop", () => {
     const t = setup()
-    const first = t.newVoices(() => t.engine.playSwell())
-    const second = t.newVoices(() => t.engine.playSwell())
-    expect(first).toHaveLength(1)
-    expect(second).toHaveLength(0)
-    const peakEvent = first[0].gain.events.find(
-      (e) => e.value === first[0].gain.peak()
-    )
-    const rise = (peakEvent?.time ?? 0) - first[0].createdAt
-    expect(rise).toBeGreaterThanOrEqual(2)
-    expect(rise).toBeLessThanOrEqual(4)
+    t.engine.playGoodbye()
+    t.engine.playGoodbye()
+    expect(t.newVoices(() => t.ctx.advance(2400))).toHaveLength(0)
+    const tolls = t.newVoices(() => t.ctx.advance(200))
+    expect(tolls).toHaveLength(1)
+    expect(t.newVoices(() => t.ctx.advance(5000))).toHaveLength(0)
   })
-
   it("disconnects and ends a voice after it finishes", () => {
     const t = setup()
     const [chime] = t.newVoices(() => t.engine.playChime(200))
@@ -328,7 +323,7 @@ describe("sound engine", () => {
 
   it("stops sources, disconnects nodes and closes the context on dispose", async () => {
     const t = setup()
-    t.engine.playSwell()
+    t.engine.playRiser(3000)
     t.engine.setVeil(10)
     t.engine.setHeartbeatActive(true)
     const done = t.engine.dispose()
@@ -358,12 +353,13 @@ describe("sound engine", () => {
     expect(() => createSoundEngine(asAudioContext(ctx))).toThrow("no filter")
   })
 
-  it("creates exactly one noise buffer", () => {
+  it("creates exactly two noise buffers, brown and white, shared by every voice", () => {
     const t = setup()
     t.engine.playSlide(300)
     t.engine.playWordTick()
     t.engine.playCreak()
-    expect(t.ctx.buffersCreated).toBe(1)
+    t.engine.playRiser(1000)
+    expect(t.ctx.buffersCreated).toBe(2)
   })
 })
 
@@ -409,7 +405,6 @@ describe("sound engine audibility on small speakers", () => {
     const creak = peak(() => t.engine.playCreak())
     t.engine.setVeil(10)
     const beat = peak(() => t.engine.setHeartbeatActive(true))
-    const swell = peak(() => t.engine.playSwell())
     expect(chime).toBeGreaterThanOrEqual(0.3)
     expect(chime).toBeCloseTo(0.35, 2)
     expect(slide).toBeGreaterThanOrEqual(0.4)
@@ -420,8 +415,6 @@ describe("sound engine audibility on small speakers", () => {
     expect(creak).toBeCloseTo(0.4, 2)
     expect(beat).toBeGreaterThanOrEqual(0.45)
     expect(beat).toBeCloseTo(0.5, 2)
-    expect(swell).toBeGreaterThanOrEqual(0.45)
-    expect(swell).toBeCloseTo(0.5, 2)
   })
 
   it("keeps the order tick < chime < slide and creaks", () => {
@@ -510,22 +503,6 @@ describe("sound engine audibility on small speakers", () => {
     expect(off.time - on.time).toBeLessThanOrEqual(0.04)
   })
 
-  it("adds a rising 200 to 1200 Hz mid layer to the swell", () => {
-    const t = setup()
-    const [env] = t.newVoices(() => t.engine.playSwell())
-    const { oscillators, filters, noise } = upstream(t, env)
-    const rising = oscillators.find((o) => minHz(o) >= 200 && maxHz(o) >= 1000)
-    expect(rising).toBeDefined()
-    expect(freqs(rising!)).toEqual([200, 1200])
-    expect(maxHz(rising!)).toBeLessThanOrEqual(1200)
-    expect(
-      oscillators.filter((o) => maxHz(o) < 200).length
-    ).toBeGreaterThanOrEqual(1)
-    expect(noise).toHaveLength(1)
-    const bp = filters.find((f) => f.type === "bandpass")
-    expect(bp?.frequency.events.map((e) => e.value)).toEqual([200, 1200])
-  })
-
   it("keeps fundamental energy above 120 Hz in every voice", () => {
     const t = setup()
     t.engine.setVeil(10)
@@ -535,7 +512,6 @@ describe("sound engine audibility on small speakers", () => {
       t.newVoices(() => t.engine.playSlide(600))[0],
       t.newVoices(() => t.engine.playChime(700))[0],
       t.newVoices(() => t.engine.setHeartbeatActive(true))[0],
-      t.newVoices(() => t.engine.playSwell())[0],
     ]
     for (const env of voices) {
       const { oscillators, filters } = upstream(t, env)
@@ -564,7 +540,7 @@ describe("sound engine audibility on small speakers", () => {
     expect(t.voices()).toHaveLength(8)
     t.engine.setVeil(10)
     t.engine.setHeartbeatActive(true)
-    t.engine.playSwell()
+    t.engine.playRiser(3000)
     for (let i = 0; i < 20; i++) t.engine.playCreak()
     expect(t.voices().length).toBeLessThanOrEqual(12)
   })
@@ -670,7 +646,6 @@ describe("sound engine atmosphere", () => {
       const others = [
         () => t.engine.playCreak(),
         () => t.engine.setHeartbeatActive(true),
-        () => t.engine.playSwell(),
       ]
       for (const play of others) {
         const [env] = t.newVoices(play)

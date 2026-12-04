@@ -23,7 +23,9 @@ function spyEngine() {
     playWordTick: vi.fn(),
     playCreak: vi.fn(),
     setHeartbeatActive: vi.fn(),
-    playSwell: vi.fn(),
+    playRiser: vi.fn(),
+    playImpact: vi.fn(),
+    playGoodbye: vi.fn(),
     closingFade: vi.fn(),
     releaseEventSounds: vi.fn(),
     fadeIn: vi.fn(),
@@ -39,6 +41,8 @@ const PLAY_METHODS = [
   "playSlide",
   "playChime",
   "playWordTick",
+  "playRiser",
+  "playImpact",
 ] as const
 
 function setup(
@@ -127,7 +131,7 @@ describe("useSoundEngineEvents", () => {
     idle.result.current.reportBoardEvent({ type: "glow" })
     idle.result.current.reportBoardEvent({ type: "drift-off" })
     expect(totalPlays(idle.engine!)).toBe(0)
-    expect(idle.engine!.closingFade).not.toHaveBeenCalled()
+    expect(idle.engine!.playGoodbye).not.toHaveBeenCalled()
   })
 
   it("on skip, releases over the skip fade once and plays nothing extra", () => {
@@ -147,9 +151,14 @@ describe("useSoundEngineEvents", () => {
     expect(engine!.playChime).not.toHaveBeenCalled()
     expect(engine!.playWordTick).not.toHaveBeenCalled()
     expect(engine!.playHesitation).not.toHaveBeenCalled()
-    // A skipped GOODBYE still fades out.
+    // A skipped answer plans no riser and plays no impact.
+    result.current.reportBoardEvent({ type: "answer-plan", durationMs: 4000 })
+    result.current.reportBoardEvent({ type: "land" })
+    expect(engine!.playRiser).not.toHaveBeenCalled()
+    expect(engine!.playImpact).not.toHaveBeenCalled()
+    // A skipped GOODBYE still ends with the tape stop and the toll.
     result.current.reportBoardEvent({ type: "drift-off" })
-    expect(engine!.closingFade).toHaveBeenCalledTimes(1)
+    expect(engine!.playGoodbye).toHaveBeenCalledTimes(1)
   })
 
   it("on cancel, releases within the cancel window and drops later events", () => {
@@ -183,7 +192,7 @@ describe("useSoundEngineEvents", () => {
     const first = createTurnScope()
     const { engine, result, rerender, initialProps } = setup({ turn: first })
     result.current.reportBoardEvent({ type: "drift-off" })
-    expect(engine!.closingFade).toHaveBeenCalledTimes(1)
+    expect(engine!.playGoodbye).toHaveBeenCalledTimes(1)
     result.current.reportBoardEvent({ type: "glow" })
     result.current.reportBoardEvent({ type: "word" })
     expect(totalPlays(engine!)).toBe(0)
@@ -207,6 +216,8 @@ describe("useSoundEngineEvents", () => {
       { type: "glide", durationMs: 1 },
       { type: "glow" },
       { type: "word" },
+      { type: "answer-plan", durationMs: 1000 },
+      { type: "land" },
       { type: "drift-off" },
     ]
     for (const e of events) {
@@ -216,16 +227,23 @@ describe("useSoundEngineEvents", () => {
     expect(() => turn.cancel()).not.toThrow()
   })
 
-  it("plays the swell only on a transition into closing", () => {
+  it("starts the riser on the answer plan and plays the impact on landing", () => {
+    const { engine, result } = setup()
+    result.current.reportBoardEvent({ type: "answer-plan", durationMs: 3200 })
+    expect(engine!.playRiser).toHaveBeenCalledWith(3200)
+    expect(engine!.playImpact).not.toHaveBeenCalled()
+    result.current.reportBoardEvent({ type: "land" })
+    expect(engine!.playImpact).toHaveBeenCalledTimes(1)
+  })
+  it("plays nothing at the start of closing: GOODBYE waits for the drift-off", () => {
     const mounted = setup({ closing: true, turn: createTurnScope() })
-    expect(mounted.engine!.playSwell).not.toHaveBeenCalled()
+    expect(mounted.engine!.playGoodbye).not.toHaveBeenCalled()
     const t = setup({ closing: false })
     t.rerender({ ...t.initialProps, closing: true })
-    expect(t.engine!.playSwell).toHaveBeenCalledTimes(1)
-    t.rerender({ ...t.initialProps, closing: true, veilThickness: 0 })
-    expect(t.engine!.playSwell).toHaveBeenCalledTimes(1)
+    expect(t.engine!.playGoodbye).not.toHaveBeenCalled()
+    t.result.current.reportBoardEvent({ type: "drift-off" })
+    expect(t.engine!.playGoodbye).toHaveBeenCalledTimes(1)
   })
-
   it("sets the veil, plays one creak per crossing and none for a rise", () => {
     const t = setup({ veilThickness: 60 })
     expect(t.engine!.setVeil).toHaveBeenLastCalledWith(60)
@@ -255,7 +273,7 @@ describe("useSoundEngineEvents", () => {
     })
     expect(t.engine!.setHeartbeatActive).toHaveBeenLastCalledWith(false)
     expect(t.engine!.closingFade).toHaveBeenCalled()
-    expect(t.engine!.playSwell).not.toHaveBeenCalled()
+    expect(t.engine!.playGoodbye).not.toHaveBeenCalled()
     expect(t.engine!.playCreak).not.toHaveBeenCalled()
   })
 
@@ -278,6 +296,11 @@ describe("useSoundEngineEvents", () => {
         }),
       }),
       fc.constant<BoardSoundEvent>({ type: "word" }),
+      fc.record({
+        type: fc.constant("answer-plan" as const),
+        durationMs: fc.integer({ min: 0, max: 9000 }),
+      }),
+      fc.constant<BoardSoundEvent>({ type: "land" }),
       fc.constant<BoardSoundEvent>({ type: "drift-off" })
     )
     fc.assert(
@@ -290,7 +313,7 @@ describe("useSoundEngineEvents", () => {
           turn[how]()
           for (const e of events) result.current.reportBoardEvent(e)
           const plays = totalPlays(engine!)
-          const fades = engine!.closingFade.mock.calls.length
+          const fades = engine!.playGoodbye.mock.calls.length
           unmount()
           expect(plays).toBe(0)
           // A skipped turn still fades on drift-off; a cancelled one does not.

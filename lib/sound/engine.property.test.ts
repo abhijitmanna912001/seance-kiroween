@@ -33,7 +33,7 @@ type ActionType =
   | "heartbeatOff"
   | "skip"
   | "cancel"
-  | "swell"
+  | "impact"
 
 const EVENT_ACTIONS: ReadonlySet<ActionType> = new Set([
   "hesitation",
@@ -61,7 +61,7 @@ const actionArb: fc.Arbitrary<Action> = fc.record({
         ["heartbeatOff", 1],
         ["skip", 1],
         ["cancel", 1],
-        ["swell", 1],
+        ["impact", 1],
       ] as const
     ).map(([type, weight]) => ({
       weight,
@@ -77,7 +77,7 @@ const actionArb: fc.Arbitrary<Action> = fc.record({
 
 const scenarioArb = fc.record({
   events: fc.array(actionArb, { minLength: 200, maxLength: 260 }),
-  swellAt: fc.nat({ max: 199 }),
+  impactAt: fc.nat({ max: 199 }),
 })
 
 describe("engine voice lifecycle", () => {
@@ -94,9 +94,9 @@ describe("engine voice lifecycle", () => {
   })
 
   // Feature: seance-sound-design, Property 7: Voice lifecycle and resource caps
-  it("keeps caps, never drops the swell, releases on skip and cancel, and ends at the ambient baseline", () => {
+  it("keeps caps, never drops the impact, releases on skip and cancel, and ends at the ambient baseline", () => {
     fc.assert(
-      fc.property(scenarioArb, ({ events, swellAt }) => {
+      fc.property(scenarioArb, ({ events, impactAt }) => {
         vi.clearAllTimers()
         const ctx = new FakeAudioContext((ms) => vi.advanceTimersByTime(ms))
         const engine = createSoundEngine(asAudioContext(ctx))
@@ -107,8 +107,8 @@ describe("engine voice lifecycle", () => {
         const baselineLive = ctx.liveNodes().length
         const seen = new Set<unknown>(baseline)
         const eventVoices = new Set<FakeGain>()
-        let swellVoice: FakeGain | null = null
-        let swellEnd = 0
+        let impactVoice: FakeGain | null = null
+        let impactEnd = 0
 
         const envs = () =>
           ctx.created.filter(
@@ -134,7 +134,7 @@ describe("engine voice lifecycle", () => {
         }
 
         const script = events.map((e, i) =>
-          i === swellAt ? { ...e, type: "swell" as const } : e
+          i === impactAt ? { ...e, type: "impact" as const } : e
         )
 
         for (const action of script) {
@@ -172,8 +172,8 @@ describe("engine voice lifecycle", () => {
             case "cancel":
               engine.releaseEventSounds("cancel")
               break
-            case "swell":
-              engine.playSwell()
+            case "impact":
+              engine.playImpact()
               break
           }
 
@@ -181,11 +181,11 @@ describe("engine voice lifecycle", () => {
           if (EVENT_ACTIONS.has(action.type)) {
             for (const n of fresh) eventVoices.add(n)
           }
-          if (action.type === "swell" && swellVoice === null) {
-            // The swell must be admitted even when the pool is full.
+          if (action.type === "impact" && impactVoice === null) {
+            // The impact must be admitted even when the pool is full.
             expect(fresh).toHaveLength(1)
-            swellVoice = fresh[0]
-            swellEnd = swellVoice.gain.lastEventTime()
+            impactVoice = fresh[0]
+            impactEnd = impactVoice.gain.lastEventTime()
           }
 
           const check = () => {
@@ -194,9 +194,9 @@ describe("engine voice lifecycle", () => {
             expect(
               live.filter((g) => eventVoices.has(g)).length
             ).toBeLessThanOrEqual(EVENT_SOUND_CAP)
-            if (swellVoice && ctx.currentTime < swellEnd - 0.1) {
-              expect(swellVoice.disconnected).toBe(false)
-              expect(swellVoice.gain.lastEventTime()).toBe(swellEnd)
+            if (impactVoice && ctx.currentTime < impactEnd - 0.1) {
+              expect(impactVoice.disconnected).toBe(false)
+              expect(impactVoice.gain.lastEventTime()).toBe(impactEnd)
             }
           }
           check()
@@ -215,10 +215,13 @@ describe("engine voice lifecycle", () => {
         }
 
         engine.setHeartbeatActive(false)
+        // Whispers and wood creaks keep arriving at a thin veil; fade-out
+        // stops the loop so the pool can drain.
+        void engine.fadeOut()
         ctx.advance(12000)
 
         expect(ctx.liveNodes().length).toBe(baselineLive)
-        expect(ctx.buffersCreated).toBe(1)
+        expect(ctx.buffersCreated).toBe(2)
       }),
       { numRuns: 25 }
     )

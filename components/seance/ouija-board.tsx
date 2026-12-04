@@ -25,7 +25,14 @@ import {
   OFF_BOARD_POSITION,
   REST_POSITION,
 } from "@/lib/board/layout"
-import { BOARD_FADE_MS, DRIFT_OFF_MS, DWELL_MS } from "@/lib/board/timing"
+import {
+  BOARD_FADE_MS,
+  DRIFT_OFF_MS,
+  DWELL_MS,
+  HESITATION_MAX_MS,
+  HESITATION_MIN_MS,
+  computeSequenceTiming,
+} from "@/lib/board/timing"
 import { cn } from "@/lib/utils"
 
 const VIEW_BOX = `0 0 ${BOARD_WIDTH} ${BOARD_HEIGHT}`
@@ -279,7 +286,10 @@ export function OuijaBoard({
         )
       },
     })
-    const unsubscribe = driver.onFinished(() => finishedRef.current?.())
+    const unsubscribe = driver.onFinished(() => {
+      reportRef.current?.({ type: "land" })
+      finishedRef.current?.()
+    })
     driverRef.current = driver
     return () => {
       alive = false
@@ -294,6 +304,15 @@ export function OuijaBoard({
     const driver = driverRef.current
     // A cancelled turn (route hidden, then shown again) is never resumed.
     if (!driver || !turn || turn.cancelled || boardAnswer === null) return
+    // The riser needs the planned length. The hesitation is sampled inside the
+    // driver, so the middle of its range stands in for it.
+    reportRef.current?.({
+      type: "answer-plan",
+      durationMs: computeSequenceTiming(boardAnswer, {
+        reducedMotion: reducedRef.current,
+        hesitationMs: (HESITATION_MIN_MS + HESITATION_MAX_MS) / 2,
+      }).totalMs,
+    })
     driver.play(boardAnswer, { reducedMotion: reducedRef.current, scope: turn })
     // Skip is one-shot per turn. A later stage (the GOODBYE of a closing
     // exchange) honors a Skip that already happened by settling at once.

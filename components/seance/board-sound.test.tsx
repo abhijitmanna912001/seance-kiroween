@@ -11,7 +11,11 @@ import {
   type SoundContextValue,
 } from "@/components/sound/sound-provider"
 import { buildSequence } from "@/lib/board/sequence"
-import { HESITATION_MIN_MS } from "@/lib/board/timing"
+import {
+  HESITATION_MAX_MS,
+  HESITATION_MIN_MS,
+  computeSequenceTiming,
+} from "@/lib/board/timing"
 import { createTurnScope, type TurnScope } from "@/lib/board/turn-scope"
 import type { AmbientSoundHandle } from "@/lib/sound/engine"
 import type { StreamState } from "@/lib/stream/live-exchange"
@@ -26,7 +30,9 @@ function spyEngine() {
     playWordTick: vi.fn(),
     playCreak: vi.fn(),
     setHeartbeatActive: vi.fn(),
-    playSwell: vi.fn(),
+    playRiser: vi.fn(),
+    playImpact: vi.fn(),
+    playGoodbye: vi.fn(),
     closingFade: vi.fn(),
     releaseEventSounds: vi.fn(),
     fadeIn: vi.fn(),
@@ -161,6 +167,54 @@ describe("Board sound wiring", () => {
     expect(engine.playWordTick).not.toHaveBeenCalled()
   })
 
+  it("starts the riser with the planned length and plays the impact once, when the word lands", async () => {
+    const turn = createTurnScope()
+    const { engine } = setup({
+      answer: "YES",
+      veil: 100,
+      status: "open",
+      turn,
+    })
+    // The plan is made when the sequence starts, with the middle hesitation.
+    expect(engine.playRiser).toHaveBeenCalledTimes(1)
+    const planned = computeSequenceTiming("YES", {
+      reducedMotion: false,
+      hesitationMs: (HESITATION_MIN_MS + HESITATION_MAX_MS) / 2,
+    }).totalMs
+    expect(engine.playRiser).toHaveBeenCalledWith(planned)
+    expect(engine.playImpact).not.toHaveBeenCalled()
+    await advance(10_000)
+    expect(engine.playImpact).toHaveBeenCalledTimes(1)
+  })
+  it("a skipped answer plays no impact", async () => {
+    const turn = createTurnScope()
+    const { engine } = setup({
+      answer: "YES",
+      veil: 100,
+      status: "open",
+      turn,
+    })
+    await advance(300)
+    await act(async () => {
+      turn.skip()
+    })
+    await advance(15_000)
+    expect(engine.playImpact).not.toHaveBeenCalled()
+  })
+  it("GOODBYE ends with the tape stop and toll at the drift-off, not before", async () => {
+    const turn = createTurnScope()
+    const { engine } = setup({
+      answer: "GOODBYE",
+      veil: 0,
+      status: "closing",
+      turn,
+    })
+    await advance(500)
+    expect(engine.playGoodbye).not.toHaveBeenCalled()
+    await advance(15_000)
+    expect(engine.playImpact).toHaveBeenCalledTimes(1)
+    expect(engine.playGoodbye).toHaveBeenCalledTimes(1)
+  })
   it("plays nothing for a word pause", async () => {
     const turn = createTurnScope()
     const { engine } = setup({
@@ -232,7 +286,7 @@ describe("Board sound wiring", () => {
     expect(engine.playChime).not.toHaveBeenCalled()
     expect(engine.playWordTick).not.toHaveBeenCalled()
     expect(engine.playCreak).not.toHaveBeenCalled()
-    expect(engine.playSwell).not.toHaveBeenCalled()
+    expect(engine.playGoodbye).not.toHaveBeenCalled()
     expect(engine.setVeil).not.toHaveBeenCalled()
     expect(engine.setHeartbeatActive).not.toHaveBeenCalledWith(true)
   })

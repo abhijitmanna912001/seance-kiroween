@@ -11,6 +11,10 @@ export type BoardSoundEvent =
   | { type: "glide"; durationMs: number; x?: number; distance?: number }
   | { type: "glow"; durationMs?: number }
   | { type: "word" }
+  /** Planned length of the answer sequence in ms. Starts the riser. */
+  | { type: "answer-plan"; durationMs: number }
+  /** The word landed (the sequence finished). Plays the impact. */
+  | { type: "land" }
   | { type: "drift-off" }
 
 interface Input {
@@ -48,7 +52,6 @@ export function useSoundEngineEvents({
   const { engineRef, audioActive } = useSound()
   const closingBegunRef = useRef(false)
   const previousVeilRef = useRef<number | null>(null)
-  const previousClosingRef = useRef<boolean | null>(null)
 
   // A reload of a closed session, or of a closing one with no turn to play,
   // has no closing fade coming, so it stays quiet.
@@ -60,10 +63,11 @@ export function useSoundEngineEvents({
   function reportBoardEvent(event: BoardSoundEvent) {
     guard(() => {
       if (event.type === "drift-off") {
-        // A skipped GOODBYE still fades out. A cancelled turn is over.
+        // A skipped GOODBYE still ends with the tape stop and the toll. A
+        // cancelled turn is over.
         if (turn?.cancelled) return
         closingBegunRef.current = true
-        if (audioActive) engineRef.current?.closingFade()
+        if (audioActive) engineRef.current?.playGoodbye()
         return
       }
       const engine = engineRef.current
@@ -89,6 +93,12 @@ export function useSoundEngineEvents({
           break
         case "word":
           engine.playWordTick()
+          break
+        case "answer-plan":
+          engine.playRiser(event.durationMs)
+          break
+        case "land":
+          engine.playImpact()
           break
       }
     })
@@ -138,15 +148,6 @@ export function useSoundEngineEvents({
       engine.setHeartbeatActive(soundMapping(veilThickness).heartbeatBpm > 0)
     })
   }, [veilThickness, audioActive, quiet, engineRef])
-
-  // The swell plays only on a transition into closing, never on a mount that
-  // is already closing.
-  useEffect(() => {
-    const was = previousClosingRef.current
-    previousClosingRef.current = closing
-    if (was !== false || !closing || !audioActive) return
-    guard(() => engineRef.current?.playSwell())
-  }, [closing, audioActive, engineRef])
 
   return { reportBoardEvent }
 }
