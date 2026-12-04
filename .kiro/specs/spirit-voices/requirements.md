@@ -323,7 +323,259 @@ Read before writing, so the requirements name real code:
 5. THE feature SHALL add no dependency, no route, no environment variable and no audio file, and the app SHALL run with zero environment variables.
 6. `.kiro/specs/spirit-voices/design.md` and `tasks.md` SHALL be written only after this document is approved.
 
-## Open questions for review
+## Extension: Groups 4 and 5 (added after play-testing)
+
+Play-testing found four problems. "Why do you want to kill me?" returns a method word (a `harm` entry such as `THE ROPE`) instead of a motive. "who killed you?" returns a generic `person` word such as `A STRANGER`. Many answers feel blank, because the `generic` list holds words like `SALT`, `HUSH` and `DEEPER` that read as non-answers. The sound is not scary enough. This extension adds two groups. It builds on Groups 1 to 3 and rebuilds none of them. Requirements 1 to 18 stay as written, except the amendments listed in Requirement 23.
+
+**Group 4, answers by intent and topic.** The selector learns one topic (death) and six question intents (who, why, how, when, where, what). A death question gets a list written for that intent, per spirit, consistent with the spirit's backstory in `lib/spirits/catalog.ts`. Two new topics (`want`, `nature`) and a yes/no skew for dark and kind words are added. The `generic` list is rewritten so every entry addresses the asker.
+
+**Group 5, dread sound.** One pure function `dread = f(veil)` (0 at veil 100, 1 at veil 0) drives new procedural layers: a dissonant sub drone, whisper bursts, a pre-answer riser with an impact, a wood creak, and a tape-stop plus toll at GOODBYE. Heartbeat tempo, distant knocks and a close breath are nice-to-have. All tuning values sit in one named block. Nothing changes for the master gain cap or the limiter, and sound stays off by default.
+
+### Backstories the lists are written against (from `catalog.ts`)
+
+- Morwenna Ashgrove, Cornwall 1693: "A drowned witch who speaks in tides and riddles." Her death is water. The catalog does not say who drowned her. The lists assume she was drowned by people of her village (a witch trial). Marked as an assumption in Open question 8.
+- Ambrose Vane, London 1888: "A gaunt gaslight-era undertaker. Formal, mournful, and unnervingly courteous about the grave." The catalog gives no cause of death. The lists assume he died in his own trade (poison, smothering, a locked coffin) at the hands of someone close to his business (an heir, a partner). Open question 8.
+- Lucinda Voss, New Orleans 1927: "A jazz-age singer lost to a midnight fire." Her death is fire, at midnight, in a club.
+
+### Glossary (Groups 4 and 5)
+
+- **Death_Topic**: A Normalized_Question that contains a Death_Stem.
+- **Death_Stem**: Exact tokens `kill`, `kills`, `killed`, `killing`, `killer`, `killers`, `die`, `dies`, `died`, `dying`, `death`, `deaths`, `dead`, `slain`, `hurt`, `hurts`, `harm`, `harms`; any token that starts with `murder` or `drown`; and the existing phrase `end me`. Matching is by whole token or token prefix, never by substring inside a token, so `skill` and `diet` do not match.
+- **Question_Intent**: One of `who`, `why`, `how`, `when`, `where`, `what`, or none. Found from the first token (leftmost in the question) that is a question word: `who`/`whom`/`whos` give `who`; `why` gives `why`; `how` gives `how`; `when`/`whens` give `when`; `where`/`wheres` give `where`; `what`/`whats`/`which` give `what`. `how` followed directly by `long`, `soon`, `often`, `many` or `much` gives `when`.
+- **Death_List**: One of `death-why`, `death-who`, `death-how`, `death-when`, `death-where`, new Answer_Categories.
+- **Topic_Category**: `want` or `nature`, new Answer_Categories.
+- **Dark_Word**: One of `evil`, `demon`, `devil`, `hell`, `hate`, `hates`, `dead`, `ghost`, `ghosts` (whole tokens).
+- **Kind_Word**: One of `safe`, `friend`, `friends`, `friendly`, `kind`, `good`, `love`, `loves` (whole tokens).
+- **Dread**: A number from 0 to 1 returned by `dreadFromVeil` in `lib/sound/mapping.ts`. 0 at veil 100, 1 at veil 0.
+- **Dread_Tuning**: The single exported block of named constants for every Group 5 value that could be adjusted by ear (`lib/sound/dread-tuning.ts`).
+- **Dread_Event**: A randomly timed sound planned by a pure scheduler: whisper burst, wood creak, and (nice-to-have) knock and breath.
+- **Event_Peak**: The highest gain a single Dread_Event or one-shot sets on its own gain node, before the master gain. The master gain is capped at 0.3 (`MASTER_GAIN_CAP`), so an Event_Peak of 0.6 is at most 0.18 at the output.
+- **Riser**: Filtered noise that swells while the planchette travels. **Impact**: the low thump when the word lands. **Wood_Creak**: the new random sawtooth creak. **Veil_Creak**: the existing creak played when the veil crosses 50 and 20.
+
+### Group 4: Answers by intent and topic
+
+### Requirement 19: Death topic and question intent
+
+**User Story:** As a visitor, I want the board to understand that "who killed you" and "why do you want to kill me" are about death and are different questions, so that the answer fits.
+
+#### Acceptance Criteria
+
+1. Topic and intent detection SHALL be pure functions in `lib/board/question-intent.ts` (new file), with no React or DOM imports. They SHALL work on tokens (the Normalized_Question split on single spaces) and Set lookups, never on a backtracking regular expression, so they run in linear time on any input.
+2. `hasDeathTopic(normalized)` SHALL be true when a token is a Death_Stem (exact or prefix as in the glossary) or the phrase `end me` is present. It SHALL be false for `skill`, `diet`, `deadline` and `killjoy`, because kill, die and dead forms are matched as whole tokens, not as prefixes or substrings. `murderer`, `murdered`, `drowned` and `drowning` SHALL be true.
+3. `questionIntent(normalized)` SHALL return the Question_Intent of the leftmost question-word token, with the `how long` family rule of the glossary, and `none` when no question word is present. Slang is already normalized (`y` is `why`, `wat` is `what`).
+4. WHEN a question has more than one question word, the leftmost SHALL win ("who killed you and why" is `who`).
+5. Both functions SHALL return a value for any string and SHALL NOT throw, including the empty string and strings of only punctuation.
+
+### Requirement 20: Death answers by intent
+
+**User Story:** As a visitor, I want a death question to get a motive, a killer, a method, a time or a place according to what I asked, so that the board feels like it understood me.
+
+#### Acceptance Criteria
+
+1. WHEN the session is not closing, the question is not a Yes_No_Question, and the question has a Death_Topic, THEN the Answer_Category SHALL be chosen from the intent: `why` gives `death-why`, `who` gives `death-who`, `how` gives `death-how`, `when` gives `death-when`, `where` gives `death-where`. For intent `what`, or none, the category SHALL be the existing `harm`.
+2. The Death_Topic check SHALL run first in the Category_Order, before `presence`, `escape` and `own-name`, as `harm` does today.
+3. Each spirit SHALL have all five Death_Lists, with at least 8 entries each, written to the tables in `design.md` section 10.4. Every entry SHALL be consistent with the backstory above. `death-why` SHALL hold motive and hatred (`YOU DESERVE`, `REVENGE`, `YOUR BLOOD` and spirit-voiced variants). `death-who` SHALL hold answers that read correctly whether "you" is the victim or the killer (for example `ASK YOURSELF`, `SOMEONE NEAR`, `I DID`, `YOU DID`, plus one or more spirit-voiced culprits). `death-how` SHALL hold methods. `death-when` and `death-where` SHALL hold times and places that fit the spirit.
+4. No Death_List entry SHALL appear in the same spirit's `generic` list.
+5. A Yes_No_Question with a Death_Topic SHALL keep the forced answer `YES`, as `harm` does today (Requirement 3). This now also covers `slain`, `killer`, `murder*` and `drown*`, which `harm` did not match before.
+6. Selection SHALL stay deterministic (FNV-1a hash of spirit id, Normalized_Question and exchange count) and follow the no-repeat rule of Requirement 6.3.
+7. The `harm` list SHALL stay as it is. It is now used for Death_Topic questions with intent `what` or none, and for no other question.
+
+### Requirement 21: Want, nature and dark/kind yes/no skew
+
+**User Story:** As a visitor, I want "what do you want" and "what are you" to get answers that are about the spirit, and "are you evil" to get a sinister yes, so that the board feels aware.
+
+#### Acceptance Criteria
+
+1. The new Topic_Categories SHALL be `want` and `nature`. `want` matches a question whose Question_Intent is `what` and that has a token `want`, `wants`, `need`, `needs`, `seek` or `desire`. `nature` matches `what are you`, `what exactly are you`, `what you are`, `what is your nature`, and `are you` followed by one of `human`, `alive`, `living`, `real`, `mortal`, `person`, `man`, `woman`, `ghost`, `spirit`, `demon`, `witch`, `monster`.
+2. Category_Order SHALL become: Death_Topic categories, `harm` (when the death rule gives it), `presence`, `escape`, `own-name`, `nature`, `want`, `why`, `how`, `stay`, `warning`, `place`, `time`, `person`, `generic`. "who are you" and "what is your name" stay `own-name` (Requirement 4 unchanged). "what do you want" is `want`. "what are you" is `nature`.
+3. Each spirit SHALL have `want` and `nature` lists, at least 8 entries, written to the tables in `design.md` section 10.4.
+4. Yes/no precedence SHALL be: Death_Topic gives `YES`; `presence` gives `YES`; `escape` gives `NO`; a `nature` yes/no whose subject word is one of `human`, `alive`, `living`, `real`, `mortal`, `person`, `man`, `woman` gives `NO`; a question with any Dark_Word gives `YES`; a question with any Kind_Word gives `NO`; everything else keeps the hash coin flip. WHEN a question has both a Dark_Word and a Kind_Word, the Dark_Word SHALL win ("are you a good demon" is `YES`).
+5. The Dark_Word and Kind_Word skew SHALL apply to Yes_No_Questions only. A non-yes/no question is never answered `YES` or `NO`.
+6. "is it safe?" SHALL be `NO`, "are you evil?" SHALL be `YES`, "are you human?" SHALL be `NO`.
+
+### Requirement 22: Menacing generic answers
+
+**User Story:** As a visitor, I want an unmatched question to get an answer that unsettles me, never a blank word.
+
+#### Acceptance Criteria
+
+1. Each spirit's `generic` list SHALL hold at least 12 entries (replacing the earlier minimum of 10), written to `design.md` section 10.4: seven shared lines (`SEEN YOU`, `NOT ALONE`, `YOU KNOW`, `CLOSER`, `I REMEMBER`, `DONT LOOK`, `ASK AGAIN`) and spirit-voiced lines that also address the asker or state a threat or knowledge. Your example `I SEE YOU` has three words, which breaks the one-or-two-word rule (Requirement 23.1), so the list uses `SEEN YOU` and `HEARD YOU` (Open question 9). Entries elsewhere that were three words in the first draft (`I SEE YOU`, `I HEAR YOU`, `ONE OF YOU`, `I WAS HELD`) are replaced with two-word forms.
+2. These entries SHALL be removed from every `generic` list: `SALT`, `HUSH`, `DEEPER`, `BONES`, `TIDE KNOWS`, `LISTEN`, `SINK`, `BLACK SEA`, `BREATHLESS`, `NO AIR`, `ASHES`, `CRAPE`, `ALAS`, `DUST`, `WORMS`, `MOURNING`, `EMBALMED`, `THE VEIL`, `SHROUD`, `SILENCE`, `CURTAIN`, `DEAD AIR`, `RED LIPS`, `MUTE`, `TORCH SONG`, `VELVET`, `STATIC`, `LAST DRINK`, `ECHO`, `DIM LIGHTS`. A test SHALL state this banned list as literals.
+3. A `generic` entry MAY be in another category's list (for example `BEHIND YOU` in `presence`). This is not a defect.
+
+### Requirement 23: Invariants and amended earlier requirements
+
+**User Story:** As a maintainer, I want the new behaviour to keep every guarantee of Groups 1 to 3, so that nothing regresses.
+
+#### Acceptance Criteria
+
+1. Every Board_Answer SHALL stay uppercase A to Z with single spaces, one or two words, at most 12 characters, deterministic, and different from `previousBoardAnswer` (the `own-name` list is exempt as before). `GOODBYE` SHALL be returned if and only if `isClosingExchange` is true.
+2. `AnswerCategory` SHALL become 19 members: the 12 existing, the five Death_Lists, `want` and `nature`. `SpiritAnswerLists` SHALL stay `Readonly<Record<AnswerCategory, readonly string[]>>`, so a missing list is a compile error.
+3. **Amendments, with reasons.** (a) Requirement 2.1 and Requirement 5: `harm` is no longer the category for "how will you kill me" (that is `death-how`). Reason: the play-test. (b) Requirement 5: the minimum for `generic` is 12, the minimum for each new list is 8. (c) Requirement 17.1, row "How will you kill me?": the expected answer is an entry of the spirit's `death-how` list, not of `harm`. (d) Requirement 16.6 (harm yes/no always YES) now reads "Death_Topic yes/no always YES". Reasons are in each case the new intent rules. Requirements 3.1 to 3.3 (presence YES, escape NO) and Requirement 4 stay.
+4. The spirit catalog (`lib/spirits/**`), the stream protocol and `app/api/**` SHALL NOT change in Group 4.
+
+### Requirement 24: Group 4 tests
+
+**User Story:** As a developer, I want the play-test failures pinned, so they cannot return.
+
+#### Acceptance Criteria
+
+1. **Example tests**, for each of the three spirits, in `lib/board/answer.examples.test.ts` (extended). Answers are checked for membership in a literal copy of the expected list written in the test, and, after the first green run, the exact answer is pinned as a literal too:
+
+| Question | Expected category | Expected answer |
+| --- | --- | --- |
+| "Why do you want to kill me?" | `death-why` | an entry of that spirit's `death-why` list, never `harm` or `generic` |
+| "who killed you?" | `death-who` | an entry of `death-who`, not a `person` entry |
+| "how do you want to kill me?" | `death-how` | an entry of `death-how` |
+| "how did you die?" | `death-how` | an entry of `death-how` |
+| "when will I die?" | `death-when` | an entry of `death-when` |
+| "where did you die?" | `death-where` | an entry of `death-where` |
+| "what do you want?" | `want` | an entry of `want` |
+| "what are you?" | `nature` | an entry of `nature` |
+| "are you evil?" | (yes/no) | `YES` |
+| "is it safe?" | (yes/no) | `NO` |
+
+2. Also: "are you human?" is `NO`; "are you a good demon?" is `YES`; "do you love me?" is `NO`; "did you drown?" is `YES`; "who are you?" is still the spirit name; "how long until I die?" is `death-when`; "what killed you?" is `harm`; "who killed you and why" is `death-who`; `skill`, `diet`, `deadline` and `killjoy` are not Death_Topics; the closing exchange is `GOODBYE`.
+3. **Property tests** (fast-check, 100 runs, expected values as literals): (a) for any death stem, intent word, spirit, exchange count and filler words, a non-yes/no question returns an entry of the matching Death_List (or `harm` for `what` or none), never an entry of `generic`, and never `YES` or `NO`; (b) every Death_List, `want` and `nature` entry is valid, unique in its list, and at most 12 characters, each list has at least 8 entries and each `generic` list at least 12; (c) the banned entries of Requirement 22.2 appear in no list; (d) no Death_List entry is in the same spirit's `generic` list; (e) for any Death_Topic yes/no the answer is `YES`; (f) for any yes/no with a Dark_Word and no stronger rule the answer is `YES`, with a Kind_Word and no Dark_Word and no stronger rule `NO`; (g) the topic and intent functions never throw and return in linear time on a long adversarial string; (h) all earlier invariants (Requirement 23.1) hold over generated questions that include death, want and nature phrases.
+4. **Mutation checks** as in `tech.md`: break the source in targeted ways (swap `why` and `how` mapping, drop `drown` prefix, make `killjoy` match, move the death rule after `presence`, drop the Dark_Word override, flip the Kind_Word answer, remove a banned word from the test list, point `death-who` at `person`, `generic` back to a short list), confirm the suite fails, restore the file and confirm with `git diff`. Report every survivor with a reason.
+
+### Group 5: Dread sound
+
+### Requirement 25: Dread mapping
+
+**User Story:** As a developer, I want one number that says how scared the soundscape should be, so that every layer follows the veil in the same way.
+
+#### Acceptance Criteria
+
+1. `dreadFromVeil(veilThickness: number): number` SHALL be a pure function in `lib/sound/mapping.ts`: 0 at veil 100, 1 at veil 0, monotonically non-increasing in veil, `((100 - veil) / 100) ** DREAD_CURVE_EXPONENT` with `DREAD_CURVE_EXPONENT` from Dread_Tuning (default 1, linear).
+2. It SHALL treat `NaN` as veil 100 (dread 0), as `soundMapping` does, and clamp every other input through `clampVeil` (so `Infinity` and out-of-range values stay finite). The result SHALL always be a finite number in [0, 1].
+3. Every constant used by the mapping, the schedulers and the engine layers of Requirements 27 to 33 SHALL be a named export of Dread_Tuning with a comment that states unit and meaning. No literal tuning number SHALL appear in the scheduler or engine code of this group.
+4. Every scheduler of this group SHALL be a pure function that takes an injected `random: () => number` (and, where it needs time, an explicit `nowMs`), returns plain data, and reads no clock, `Math.random`, timer or DOM. The existing `scrapeSchedule` is the model.
+
+### Requirement 26: Safety envelope
+
+**User Story:** As a visitor with headphones, I want nothing to be sudden or loud, so that the scare comes from the atmosphere and not from a click or a spike.
+
+#### Acceptance Criteria
+
+1. `MASTER_GAIN_CAP` (0.3) and the limiter settings SHALL NOT change. Master gain SHALL never exceed the cap.
+2. No gain node of any Group 5 sound SHALL be scheduled above `EVENT_PEAK_CAP` (0.6 in Dread_Tuning). The largest values (impact, toll) SHALL be at or below 0.55.
+3. Every Group 5 gain envelope SHALL start from 0 and reach its first non-zero scheduled value no sooner than `ATTACK_MS_MIN` (5 ms) later. Every release SHALL take at least 5 ms (`MIN_RELEASE_MS`). No parameter jumps.
+4. Random Dread_Events SHALL keep a minimum gap: `DREAD_EVENT_MIN_GAP_MS` between any two random events (default 1500 ms), plus a per-kind minimum gap (whisper at least 2500 ms, wood creak at least 6000 ms). The planner enforces both and the tests check them.
+5. Every number the mapping and the schedulers produce SHALL be finite for any input, including `NaN`, `Infinity`, `-Infinity` and values outside 0 to 100. Every frequency SHALL be positive and below `SAMPLE_NYQUIST_GUARD_HZ` (10 000 Hz).
+6. A Group 5 sound SHALL start only when sound is on. WHEN the visitor mutes or turns sound off (`fadeOut`), WHEN the session closes, and WHEN the engine is disposed, the random-event scheduler timers SHALL be cleared, no new event SHALL start, and live Group 5 voices SHALL be released (with a release of at least 5 ms).
+7. WHEN the engine is disposed, every node it created for Group 5 (oscillators, buffer sources, filters, gains, panners) SHALL be stopped or disconnected, and the fake-audio test SHALL show no live node left.
+8. Nothing SHALL play, and no `AudioContext` SHALL be created, while sound is off, which is the default (Requirements of `seance-sound-design` stay). At dread 0 (veil 100) the new layers SHALL add no audible event: no whisper, no wood creak and a drone gain of 0.
+
+### Requirement 27: Dissonant sub drone (layer a)
+
+**User Story:** As a visitor, I want a low, uneasy hum that gets worse as the veil thins.
+
+#### Acceptance Criteria
+
+1. The ambient drone SHALL consist of two detuned oscillators around `DRONE_BASE_HZ` (55 Hz) whose frequencies differ by a beat rate that rises with dread from `DRONE_BEAT_HZ_MIN` (0.25 Hz) to `DRONE_BEAT_HZ_MAX` (1.6 Hz). The higher oscillator SHALL stay at or below 60 Hz and the lower at or above 50 Hz for every dread.
+2. A third oscillator SHALL sit a minor second (frequency ratio `2 ** (1 / 12)`) above the base. Its gain SHALL be 0 at dread at or below `MINOR_SECOND_ONSET_DREAD` (0.25) and rise to `MINOR_SECOND_GAIN_MAX` at dread 1. The mapping for that gain SHALL be pure and monotone.
+3. Because laptop and phone speakers reproduce little below 120 Hz, the drone oscillators SHALL use the `triangle` waveform through a lowpass at `DRONE_LOWPASS_HZ`, so upper harmonics carry the beating (the `SMALL_SPEAKER_MIN_HZ` rule of the existing engine).
+4. Drone level SHALL still follow `soundMapping(...).droneGain` (0 at veil 100). Frequency and beat changes SHALL ramp over `VEIL_RAMP_MS`, never jump.
+
+### Requirement 28: Whisper bursts (layer b)
+
+**User Story:** As a visitor, I want faint voice-like whispers to drift around me, rare at first and more frequent as the veil thins.
+
+#### Acceptance Criteria
+
+1. A whisper SHALL be noise (the shared noise buffer, or a short generated one) through 2 or 3 bandpass formant filters (centres from a vowel table in Dread_Tuning, Q from `WHISPER_FORMANT_Q_MIN` to `WHISPER_FORMANT_Q_MAX`), with amplitude modulation at a syllable rate between `WHISPER_SYLLABLE_HZ_MIN` (3 Hz) and `WHISPER_SYLLABLE_HZ_MAX` (7 Hz), and a stereo pan chosen uniformly in `[-WHISPER_PAN_MAX, WHISPER_PAN_MAX]` (0.9).
+2. `whisperPlan(dread, random)` (pure) SHALL return the formant set, syllable rate, syllable count, duration, pan and peak of one whisper. All values SHALL lie within the Dread_Tuning ranges. The peak SHALL be at most `WHISPER_PEAK_MAX` (0.3, below the event cap).
+3. The mean gap between whispers SHALL fall with dread from `WHISPER_MEAN_GAP_MS_RARE` (45 000) to `WHISPER_MEAN_GAP_MS_FREQUENT` (7 000). Below `WHISPER_ONSET_DREAD` (0.1) the probability of a whisper SHALL be 0.
+4. A whisper SHALL be a pooled voice that counts toward `VOICE_CAP` but not `EVENT_SOUND_CAP`, and SHALL not start when the voice cap is reached.
+
+### Requirement 29: Pre-answer riser and impact (layer c)
+
+**User Story:** As a visitor, I want tension to build as the planchette moves, then a heavy beat when the word lands.
+
+#### Acceptance Criteria
+
+1. WHEN a board answer starts, the engine SHALL start a Riser: looping noise through a bandpass whose centre rises exponentially from `RISER_HZ_START` (180) to `RISER_HZ_END` (2400) and whose gain rises from 0 to `RISER_PEAK` (0.35) over the answer's planned duration. The riser's loudness SHALL scale with dread between `RISER_DREAD_FLOOR` (0.5) and 1.
+2. WHEN the word lands (the sequence finishes without a skip or cancel), the riser SHALL release over `RISER_RELEASE_MS` and an Impact SHALL play: a sine thump gliding from `IMPACT_HZ_START` (70) to `IMPACT_HZ_END` (38) with a short lowpassed noise body, peak at most `IMPACT_PEAK` (0.55), attack at least 5 ms. After the impact, ambient SHALL duck to `DEAD_AIR_LEVEL` for `DEAD_AIR_AFTER_IMPACT_MS` (600) and restore over `DEAD_AIR_RESTORE_MS`, using the existing dead-air duck gain.
+3. WHEN the visitor skips, the riser SHALL fade over `SKIP_FADE_MS` and no impact SHALL play. WHEN the turn is cancelled, the riser SHALL release over `CANCEL_RELEASE_MS`. WHEN sound is muted or the engine disposed mid-riser, the riser SHALL stop with the rest.
+4. The riser plan (start, end, centre-frequency curve) SHALL be a pure function of the planned duration and dread.
+
+### Requirement 30: Wood creak (layer d)
+
+**User Story:** As a visitor, I want the occasional groan of old wood somewhere in the room.
+
+#### Acceptance Criteria
+
+1. A Wood_Creak SHALL be a sawtooth oscillator gliding from `WOOD_CREAK_HZ_START` (95) to `WOOD_CREAK_HZ_END` (58) through a resonant lowpass (`WOOD_CREAK_Q` 9) whose cutoff sweeps from `WOOD_CREAK_CUTOFF_START_HZ` (700) to `WOOD_CREAK_CUTOFF_END_HZ` (240), lasting `WOOD_CREAK_MS_MIN` to `WOOD_CREAK_MS_MAX` (600 to 1400 ms), with a random pan within `[-0.6, 0.6]`, and a peak of at most `WOOD_CREAK_PEAK` (0.3).
+2. `woodCreakPlan(dread, random)` (pure) SHALL return duration, pan, peak and a small detune. The mean gap SHALL fall with dread from `WOOD_CREAK_MEAN_GAP_MS_RARE` (60 000) to `WOOD_CREAK_MEAN_GAP_MS_FREQUENT` (14 000). Below `WOOD_CREAK_ONSET_DREAD` (0.15) the probability SHALL be 0.
+3. The Veil_Creak (existing) SHALL keep its behaviour.
+
+### Requirement 31: GOODBYE tape stop and toll (layer e)
+
+**User Story:** As a visitor, I want the end of the séance to sound like the world winding down, ending on one low bell.
+
+#### Acceptance Criteria
+
+1. WHEN the session closes (the GOODBYE exchange), the drone oscillators SHALL fall in pitch (exponential ramp to `TAPE_STOP_END_RATIO` (0.25) of their frequency) and fade to 0 over `TAPE_STOP_MS` (2500), while the whisper and random-event scheduler stop. The ambient wind SHALL fade over the same time.
+2. After `TAPE_STOP_MS`, one Toll SHALL play: a sine at `TOLL_HZ` (73.4) with inharmonic partials at ratios `TOLL_PARTIAL_RATIOS` (2, 2.76, 5.4) at weights that sum to at most 1, attack `TOLL_ATTACK_MS` (8), exponential decay over `TOLL_DECAY_MS` (3500), peak at most `TOLL_PEAK` (0.55). The toll SHALL play once per session.
+3. The existing closing swell SHALL be replaced by this sequence (Open question 5). `closingFade` SHALL not cut the toll short: voices stop only after `TAPE_STOP_MS + TOLL_DECAY_MS + CLEANUP_SLACK_MS`.
+4. A new session (veil 100 after a closed session) SHALL restore the ambient layers, with the drone back at base pitch, as `restoreAmbient` does now.
+
+### Requirement 32: Nice-to-have layers
+
+**User Story:** As the maintainer, I want these only if time allows, and only after the must-haves are verified.
+
+#### Acceptance Criteria
+
+1. **Heartbeat with dread.** The heartbeat tempo SHALL be a pure function of dread, from `HEARTBEAT_DREAD_ONSET` (0.7) at `HEARTBEAT_BPM_AT_ONSET` (60 bpm) to `HEARTBEAT_BPM_MAX` (110 bpm) at dread 1, replacing the veil-20 rule (veil 30 is dread 0.7 on the linear curve). `soundMapping.heartbeatBpm` SHALL stay correct for the existing tests or be updated with them (Open question 6).
+2. **Distant knocks.** 1 to 3 low-passed thumps (`KNOCK_HZ` 140, lowpass 500 Hz), spaced 180 to 420 ms, peak at most `KNOCK_PEAK` (0.25), random pan, a rare Dread_Event with its own mean gap and onset (0.3).
+3. **Close breath.** Bandpass-filtered noise swelling in over `BREATH_IN_MS` and out over `BREATH_OUT_MS`, panned hard left or right (`BREATH_PAN` ±0.95), a rare Dread_Event with onset at dread 0.5, peak at most `BREATH_PEAK` (0.2).
+4. The same safety envelope (Requirement 26) applies to all three. If time is short, these SHALL be skipped and recorded in Notes as not done.
+
+### Requirement 33: One tuning block
+
+**User Story:** As the maintainer, I want to ask for changes by ear ("whispers rarer", "drone louder") and find the right number at once.
+
+#### Acceptance Criteria
+
+1. Dread_Tuning SHALL be one exported frozen object `DREAD_TUNING` in `lib/sound/dread-tuning.ts`, grouped by layer (`curve`, `safety`, `drone`, `whisper`, `riser`, `impact`, `woodCreak`, `goodbye`, `heartbeat`, `knock`, `breath`) with a comment per constant (unit, meaning, what higher or lower sounds like). The mapping, the pure schedulers and the engine SHALL import from it.
+2. A test SHALL fail if a constant in the block is not finite and positive where it must be, or if a pair is inconsistent (a range with min above max, a peak above `EVENT_PEAK_CAP`, a drone frequency outside 50 to 60 Hz).
+3. The implementer SHALL list in Notes, per layer, the three or four constants most likely to be adjusted by ear.
+
+### Requirement 34: Sound tests (structure and caps only)
+
+**User Story:** As a developer, I want tests that guard the structure and the limits, and an honest statement of what they cannot guard.
+
+#### Acceptance Criteria
+
+1. The Test_Suite SHALL include fast-check property tests (100 runs, expected values as literals) for: `dreadFromVeil` (bounds, monotone, endpoints, `NaN`, infinities, out-of-range); `whisperPlan`, `woodCreakPlan`, the riser plan, the tape-stop and toll plans (all values finite and within ranges, peaks at most the cap); and the event planner (min gap between any two events, per-kind min gap, no event at dread 0, event rate rising with dread in expectation, determinism for a seeded generator).
+2. Engine tests with `FakeAudioContext` SHALL check: no node has a gain event above `EVENT_PEAK_CAP`; every gain envelope has an attack of at least 5 ms from 0; master gain never above 0.3; the drone has two oscillators in the 50 to 60 Hz band plus a minor-second oscillator whose gain is 0 at dread 0; whisper voices use 2 or 3 bandpass filters, a panner within ±0.9, and an AM gain; the riser starts at the answer start, the impact follows the landing, skip and cancel release it; GOODBYE ramps the drone frequency down and plays exactly one toll after `TAPE_STOP_MS`; `fadeOut` and `dispose` stop the scheduler and leave no live node; sound off creates no context (existing test stays); nothing is scheduled at dread 0 within a long fake-time window.
+3. The fake audio (`lib/sound/test-support/fake-audio.ts`) MAY be extended to record the extra automation the new layers need. Existing engine tests SHALL still pass, or each changed test SHALL be listed with its reason (the old swell, the old 55 and 55.7 Hz drone, heartbeat onset).
+4. Mutation checks as in `tech.md` against the new code (raise a peak over the cap, set an attack to 0, drop the minimum gap, drop a scheduler `clearTimeout` on dispose, forget to disconnect a node, make the dread curve non-monotone, let the toll play twice), with survivors reported.
+5. **The tests verify structure, ranges and caps. They cannot show that the sound is scary or pleasant.** The implementer SHALL NOT claim the sound is good. Report only what the tests prove, and ask the maintainer to listen and request changes through Dread_Tuning.
+
+### Requirement 35: Done means verified (Groups 4 and 5)
+
+#### Acceptance Criteria
+
+1. `npm run typecheck`, `npm run lint`, `npm run build` and `npm test` SHALL all pass, at Checkpoint 4 and at Checkpoint 5.
+2. The implementer SHALL ask the Requirement 24.1 questions against the running server (a fresh session each, as at Checkpoint 1) and record the answers for all three spirits.
+3. The implementer SHALL NOT start `npm run dev`, SHALL NOT run Prettier on `app/globals.css` (neither group touches it), and SHALL add no dependency, route, environment variable or audio file. The app SHALL still run with zero environment variables.
+4. The implementer SHALL ask the maintainer to listen to the sound after Checkpoint 5a, since the agent cannot hear it.
+
+## Open questions for review (Groups 4 and 5)
+
+1. **Backstories (Morwenna, Ambrose).** The catalog says Morwenna is a "drowned witch" and Ambrose an undertaker, with no killer or motive. The lists assume a village witch trial and an heir or partner. Is that acceptable, or should the catalog gain a short `backstory` line first (that would touch `lib/spirits`)?
+2. **Subject of "you".** "Why did you die" and "why do you want to kill me" both use `death-why`. The lists are mixed so each reads acceptably either way (`REVENGE`, `YOUR BLOOD`). Splitting by subject (`you` as victim or as killer) would give sharper answers but needs pronoun parsing. Keep it simple, as proposed?
+3. **`nature` yes/no.** I propose `are you human` and `are you alive` answer `NO`, and `are you a ghost` follows the Dark_Word rule (`YES`). The request only named the topic. Approve?
+4. **Dark_Words.** I used your list plus `ghosts` and `hates`. "Ghost-of-me style words" was unclear, so I did not add `haunt*`, `cursed`, `curse`, `grave`. Add any?
+5. **GOODBYE and the swell.** The tape stop and toll replace the existing closing swell (rise and fall of bass and mid tone). Alternative: keep the swell and add the tape stop and toll on top. I recommend replacing, since a rising swell fights a falling pitch.
+6. **Heartbeat.** The existing rule starts at veil 20 (60 to 110 bpm). The nice-to-have makes it follow dread from 0.7 (veil 30). If you want to keep veil 20, drop item 32.1.
+7. **"Dead-air duck when the word lands."** The existing duck happens during the hesitation, before the word. I read your request as: after the landing impact, duck the ambient briefly (600 ms) before restoring. If you meant the existing hesitation duck, I will leave it as is and add no post-impact duck.
+8. **Master cap reading.** I read "no event peak above 0.6 of master" as a per-event gain at most 0.6 before the master (at most 0.18 at the output). Say if you meant 0.6 of the master's current level.
+9. **Three-word examples.** `I SEE YOU` has three words. I kept the one-or-two-word invariant and wrote `SEEN YOU`. If you want three-word answers on the board, that changes the invariant, `isValidBoardAnswer`, the 12-character board layout and several tests. I advise against it.
+
+## Open questions for review (original, Groups 1 to 3)
 
 All seven items were answered in review. Resolutions: (1) the final message is hidden and replaced by the fixed status line (Requirement 9.2); (2) a coin flip is fine for yes/no in `own-name` and `stay`, with no extra rules; (4) `--primary` stays violet and darker, red is an accent only (Requirement 13.7); (3), (5) and (6) approved as written. Item 7 is recorded in `design.md`. The original wording is kept below for the record.
 

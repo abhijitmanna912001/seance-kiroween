@@ -305,6 +305,141 @@ Baseline: before task 1.1, run `npx vitest --run` and record the number of test 
   - Ask the eight example questions in the running app once more and confirm the answers
   - Ask the maintainer to review
 
+### Extension: Groups 4 and 5 (pending review of `requirements.md` 19 to 35 and `design.md` sections 10 and 11)
+
+Rules that change for this extension. Rules 1 to 5 above still apply. Rule 6 (untouched code) now reads: Group 4 leaves `lib/spirits/**`, `lib/stream/**`, `lib/session/**`, `lib/provider/**`, `app/api/**`, `lib/board/atmosphere.ts` and `app/globals.css` untouched. Group 5 may change `lib/sound/**` and `components/sound/**` and nothing else. Neither group runs Prettier on `app/globals.css` or edits it. `git diff --stat` at each checkpoint proves it.
+
+Do not start work on these tasks until the maintainer approves the documents.
+
+### Group 4: Answers by intent and topic
+
+- [ ] 22. Baseline
+  - [ ] 22.1 Run `npm run typecheck`, `npm run lint` and `npx vitest --run`. Record the file and test counts in Notes ("Before Group 4")
+  - [ ] 22.2 Read `lib/board/answer.ts`, `answer-lists.ts`, `answer-lists.test.ts`, the five `answer.*.test.ts` files and `answer.examples.test.ts`. List every test that asserts `harm`, a list size, or a category count, so section 10.6 of `design.md` is complete
+    - _Requirements: 23.3, 35.1_
+- [ ] 23. Types and lists
+  - [ ] 23.1 Extend `AnswerCategory` to 19 members in `lib/board/answer-lists.ts`. `SpiritAnswerLists` stays a full `Record`, so a missing list does not compile
+    - _Requirements: 23.2_
+  - [ ] 23.2 Add the seven new lists per spirit and rewrite `generic`, using the tables in `design.md` section 10.4 exactly (14 `generic` entries, 8 per new list). Remove the banned generic entries of Requirement 22.2
+    - _Requirements: 20.3, 20.4, 21.3, 22.1, 22.2_
+  - [ ] 23.3 Update `answer-lists.test.ts`: 19 categories, `generic` at least 12, new lists at least 8, banned entries (as literals), Death_Lists disjoint from `generic`, unique entries, valid shape
+    - _Requirements: 22, 24.3(b), 24.3(c), 24.3(d)_
+- [ ] 24. Detection and selection
+  - [ ] 24.1 Create `lib/board/question-intent.ts` (`tokens`, `hasDeathTopic`, `questionIntent`, `hasDarkWord`, `hasKindWord`, `hasHumanWord`) with the Sets of the glossary. Token and Set based, no backtracking regular expression. Add `question-intent.test.ts` with the examples of Requirement 24.2 (`skill`, `diet`, `deadline`, `killjoy` false; `murderer`, `drowned` true; `how long` gives `when`; leftmost wins; empty string)
+    - _Requirements: 19.1 to 19.5_
+  - [ ] 24.2 In `answer.ts`, add `categoryFor` (death rule first, then the remaining patterns). Remove `harm` from `CATEGORY_PATTERNS`, add `nature` and `want` after `own-name` using token helpers. Keep `matchAnswerCategory` exported and routed through `categoryFor`
+    - _Requirements: 20.1, 20.2, 21.1, 21.2_
+  - [ ] 24.3 Replace `YES_NO_OVERRIDE` with the precedence function of design 10.3 (death YES, presence YES, escape NO, human-ish nature NO, Dark_Word YES, Kind_Word NO, hash)
+    - _Requirements: 20.5, 21.4, 21.5, 21.6_
+  - [ ] 24.4 Run Prettier on the changed `.ts` files only: `npx prettier --write lib/board/answer.ts lib/board/answer-lists.ts lib/board/question-intent.ts` and the test files
+- [ ] 25. Update existing tests (each one listed in Notes with the reason)
+  - [ ] 25.1 `answer.examples.test.ts`: change the "How will you kill me?" row to `death-how`. Reason: play-test. Update any `harm` assertion that now routes to a Death_List
+  - [ ] 25.2 `answer.property.test.ts`: "harm yes/no always YES" becomes "death topic yes/no always YES"; category-order property uses the new order; list-shape properties use 19 categories
+  - [ ] 25.3 `answer.norepeat.property.test.ts`: one question per new category. `answer.determinism`, `goodbye`, `shape` property tests: add death, want, nature and dark/kind phrases to the generators. No assertion is loosened
+    - _Requirements: 23.1, 23.3_
+- [ ] 26. New tests
+  - [ ] 26.1 Example tests in `answer.examples.test.ts` for the ten rows of Requirement 24.1 and the extras of 24.2, for each spirit. First write membership in a literal copy of the expected list. After a green run, pin the exact answer as a literal and note that a reorder of a list changes the pinned answers
+    - _Requirements: 24.1, 24.2_
+  - [ ] 26.2 `lib/board/answer.intent.property.test.ts`: (a) any death stem, intent word, spirit, exchange count, filler returns an entry of the matching Death_List (`harm` for `what`/none), never `generic`, never `YES` or `NO`; (e) death yes/no is `YES`; (f) Dark_Word and Kind_Word skew with the precedence; (g) linear-time guard on a 20 000 token string (generous time budget); (h) shape, determinism, `GOODBYE` iff closing and no-repeat over generated death, want and nature phrases
+    - _Requirements: 24.3_
+- [ ] 27. Mutation checks (manual, scripted with real backups: copy each file to `/tmp` first, restore after every mutant, confirm with `git diff`)
+  - [ ] 27.1 Mutants: `why` and `how` mapping swapped; `drown` prefix dropped; `killjoy` made to match; death rule moved after `presence`; death-who pointing at `person`; Dark_Word override dropped; Kind_Word answer flipped to `YES`; Dark_Word and Kind_Word precedence reversed; `how long` rule removed; a banned entry added back to a list; `generic` cut to 8 entries; a Death_List entry added to `generic`; an entry of 13 characters; leftmost-wins changed to rightmost-wins; `nature` yes/no override removed
+  - [ ] 27.2 Report every survivor in Notes with a test added or an explanation (equivalent mutant)
+    - _Requirements: 24.4_
+- [ ] 28. Checkpoint 4: answers by intent and topic
+  - `npm run typecheck`, `npm run lint`, `npm run build`, `npx vitest --run`: all pass. Compare counts with 22.1
+  - `git diff --stat`: changes only in `lib/board/answer*.ts`, `lib/board/question-intent*.ts` and their tests. Nothing under `lib/spirits`, `lib/sound`, `app`, `components`
+  - Ask the ten example questions of Requirement 24.1 for all three spirits against the running server (`fetch('/api/ask')` on a fresh session each, reading the first `board` frame). Record the answers in Notes. If the server is not running, ask the maintainer to start it
+  - State in Notes, per requirement 19 to 24, one line: verified by test, by the running server, or not verified and why
+  - **Ask the maintainer to review before Group 5**
+    - _Requirements: 35.1, 35.2, 35.3_
+
+### Group 5: Dread sound
+
+Order: pure code first (tuning, mapping, planners), then the engine, then the hook. Must-have layers (a) to (e) are tasks 29 to 38 and end at Checkpoint 5a. Nice-to-have layers are tasks 39 to 42 and end at Checkpoint 5b. Do not start 39 until the maintainer has listened at 5a and agreed.
+
+- [ ] 29. Baseline
+  - [ ] 29.1 Record the pass counts of `npx vitest --run lib/sound components/sound` and of the full suite in Notes ("Before Group 5")
+  - [ ] 29.2 Read `lib/sound/engine.ts` (`startVoice`, `applyEnvelope`, `cleanup`, `closingFade`, `restoreAmbient`, `dispose`), `use-sound-engine-events.ts` and `fake-audio.ts` once more. Find where the board sequence starts, where its total duration is known (`computeSequenceTiming` in `lib/board/timing.ts`) and where it finishes (the "rest" after the last dwell). Write the finding into Notes. This decides how `answer-plan` and `land` are emitted (task 36)
+    - _Requirements: 29.1, 29.2_
+- [ ] 30. Tuning block and dread mapping (pure)
+  - [ ] 30.1 Create `lib/sound/dread-tuning.ts` exporting a frozen `DREAD_TUNING` grouped as in design 11.6, every constant commented (unit, effect). Also export named top-level aliases only if a test needs them
+    - _Requirements: 25.3, 33.1_
+  - [ ] 30.2 Add `dreadFromVeil`, `droneBeatHz`, `droneFrequencies`, `minorSecondGain` and `eventMeanGapMs` to `lib/sound/mapping.ts`. `NaN` is veil 100, other inputs go through `clampVeil`, results finite
+    - _Requirements: 25.1, 25.2, 27.1, 27.2_
+  - [ ] 30.3 Tests: `dread.property.test.ts` (endpoints 0 and 1, monotone non-increasing in veil, in [0, 1], finite for `NaN`, `Infinity`, `-Infinity`, huge and negative reals; drone frequencies stay in 50 to 60 Hz; minor-second gain 0 at or below the onset and monotone); `dread-tuning.test.ts` (ranges ordered, peaks at most `EVENT_PEAK_CAP`, drone frequencies in the band, `TOLL_PARTIAL_WEIGHTS` plus fundamental weight at most 1, every number finite)
+    - _Requirements: 25, 33.2, 34.1_
+- [ ] 31. Pure planners in `lib/sound/dread-schedule.ts`
+  - [ ] 31.1 `whisperPlan(dread, random)`, `woodCreakPlan(dread, random)`, `riserPlan(durationMs, dread)`, `impactPlan(dread)`, `tapeStopPlan()`, `tollPlan()`. All values clamped and finite for any input
+    - _Requirements: 28.2, 29.4, 30.2, 31.1, 31.2_
+  - [ ] 31.2 `planDreadEvents(state, input, random)` per design 11.4, with the global and per-kind minimum gaps and the onset rules. Non-finite input returns no event and the same state
+    - _Requirements: 26.4, 26.5, 28.3, 30.2_
+  - [ ] 31.3 Property tests with `createSeededRandom` and with fast-check random generators: every field within its tuning range; pan within ±0.9 (whisper) and ±0.6 (creak); 2 or 3 formants; syllable rate in 3 to 7 Hz; all peaks at most the cap; frequencies positive and below 10 000 Hz; planner never emits two events closer than the global gap or one kind closer than its gap, over a 30 minute simulated run; no event at dread 0 and none below an onset; over many seeds the number of events at dread 1 is greater than at dread 0.3 (expectation test with a wide margin); same seed gives the same sequence
+    - _Requirements: 26.4, 26.5, 34.1_
+- [ ] 32. Fake-audio support
+  - [ ] 32.1 Extend `lib/sound/test-support/fake-audio.ts` only as needed (for example helper methods `gainEnvelopeViolations(maxPeak, minAttackMs)`, `nodesOfType`, and recording `StereoPanner.pan` values). Keep every existing test passing
+    - _Requirements: 34.3_
+- [ ] 33. Engine: drone and lifecycle
+  - [ ] 33.1 Replace the two drone oscillators with the three-oscillator triangle drone through a lowpass (design 11.3a). `setVeil` ramps the beat and the minor-second gain over `VEIL_RAMP_MS`
+    - _Requirements: 27.1 to 27.4_
+  - [ ] 33.2 Add the random-event loop (`setTimeout` chain, `DREAD_TICK_MS`, state in a closure) and one `stopDreadLoop()` used by `closingFade`, `fadeOut({ suspend })`, `dispose`, and restarted by `resume()`, `restoreAmbient()` and the first fade-in
+    - _Requirements: 26.6, 26.7, 26.8_
+- [ ] 34. Engine: whisper, wood creak, riser, impact
+  - [ ] 34.1 Whisper voice (design 11.3b): noise, 2 or 3 bandpass formants, syllabic AM, `StereoPanner`. Voice kind `whisper`, counted in `VOICE_CAP`, not in `EVENT_SOUND_CAP`
+    - _Requirements: 28.1, 28.4_
+  - [ ] 34.2 Wood creak voice (11.3d): sawtooth glide, resonant lowpass sweep, friction noise, panner
+    - _Requirements: 30.1_
+  - [ ] 34.3 Riser and impact (11.3c): `playRiser(durationMs)`, `playImpact()`, post-impact duck using the existing `duck` gain. `releaseEventSounds("skip" | "cancel")` releases the riser and cancels the post-impact duck, with no impact on skip
+    - _Requirements: 29.1 to 29.3_
+  - [ ] 34.4 Every new envelope goes through `applyEnvelope` with an attack of at least `ATTACK_MS_MIN` and a release of at least `MIN_RELEASE_MS`. Cap each scheduled peak at `EVENT_PEAK_CAP` in one helper
+    - _Requirements: 26.2, 26.3_
+- [ ] 35. Engine: GOODBYE
+  - [ ] 35.1 Add `playGoodbye()`: tape-stop frequency and gain ramps on the drone oscillators, minor-second layer and wind, then one toll voice after `TAPE_STOP_MS`. Idempotent per session. `closingFade` delays `stopAllVoices` until after the toll. `restoreAmbient` resets frequencies and flags. Remove the swell code and its constants (Open question 5) or, if the maintainer chooses to keep it, play both
+    - _Requirements: 31.1 to 31.4_
+- [ ] 36. Hook wiring
+  - [ ] 36.1 In `components/sound/use-sound-engine-events.ts` add the board events `answer-plan` and `land`, route `closing`/GOODBYE to `playGoodbye`, and keep the engine calls out of component state (refs and effects, as the steering requires). Emit the events from the place found in 29.2. No `useMemo`, `useCallback` or `React.memo`
+  - [ ] 36.2 Update `use-sound-engine-events.test.tsx` for the new events and the GOODBYE path
+    - _Requirements: 29.1, 29.2, 31.1_
+- [ ] 37. Engine tests (structure and caps only) and mutation checks
+  - [ ] 37.1 `lib/sound/engine.dread.test.ts` and `engine.dread.property.test.ts` with `FakeAudioContext`: the checks of Requirement 34.2 (peaks at most 0.6, attacks at least 5 ms from 0, master at most 0.3, drone has two oscillators in 50 to 60 Hz and a minor-second oscillator with gain 0 at dread 0, whisper has 2 or 3 bandpass filters, a panner within ±0.9 and an AM gain, riser starts with the answer and the impact follows the landing, skip and cancel release it with no impact on skip, GOODBYE ramps frequency down and plays exactly one toll, `fadeOut`, `closingFade` and `dispose` clear the loop (`vi.getTimerCount() === 0` after dispose) and leave `liveNodes()` empty, no event within a long fake-time window at dread 0)
+  - [ ] 37.2 Update, with a reason each, the tests the old swell, the old 55 and 55.7 Hz drone and the `closingFade` timing break (design 11.8). Do not loosen an assertion silently
+  - [ ] 37.3 Mutation checks as in task 27 (backup, mutate, run, restore, `git diff`): raise a peak above 0.6; set an attack to 0; drop the global minimum gap; drop `clearTimeout` of the loop in `dispose`; skip disconnecting one new node; make `dreadFromVeil` non-monotone; make the toll play twice; remove the riser release on skip; remove the post-impact duck restore; let the planner emit at dread 0; set a whisper pan to 1.2. Report survivors with a test or an explanation
+    - _Requirements: 26, 34, 34.4_
+- [ ] 38. Checkpoint 5a: must-have layers
+  - `npm run typecheck`, `npm run lint`, `npm run build`, `npx vitest --run`: all pass. Counts compared with 29.1
+  - `git diff --stat`: only `lib/sound/**`, `components/sound/**` and the tests of 36 and 37 (plus the emitting place found in 29.2, listed). `app/globals.css` untouched
+  - In Notes: for each layer (a) to (e), the three or four `DREAD_TUNING` constants most likely to be adjusted by ear
+  - In Notes: say plainly that the tests verify structure, ranges and caps and that the sound was not heard. Do not claim it sounds good
+  - **Ask the maintainer to listen** (sound on, play through a séance from veil 100 to the end, once on speakers and once on headphones) and to ask for adjustments by name
+    - _Requirements: 33.3, 34.5, 35.1, 35.4_
+
+### Group 5b: nice-to-have layers (only after Checkpoint 5a and the maintainer's go-ahead)
+
+- [ ] 39. Heartbeat with dread
+  - [ ] 39.1 `heartbeatBpmFromDread(dread)` in `mapping.ts` with property tests (0 below the onset, 60 at the onset, 110 at dread 1, monotone, finite). The engine reads it; `soundMapping.heartbeatBpm` and its tests stay (Open question 6)
+    - _Requirements: 32.1_
+- [ ] 40. Distant knocks
+  - [ ] 40.1 `knockPlan(dread, random)` and the voice. Add `knock` to `planDreadEvents`. Property tests for count, spacing, pan, peak and the min gap
+    - _Requirements: 32.2_
+- [ ] 41. Close breath
+  - [ ] 41.1 `breathPlan(dread, random)` and the voice (pan ±0.95). Add `breath` to `planDreadEvents`. Property tests as above
+    - _Requirements: 32.3_
+- [ ] 42. Engine tests and mutation checks for 39 to 41, same method as task 37
+- [ ] 43. Checkpoint 5b
+  - Same commands and the same honesty statement as Checkpoint 5a. Ask the maintainer to listen again. Record layers not done as "not done" in Notes
+    - _Requirements: 32.4, 34.5_
+
+### Final
+
+- [ ] 44. Documentation
+  - [ ] 44.1 Add a "Superseded" note (with the reason) to `.kiro/specs/seance-sound-design`: the closing swell, the two-oscillator drone and the heartbeat onset (if 39 is done). Do not delete text
+  - [ ] 44.2 Update `.kiro/steering/product.md`: the answer categories and order, the new lists, the yes/no rules, and the sound section (drone, whispers, riser, wood creak, GOODBYE tape stop and toll). Update `tech.md` or `structure.md` only where they name changed files (`lib/board/question-intent.ts`, `lib/sound/dread-*.ts`)
+  - [ ] 44.3 Final Notes: counts before and after for both groups, every changed test with its reason, every mutation survivor with its explanation
+- [ ] 45. Checkpoint 6: done
+  - `npm run typecheck`, `npm run lint`, `npm run build`, `npm test`: all pass
+  - Requirement 35 verified line by line in Notes
+  - Ask the maintainer to review
+
 ## Notes
 
 - Baseline test counts (task 1.1): typecheck and lint clean; 46 test files, 328 tests pass. After Group 1: 48 files, 392 tests pass.

@@ -391,3 +391,287 @@ One `.vignette-layer`, one `haunt-flicker`, `VIGNETTE_ALPHA_CAP` 0.22, the reduc
 - **Pending-word hiding** is Tailwind group variants, not CSS rules (Group 2 deviation, approved).
 - **Acceptance** is in `g3/acceptance-results.md`.
 
+
+---
+
+# Extension: Groups 4 and 5
+
+Requirements 19 to 35 in `requirements.md` (pending review). Nothing has been changed in the code yet. This part covers answers by intent and topic (section 10) and the dread sound (section 11).
+
+## 10. Group 4: answers by intent and topic
+
+### 10.1 Decisions at a glance
+
+| Topic | Decision |
+| --- | --- |
+| Detection | Token and Set based, in a new pure file `lib/board/question-intent.ts`. No new backtracking regular expressions. The existing `CATEGORY_PATTERNS` stay for the non-death categories. |
+| Death rule | Runs first (where `harm` runs today). Death topic plus intent picks `death-why/who/how/when/where`. Intent `what` or none gives `harm`. |
+| New categories | `death-why`, `death-who`, `death-how`, `death-when`, `death-where`, `want`, `nature`. `AnswerCategory` has 19 members. |
+| Order | death rules, `presence`, `escape`, `own-name`, `nature`, `want`, `why`, `how`, `stay`, `warning`, `place`, `time`, `person`, `generic`. |
+| Yes/no | Death topic YES, presence YES, escape NO, human-ish nature NO, Dark_Word YES, Kind_Word NO, else the hash. |
+| Generic | 14 entries per spirit: 7 shared menacing lines plus 7 in the spirit's voice. |
+| Untouched | `lib/spirits/**` (the catalog is read, not changed), stream, API. |
+
+### 10.2 Detection (`lib/board/question-intent.ts`)
+
+```ts
+export type QuestionIntent = "who" | "why" | "how" | "when" | "where" | "what" | "none"
+export function tokens(normalized: string): string[]            // split(" "), "" -> []
+export function hasDeathTopic(normalized: string): boolean
+export function questionIntent(normalized: string): QuestionIntent
+export function hasDarkWord(normalized: string): boolean
+export function hasKindWord(normalized: string): boolean
+```
+
+- `DEATH_TOKENS: ReadonlySet<string>` holds the exact tokens of the glossary. `DEATH_PREFIXES = ["murder", "drown"]` are checked with `startsWith`. The phrase `end me` is checked as two adjacent tokens. Because `kill*` and `die*` forms are exact tokens, `killjoy`, `diet`, `skill`, `deadline` do not match.
+- `INTENT_BY_TOKEN: ReadonlyMap<string, QuestionIntent>`: `who whom whos` to `who`, `why` to `why`, `how` to `how`, `when whens` to `when`, `where wheres` to `where`, `what whats which` to `what`.
+- `questionIntent` scans tokens left to right, returns the first hit. If that hit is `how` and the next token is in `HOW_AS_WHEN = {long, soon, often, many, much}`, it returns `when`.
+- All functions are O(tokens). Strings of 10 000 tokens are covered by a test.
+- `normalizeQuestion` already removes `'` and punctuation, so `whos`, `whats` and `wheres` are what the selector sees.
+
+### 10.3 Selection (`lib/board/answer.ts`)
+
+```ts
+function categoryFor(normalized: string): AnswerCategory {
+  if (hasDeathTopic(normalized)) return DEATH_CATEGORY_BY_INTENT[questionIntent(normalized)] // what/none -> "harm"
+  return matchAnswerCategory(normalized) // presence, escape, own-name, nature, want, why ... generic
+}
+```
+
+`matchAnswerCategory` keeps its signature and stays exported, because existing tests call it. Its pattern list loses `harm` (moved to the death rule) and gains `nature` and `want` after `own-name`. `want` is checked with `questionIntent === "what"` plus a token test, not with a regular expression. `nature` uses a token-sequence check (`are you X`, `what are you`, `what you are`) written as small helper functions.
+
+Compatibility: `matchAnswerCategory("how will you kill me")` used to return `harm`. It now returns `death-how` through `categoryFor`. To keep one entry point, `matchAnswerCategory` calls `categoryFor` first (so it returns the new categories), and the old regex table starts at `presence`. The existing tests that assert `harm` for those phrases change (section 10.6).
+
+Yes/no:
+
+```ts
+function yesNoAnswer(normalized, category, hash): "YES" | "NO" {
+  if (hasDeathTopic(normalized)) return "YES"        // all death categories and harm
+  if (category === "presence") return "YES"
+  if (category === "escape") return "NO"
+  if (category === "nature" && hasHumanWord(normalized)) return "NO"
+  if (hasDarkWord(normalized)) return "YES"
+  if (hasKindWord(normalized)) return "NO"
+  return hash % 2 === 0 ? "YES" : "NO"
+}
+```
+
+`YES_NO_OVERRIDE` is replaced by this function. Order of checks equals the precedence in Requirement 21.4. Note `dead` is both a Death_Stem and a Dark_Word, and both give YES.
+
+Selection of a list word is unchanged: `index = hash % list.length`, advance by one on a repeat of `previousBoardAnswer`.
+
+### 10.4 Lists
+
+All entries are uppercase A to Z, single spaces, one or two words, at most 12 characters (checked below by hand and by test). `harm`, `presence`, `escape`, `own-name`, `why`, `how`, `stay`, `warning`, `place`, `time`, `person` stay as they are.
+
+**Morwenna** (drowned witch, Cornwall 1693: sea, tide, a village that drowned her):
+
+| List | Entries |
+| --- | --- |
+| `death-why` | YOU DESERVE, REVENGE, YOUR BLOOD, LIFE OWED, OLD GRUDGE, SALT DEBT, HATE YOU, NO MERCY |
+| `death-who` | THE VILLAGE, THE PRIEST, YOUR KIN, SOMEONE NEAR, I DID, YOU DID, CLOSE BY, ASK YOURSELF |
+| `death-how` | BY WATER, HELD UNDER, SLOWLY, LUNGS FULL, COLD HANDS, IN CHAINS, SUNK DEEP, NO AIR |
+| `death-when` | TONIGHT, SOON, NEXT TIDE, MIDNIGHT, BEFORE DAWN, NOT LONG, TIDE TURNS, LONG AGO |
+| `death-where` | THE DEEP, THE SHORE, SEA CAVE, UNDER WAVES, THE CLIFF, THE REEF, BELOW YOU, RIGHT HERE |
+| `want` | YOU, YOUR BREATH, COMPANY, A LIFE, YOUR NAME, FREEDOM, REVENGE, DROWN YOU |
+| `nature` | THE DROWNED, A WITCH, THE TIDE, NOT HUMAN, SEA WRAITH, YOUR FEAR, NOTHING, MANY VOICES |
+| `generic` | SEEN YOU, NOT ALONE, YOU KNOW, CLOSER, I REMEMBER, DONT LOOK, ASK AGAIN, COME CLOSER, HEARD YOU, LOOK DOWN, BEHIND YOU, TOO LATE, YOU CALLED, WE WAIT |
+
+**Ambrose** (undertaker, London 1888: coffin, mourning, courtesy; assumed to have died in his own trade):
+
+| List | Entries |
+| --- | --- |
+| `death-why` | YOU DESERVE, YOUR SINS, BLOOD DEBT, REVENGE, UNPAID, WRONGED, YOUR BLOOD, UNPAID FEE |
+| `death-who` | THE HEIR, THE WIDOW, MY PARTNER, A MOURNER, SOMEONE NEAR, I DID, YOU DID, ASK YOURSELF |
+| `death-how` | POISON, SMOTHERED, LAUDANUM, THE BLADE, THE STAIRS, BURIED ALIVE, COLD IRON, SLOWLY |
+| `death-when` | MIDNIGHT, SOON, AT DAWN, AFTER DUSK, NOT LONG, TONIGHT, LAST RITES, FOGGY DAWN |
+| `death-where` | THE CRYPT, THE CELLAR, A COFFIN, THE PARLOUR, THE MORGUE, THE ATTIC, BELOW YOU, RIGHT HERE |
+| `want` | YOUR SOUL, A CLIENT, YOUR BODY, COMPANY, YOUR NAME, ONE MORE, A FITTING, YOU HERE |
+| `nature` | THE DECEASED, A MOURNER, THE DEAD, NOT HUMAN, THE EMBALMER, WHAT REMAINS, A SHADE, NOTHING |
+| `generic` | SEEN YOU, NOT ALONE, YOU KNOW, CLOSER, I REMEMBER, DONT LOOK, ASK AGAIN, DONT TURN, YOUR TURN, WE KNOW, BE STILL, TOO LATE, YOUR SIZE, BEHIND YOU |
+
+**Lucinda** (jazz singer, New Orleans 1927, lost to a midnight fire in a club):
+
+| List | Entries |
+| --- | --- |
+| `death-why` | YOU DESERVE, JEALOUSY, REVENGE, BETRAYAL, YOUR BLOOD, LOVE GONE, HATE YOU, SPITE |
+| `death-who` | A LOVER, THE BAND, SOME FELLA, THE OWNER, SOMEONE NEAR, I DID, YOU DID, ASK YOURSELF |
+| `death-how` | FIRE, SMOKE, THE FLAMES, BURNED, LOCKED IN, A BULLET, POISON GIN, ONE SPARK |
+| `death-when` | MIDNIGHT, TONIGHT, LAST CALL, THREE AM, SOON, FINAL ACT, CLOSING TIME, AFTER NINE |
+| `death-where` | THE CLUB, THE STAGE, BACKSTAGE, THE ALLEY, THE BAR, THE WINGS, RIGHT HERE, THE DOORWAY |
+| `want` | AN AUDIENCE, YOU, YOUR VOICE, A DUET, YOUR NAME, COMPANY, AN ENCORE, YOUR SOUL |
+| `nature` | A SINGER, A SHADOW, NOT HUMAN, THE FIRE, A VOICE, AN ECHO, SMOKE, NOTHING |
+| `generic` | SEEN YOU, NOT ALONE, YOU KNOW, CLOSER, I REMEMBER, DONT LOOK, ASK AGAIN, DONT LEAVE, YOUR CUE, HEARD YOU, WATCH ME, ITS TIME, COME HERE, BEHIND YOU |
+
+Every entry was checked by script against the Word_Answer rule (A to Z, one or two words, at most 12 characters), for uniqueness within its list, and for no overlap between a Death_List and the same spirit's `generic` list (`YOU KNOW` is deliberately kept out of `death-who`, which uses `ASK YOURSELF`). The tests repeat these checks.
+
+Limits of the lists: the same list serves "who killed you" (killer) and "who will kill me" (killer again). `ASK YOURSELF`, `SOMEONE NEAR`, `I DID` and `YOU DID` read correctly in both. A culprit such as `THE VILLAGE` reads best for "who killed you" and acceptably for "who will kill me". This is the accepted trade-off of Open question 2.
+
+### 10.5 Worked examples (categories only; exact words are pinned after the first run)
+
+| Question | Normalized | Death topic | Intent | Category |
+| --- | --- | --- | --- | --- |
+| Why do you want to kill me? | why do you want to kill me | yes (`kill`) | why | `death-why` |
+| who killed you? | who killed you | yes | who | `death-who` |
+| how do you want to kill me? | how do you want to kill me | yes | how | `death-how` |
+| how did you die? | how did you die | yes | how | `death-how` |
+| when will I die? | when will i die | yes | when | `death-when` |
+| where did you die? | where did you die | yes | where | `death-where` |
+| what do you want? | what do you want | no | what | `want` |
+| what are you? | what are you | no | what | `nature` |
+| are you evil? | are you evil | no | none | yes/no, Dark_Word, `YES` |
+| is it safe? | is it safe | no | none | yes/no, Kind_Word, `NO` |
+| who are you? | who are you | no | who | `own-name` (no death stem) |
+| how long until I die? | how long until i die | yes | when | `death-when` |
+
+### 10.6 Existing tests this changes
+
+- `answer-lists.test.ts` and `answer.property.test.ts` (list shape): 12 categories become 19; `generic` minimum 10 becomes 12; new lists need 8; add the banned-entry and disjointness checks. Reason: new lists.
+- `answer.examples.test.ts`: the "How will you kill me?" row expects `death-how`, not `harm`. Extended with the Requirement 24 table. Reason: the play-test failure.
+- `answer.property.test.ts`: "harm yes/no always YES" becomes "death topic yes/no always YES"; the category-order property uses the new order; `harm` phrase generators produce intents. Reason: Requirement 23.3.
+- `answer.norepeat.property.test.ts`: category question table gets one question per new category. Own-name stays exempt.
+- `answer.determinism`, `goodbye`, `shape` property tests: generators gain death, want and nature phrases. No assertion is loosened.
+- Any test that asserts `matchAnswerCategory(...) === "harm"` for a `how`, `why`, `who`, `when` or `where` question is updated to the death category. The implementer lists each one in Notes with the reason.
+
+## 11. Group 5: dread sound
+
+### 11.1 Decisions at a glance
+
+| Topic | Decision |
+| --- | --- |
+| Files | New `lib/sound/dread-tuning.ts` (one block), new `lib/sound/dread-schedule.ts` (pure planners). `dreadFromVeil` goes in `lib/sound/mapping.ts` as asked. `engine.ts` gains the layers. `components/sound/use-sound-engine-events.ts` gains two board events. |
+| Why a new schedule file | `mapping.ts` is 170 lines and holds the scrape code. Six more planners would double it. They follow the same rules (pure, injected `random`). Say so if you want them in `mapping.ts`. |
+| Random events | One planner `planDreadEvents(state, input, random)` is pure and returns events plus the new state. The engine runs one `setTimeout` loop every `DREAD_TICK_MS` (1000 ms) that calls it, and clears the loop on fade-out, closing and dispose. |
+| Safety | A shared `EVENT_PEAK_CAP` (0.6), `ATTACK_MS_MIN` (5), minimum gaps, finite-number guards in every planner. Master gain cap and limiter untouched. |
+| GOODBYE | Tape stop plus toll replace the swell (Open question 5). |
+| Heartbeat, knocks, breath | Nice-to-have, in a separate task group after the must-haves are verified. |
+| Voices | New one-shots use the existing voice pool (`startVoice`) so they count toward `VOICE_CAP`, get released on skip, cancel and dispose, and share the cleanup path. |
+
+### 11.2 Dread and the per-layer mapping (all pure)
+
+```ts
+dreadFromVeil(v) = ((100 - veil) / 100) ** DREAD_CURVE_EXPONENT
+// veil = NaN ? 100 : clampVeil(v). Infinity clamps to 0 via clampVeil, as in soundMapping.
+```
+
+Helpers, each pure, monotone and finite, in `mapping.ts`:
+
+| Function | Result |
+| --- | --- |
+| `droneBeatHz(dread)` | `DRONE_BEAT_HZ_MIN` to `DRONE_BEAT_HZ_MAX`, linear in dread |
+| `droneFrequencies(dread)` | `{ lowHz: 55, highHz: 55 + beat, minorSecondHz: 55 * 2 ** (1/12) }` |
+| `minorSecondGain(dread)` | 0 up to `MINOR_SECOND_ONSET_DREAD`, then linear to `MINOR_SECOND_GAIN_MAX` |
+| `eventMeanGapMs(kind, dread)` | `null` below the kind's onset, else linear from the rare gap to the frequent gap |
+| `heartbeatBpmFromDread(dread)` | nice-to-have, section 11.9 |
+
+Frequencies: low 55 Hz, high at most 56.6 Hz, minor second 58.27 Hz. All inside 50 to 60 Hz.
+
+### 11.3 The layers
+
+**(a) Drone.** Replaces the oscillators at 55 and 55.7 Hz. Three triangle oscillators (low, high, minor second) into one lowpass (`DRONE_LOWPASS_HZ` 420) into the existing `droneGain`. The minor-second oscillator has its own gain node (`minorGain`) following `minorSecondGain(dread)`. On every `setVeil`, `ramp` the high oscillator's frequency (the beat) and `minorGain` over `VEIL_RAMP_MS`. Existing `droneGain` behaviour stays (0 at veil 100). Triangle waves carry harmonics at 165, 275 Hz and up, so a laptop speaker still plays the beating.
+
+**(b) Whisper.** One voice per event:
+
+```
+noiseBuffer(loop, random offset) -> highpass 600 Hz -> [bandpass F1, F2, (F3)] in parallel -> sum gain
+sum gain -> AM gain (its gain param fed by a square-ish LFO: oscillator at syllableHz -> gain depth 0.5 -> AM.gain)
+AM gain -> envelope gain (attack >= 20 ms, hold, release) -> StereoPanner(pan) -> voice out -> reverb send as for other voices
+```
+
+`whisperPlan(dread, random)` returns `{ formants: {hz, q}[2..3], syllableHz, syllables, durationMs, pan, peak }`. Vowel table (formant pairs and triples in Hz): `a` 730/1090/2440, `e` 530/1840/2480, `i` 270/2290/3010, `o` 570/840/2410, `u` 300/870/2240. Each whisper picks 1 to `syllables` vowels, and the formant set is the first vowel's (a whisper that moves between vowels is a later refinement, not in scope). Q between 8 and 14. Duration 700 to 1900 ms. Peak scales with dread from 0.12 to `WHISPER_PEAK_MAX` 0.3.
+
+**(c) Riser and impact.**
+
+```
+noise (loop) -> bandpass (freq: exp ramp 180 -> 2400 Hz, Q 1.4) -> riser gain (0 -> peak, exponential-ish via a power curve of 3 linear segments) -> panner(0) -> voice out
+```
+
+`riserPlan(durationMs, dread)` returns `{ durationMs, startHz, endHz, peak, curve: [{atFrac, level}...] }`. `impactPlan(dread)` returns `{ startHz, endHz, peak, bodyLowpassHz, decayMs }`.
+
+Triggers (two new `BoardSoundEvent`s):
+- `{ type: "answer-plan"; durationMs: number }`: emitted by the code that starts the board sequence (`SeanceClient` or the sequence driver wiring, found in task 29.2) with `computeSequenceTiming(...).totalMs`. The engine starts the riser on `hesitate` using the last plan; if no plan arrived it uses `RISER_FALLBACK_MS` (4000).
+- `{ type: "land" }`: emitted when the answer's last dwell ends (task 29.2 finds the exact place; the board driver's "rest" callback is the candidate).
+
+Engine: `playRiser(durationMs)` and `playImpact()`. On `land` the riser is released over `RISER_RELEASE_MS` (80), the impact plays, then `duck.gain` goes to `DEAD_AIR_LEVEL` for `DEAD_AIR_AFTER_IMPACT_MS`, and restores over `DEAD_AIR_RESTORE_MS`. `releaseEventSounds("skip" | "cancel")` also releases the riser and cancels the post-impact duck; skip plays no impact. If `land` never comes, the riser's own envelope (`durationMs` plus `RISER_RELEASE_MS`) ends it. The riser is a voice of kind `riser`, which is not an Event_Sound (it does not use the 8 slot cap) but is released by `releaseEventSounds`.
+
+**(d) Wood creak.** Voice kind `woodcreak`:
+
+```
+sawtooth osc (freq glide 95 -> 58 Hz, detune +-12 cents) -> lowpass (Q 9, cutoff sweep 700 -> 240 Hz) -> envelope (attack 40 ms, release 200 ms) -> panner -> out
+```
+
+A touch of noise (`WOOD_CREAK_NOISE_WEIGHT` 0.15, bandpass 900 Hz) adds friction. `woodCreakPlan(dread, random)` returns duration (600 to 1400 ms), pan (within ±0.6), peak (at most 0.3), detune.
+
+**(e) GOODBYE.** `playGoodbye()` replaces `playSwell()` in the closing path:
+
+- t = 0: `closed = true`; stop the dread scheduler and heartbeat; ramp each drone oscillator frequency with `exponentialRampToValueAtTime(f * TAPE_STOP_END_RATIO, t + TAPE_STOP_MS)` and the drone, minor-second and wind gains to 0 over the same time.
+- t = `TAPE_STOP_MS`: a toll voice (kind `toll`): sine at 73.4 Hz weight 0.5 plus partials at ratios 2, 2.76, 5.4 with weights 0.25, 0.15, 0.1 (so 147 Hz and above reach small speakers), attack 8 ms, exponential decay 3500 ms, peak 0.55, reverb send as usual.
+- `closingFade` is kept for the other voices (beats, riser, whisper in flight), with `stopAllVoices` delayed until after the toll.
+- Idempotent per session, like `swellPlayed`. `restoreAmbient` resets the oscillator frequencies (`cancelScheduledValues`, set to base) and flags.
+
+`toll` and `riser` kinds are added to the voice type. `closingFade` timing in the hook (`BOARD_FADE_MS`, 3000) is shorter than `TAPE_STOP_MS + TOLL_DECAY_MS`. The implementer checks `components/sound/use-sound-engine-events.ts` for who calls `closingFade` and when, and makes the engine, not the hook, own the sequence length.
+
+### 11.4 The random-event planner (pure)
+
+```ts
+interface DreadPlannerState { lastAnyAtMs: number; lastByKindAtMs: Record<DreadEventKind, number> }
+function planDreadEvents(
+  state: DreadPlannerState,
+  input: { dread: number; nowMs: number; tickMs: number },
+  random: () => number
+): { events: DreadEventPlan[]; state: DreadPlannerState }
+```
+
+Per tick, in a fixed kind order (whisper, wood creak, then the nice-to-have kinds when enabled): skip if the dread is below the kind's onset; skip if `nowMs - lastAnyAtMs < DREAD_EVENT_MIN_GAP_MS` or `nowMs - lastByKindAtMs[kind] < kind's min gap`; roll `random() < 1 - exp(-tickMs / meanGap)`. At most one event per tick. The chosen event's plan comes from its own pure planner. Non-finite input (dread, nowMs) returns no event and leaves the state unchanged. The engine keeps the state in a closure variable and replaces it with the returned state.
+
+### 11.5 Lifecycle and safety
+
+- The loop is a `setTimeout` chain (like `pumpHeartbeat`), started once the engine has faded in and sound is on, cleared in `closingFade`, `fadeOut({ suspend })` and `dispose`, and restarted by `resume()` and `restoreAmbient()`.
+- Every Group 5 node is created through `startVoice` (tracked, released and disconnected by `cleanup`) or `ambientTrack` (stopped and disconnected in `dispose`). New oscillators and the LFO are in one of those paths. The fake-audio test checks `liveNodes()` is empty after dispose.
+- Every envelope uses the existing `applyEnvelope`, which takes `attackMs` and `releaseMs`. The tests read each gain param's recorded events and assert: first event value 0, first non-zero event at least 5 ms after it, no event value above 0.6, no event time before the start.
+- Guards: every planner's output goes through `finiteOr(value, fallback)` and clamps. A property test feeds `NaN`, `Infinity` and random reals for dread and checks every field.
+
+### 11.6 Tuning block: `DREAD_TUNING` in `lib/sound/dread-tuning.ts`
+
+Frozen object, grouped, each constant commented with unit and effect. Defaults (these are starting values chosen by reasoning, not by ear):
+
+| Group | Constants and defaults |
+| --- | --- |
+| `curve` | `DREAD_CURVE_EXPONENT` 1, `DREAD_TICK_MS` 1000 |
+| `safety` | `EVENT_PEAK_CAP` 0.6, `ATTACK_MS_MIN` 5, `MIN_RELEASE_MS` 5, `DREAD_EVENT_MIN_GAP_MS` 1500, `SAMPLE_NYQUIST_GUARD_HZ` 10000 |
+| `drone` | `DRONE_BASE_HZ` 55, `DRONE_BEAT_HZ_MIN` 0.25, `DRONE_BEAT_HZ_MAX` 1.6, `MINOR_SECOND_ONSET_DREAD` 0.25, `MINOR_SECOND_GAIN_MAX` 0.6, `DRONE_LOWPASS_HZ` 420 |
+| `whisper` | `WHISPER_ONSET_DREAD` 0.1, `WHISPER_MEAN_GAP_MS_RARE` 45000, `WHISPER_MEAN_GAP_MS_FREQUENT` 7000, `WHISPER_MIN_GAP_MS` 2500, `WHISPER_DURATION_MS_MIN/MAX` 700/1900, `WHISPER_SYLLABLE_HZ_MIN/MAX` 3/7, `WHISPER_FORMANT_Q_MIN/MAX` 8/14, `WHISPER_PAN_MAX` 0.9, `WHISPER_PEAK_MIN/MAX` 0.12/0.3, vowel table |
+| `riser` | `RISER_HZ_START` 180, `RISER_HZ_END` 2400, `RISER_Q` 1.4, `RISER_PEAK` 0.35, `RISER_DREAD_FLOOR` 0.5, `RISER_RELEASE_MS` 80, `RISER_FALLBACK_MS` 4000 |
+| `impact` | `IMPACT_HZ_START` 70, `IMPACT_HZ_END` 38, `IMPACT_PEAK` 0.55, `IMPACT_BODY_LOWPASS_HZ` 220, `IMPACT_DECAY_MS` 600, `IMPACT_ATTACK_MS` 6, `DEAD_AIR_AFTER_IMPACT_MS` 600 |
+| `woodCreak` | `WOOD_CREAK_ONSET_DREAD` 0.15, `WOOD_CREAK_MEAN_GAP_MS_RARE` 60000, `..._FREQUENT` 14000, `WOOD_CREAK_MIN_GAP_MS` 6000, `WOOD_CREAK_HZ_START/END` 95/58, `WOOD_CREAK_Q` 9, `WOOD_CREAK_CUTOFF_START/END_HZ` 700/240, `WOOD_CREAK_MS_MIN/MAX` 600/1400, `WOOD_CREAK_PEAK` 0.3, `WOOD_CREAK_PAN_MAX` 0.6, `WOOD_CREAK_NOISE_WEIGHT` 0.15 |
+| `goodbye` | `TAPE_STOP_MS` 2500, `TAPE_STOP_END_RATIO` 0.25, `TOLL_HZ` 73.4, `TOLL_PARTIAL_RATIOS` [2, 2.76, 5.4], `TOLL_PARTIAL_WEIGHTS` [0.25, 0.15, 0.1] with fundamental weight 0.5, `TOLL_ATTACK_MS` 8, `TOLL_DECAY_MS` 3500, `TOLL_PEAK` 0.55 |
+| `heartbeat` (nice) | `HEARTBEAT_DREAD_ONSET` 0.7, `HEARTBEAT_BPM_AT_ONSET` 60, `HEARTBEAT_BPM_MAX` 110 |
+| `knock` (nice) | onset 0.3, mean gap 50000 to 20000, `KNOCK_HZ` 140, lowpass 500, count 1 to 3, spacing 180 to 420 ms, peak 0.25, min gap 9000 |
+| `breath` (nice) | onset 0.5, mean gap 40000 to 15000, in 1200 ms, out 1600 ms, bandpass 900 Hz, pan ±0.95, peak 0.2, min gap 12000 |
+
+The event peaks in the tuning block are gains on the event's own envelope node. The voice pool then applies the same `PEAK_*` scheme as today. If a voice is also scaled by its `startVoice` peak argument, the product is what is capped; the implementer applies the cap to the final scheduled value, which is what the test reads.
+
+### 11.7 What I cannot verify
+
+I cannot hear the result. The tests check structure (node types, counts, pan range, formant count), ranges and caps (peak, attack, gap), lifecycle (everything stops and disconnects) and finiteness. Whether it sounds scary, too quiet, too busy or annoying is for you to judge. Every adjustment is a number in `DREAD_TUNING`. The checkpoint asks for your listening.
+
+### 11.8 Existing tests this changes
+
+- `engine.test.ts`, `engine.property.test.ts`: the swell tests (`playSwell`, `SWELL_*`) are replaced by the tape-stop and toll tests; the 55 and 55.7 Hz drone assertions become the three-oscillator drone; `closingFade` stop timing now includes the toll. Each changed test is listed in Notes with the reason.
+- `mapping.property.test.ts`: unchanged (`soundMapping` stays). New `dread` properties are added beside it.
+- `use-sound-engine-events.test.tsx`: two new events (`answer-plan`, `land`) and the GOODBYE path.
+- `fake-audio.ts`: a `FakeParam` can already record `set`, `linear` and `exp` events. It needs `setTargetAtTime` only if the engine uses it (the design does not). It may need `Float32Array`-based `setValueCurveAtTime` if the riser uses a curve (the design uses linear segments, so no).
+
+### 11.9 Nice-to-have layers (only after Checkpoint 5a)
+
+- **Heartbeat.** `heartbeatBpmFromDread(dread)` returns 0 below `HEARTBEAT_DREAD_ONSET`, then linear from 60 to 110. `soundMapping.heartbeatBpm` stays for the existing tests; the engine reads the dread version. Veil 30 is dread 0.7 on the default curve.
+- **Distant knocks.** `knockPlan(dread, random)` returns `{ count, spacingsMs[], pan, peak }`. Voice: sine at 140 Hz plus a short noise click through a lowpass at 500 Hz, 60 ms decay each.
+- **Close breath.** `breathPlan(dread, random)` returns `{ side: -1 | 1, inMs, outMs, peak }`. Voice: noise through a bandpass at 900 Hz (Q 1), envelope in and out, `StereoPanner` at ±0.95.
+
+### 11.10 Risks
+
+- **Too many voices.** Whispers and creaks add to `VOICE_CAP` (12). At high dread the cap can hold back a hesitation or slide. Mitigation: new kinds are the first to be evicted (they are ambient colour), tested by a cap test.
+- **Clicks.** Any gain that starts at a non-zero value clicks. Mitigation: the envelope helper, and the attack test over every gain param.
+- **Loudness stacking.** Drone, whisper, riser and toll can overlap at the end of a session. Mitigation: the master cap and limiter are unchanged and the toll plays after the drone has faded; the riser is released at landing.
+- **Timer leaks.** A forgotten timeout fires after dispose. Mitigation: one clear helper used by `closingFade`, `fadeOut`, `dispose`, tested with fake timers (`vi.getTimerCount() === 0`).
+- **Tuning by reasoning, not by ear.** The defaults may be wrong in taste. That is why they are one block.
