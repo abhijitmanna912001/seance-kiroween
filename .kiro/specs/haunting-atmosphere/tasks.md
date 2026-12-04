@@ -144,7 +144,8 @@ Baseline before any task: 39 test files and 249 tests pass (`npx vitest --run`).
   - Run `npx vitest --run`, `npm run typecheck` and `npm run lint`. All three must pass, and the 39 baseline test files and 249 baseline tests must still pass. List any pre-existing test that failed and why before changing it. Expected result: none needs an assertion change (see the "Existing tests" table in `design.md`). Ask the user if questions arise.
   - _Requirements: 8.1, 8.3, 8.4, 8.5_
 
-- [ ] 8. Manual verification in a browser (not a unit test)
+- [x] 8. Manual verification in a browser (not a unit test)
+  - Result (reported by the user): one vignette; opacity 0.04 at veil 100, 0.058 at 90, 0.184 at 20; scale 1, 0.94, 0.52; flicker period 3.36 s at veil 20; the input, Ask and Skip paint above the vignette; no horizontal overflow; all labels including GOODBYE readable at veil 20. These match the mapping (intensity 0.8 gives 0.184, 0.52 and 3.36 s).
   - Run `npm run dev` and open `/seance` with a session. Use the browser dev tools, a real pointer and the keyboard. Check each item and note the result:
   - **Controls paint above the Vignette**
     - The question input, the Ask button and the Skip button are not darkened at any veil value. Compare their colors at veil 100 and at veil 10. In the elements panel, confirm the form and the Skip button have `z-index: 30` and the Vignette wrapper has `z-index: 20`
@@ -164,13 +165,13 @@ Baseline before any task: 39 test files and 249 tests pass (`npx vitest --run`).
   - Take screenshots at veil 100 and at veil 10 and keep them for task 9
   - _Requirements: 2.4, 2.5, 3.5, 3.7, 4.1, 4.2, 5.6, 5.7, 6.1, 6.2, 7.1, 7.2, 7.3_
 
-- [ ] 9. Tune the constants
+- [-] 9. Tune the constants (skipped by the user: the constants stay as they are unless asked)
   - Compare the screenshots from task 8 at veil 100 and veil 10, side by side. If the difference is not obvious, adjust only the named constants in `lib/atmosphere/mapping.ts` (`VIGNETTE_OPACITY_MIN`, `VIGNETTE_SCALE_MIN`, `VIGNETTE_CLEAR_STOP_PCT`, `GLOW_CENTER_*`, `GLOW_AMPLITUDE_*`, `GLOW_TINT_MAX_PCT`, `FLICKER_PERIOD_*`). Do not edit the logic, the CSS rules or the component code
   - Levers in order of preference: a larger `GLOW_TINT_MAX_PCT`, a smaller `VIGNETTE_SCALE_MIN`, a smaller `VIGNETTE_CLEAR_STOP_PCT`, a larger `GLOW_AMPLITUDE_MAX`
   - Keep the guards intact. After each change re-run `npx vitest --run lib/atmosphere`. The tests fail if `VIGNETTE_ALPHA_CAP` breaks text contrast, if the glow peak breaks the board contrast checks, if `FLICKER_PERIOD_MIN_S` falls below the rate-cap limit, or if a Requirement 7 threshold stops holding. Do not raise `VIGNETTE_ALPHA_CAP` above the largest value that passes the contrast test. If the tests block a change you want, stop and ask the user instead of loosening a test
   - Re-take the screenshots and finish when the veil 10 page is obviously more haunted than the veil 100 page
   - _Requirements: 2.6, 3.5, 3.6, 7.1, 7.2, 7.3, 7.4_
 
-- [ ] 10. Final checkpoint
+- [x] 10. Final checkpoint
   - Run `npx vitest --run`, `npm run typecheck` and `npm run lint` once more after tuning, and confirm `git diff --stat` shows no change under `lib/sound` and no change under `lib/board`. Ask the user if questions arise.
   - _Requirements: 5.8, 6.4, 8.1, 8.5_
