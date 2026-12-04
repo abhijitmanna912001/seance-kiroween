@@ -20,8 +20,8 @@ Baseline before any task: 39 test files and 249 tests pass (`npx vitest --run`).
 
 ## Tasks
 
-- [ ] 1. Implement the pure Intensity_Mapping module
-  - [ ] 1.1 Create `lib/atmosphere/mapping.ts`
+- [x] 1. Implement the pure Intensity_Mapping module
+  - [x] 1.1 Create `lib/atmosphere/mapping.ts`
     - Export these named constants and nothing hard-coded elsewhere: `VIGNETTE_ALPHA_CAP` (0.22), `VIGNETTE_OPACITY_MIN` (0.04), `VIGNETTE_SCALE_MIN` (0.4), `VIGNETTE_CLEAR_STOP_PCT` (35), `GLOW_CENTER_CALM` (0.28), `GLOW_CENTER_MAX` (0.32), `GLOW_AMPLITUDE_CALM` (0.06), `GLOW_AMPLITUDE_MAX` (0.23), `GLOW_TINT_MAX_PCT` (40), `FLICKER_PERIOD_CALM_S` (6), `FLICKER_PERIOD_MIN_S` (2.7)
     - Derive `FLICKER_OPACITY_FLOOR` as `GLOW_CENTER_MAX - GLOW_AMPLITUDE_MAX` and `FLICKER_OPACITY_PEAK` as `GLOW_CENTER_MAX + GLOW_AMPLITUDE_MAX`, so they cannot drift from the levels
     - Implement `veilToIntensity(veil)`: NaN returns 0, otherwise `1 - clamp(veil, 0, 100) / 100`. Do not import `clampVeil` or anything from `lib/board`
@@ -30,30 +30,30 @@ Baseline before any task: 39 test files and 249 tests pass (`npx vitest --run`).
     - No imports from React, the DOM or `lib/board`
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 5.8_
 
-  - [ ] 1.2 Write property test for Intensity_Mapping totality and bounds
+  - [x] 1.2 Write property test for Intensity_Mapping totality and bounds
     - Create `lib/atmosphere/mapping.property.test.ts`; use `fc.double()` including `NaN` and infinities, `numRuns >= 100`
     - **Property 1: Intensity is a number from 0 to 1 for every input, and the same input gives the same output**
     - **Validates: Requirements 1.1, 1.7, 9.1**
 
-  - [ ] 1.3 Write property test for Intensity_Mapping monotonicity
+  - [x] 1.3 Write property test for Intensity_Mapping monotonicity
     - Add to `lib/atmosphere/mapping.property.test.ts`; pairs of non-NaN doubles with `a <= b`, assert `veilToIntensity(a) >= veilToIntensity(b)`
     - **Property 2: Intensity does not decrease as the veil thins**
     - **Validates: Requirements 1.3, 9.1**
 
-  - [ ] 1.4 Write property test for derived values
+  - [x] 1.4 Write property test for derived values
     - Add to `lib/atmosphere/mapping.property.test.ts`; generate intensities from 0 to 1 and pairs `a <= b`
     - Assert every derived value stays between its calm and max constant, that vignette opacity, glow center and glow amplitude do not decrease, that vignette scale and flicker period do not increase, and that `vignetteOpacity(i) <= VIGNETTE_ALPHA_CAP`
     - **Property 3: Derived atmosphere values are bounded and monotonic in Intensity**
     - **Validates: Requirements 1.8, 2.6, 3.3, 9.3**
 
-  - [ ] 1.5 Write unit tests for the mapping
+  - [x] 1.5 Write unit tests for the mapping
     - Create `lib/atmosphere/mapping.test.ts`: 100 gives 0, 0 gives 1, NaN gives 0, values below 0 and above 100 clamp, `Infinity` gives 0 and `-Infinity` gives 1
     - Pin `FLICKER_OPACITY_FLOOR` and `FLICKER_OPACITY_PEAK` to the level constants
     - Assert the Requirement 7 thresholds on veil 10 versus veil 100: opacity gap at least 0.15, scale ratio at most 0.6, amplitude ratio at least 2.5, period ratio at most 0.6
     - Assert `hauntProperties` returns every `--haunt-*` key with the expected units
     - _Requirements: 1.2, 1.4, 1.5, 1.6, 7.1, 7.2, 7.3, 7.4, 9.2_
 
-- [ ] 2. Checkpoint: mapping
+- [x] 2. Checkpoint: mapping
   - Run `npx vitest --run lib/atmosphere` and make sure the new tests pass. Ask the user if questions arise.
 
 - [ ] 3. Add the CSS token, vignette rules and flicker keyframes
