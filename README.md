@@ -77,7 +77,7 @@ The project is organised around five specs in `.kiro/specs/`, each with `require
 | `ouija-board-behavior` | The board answer flow, timing, skip and the closing |
 | `seance-sound-design` | The Web Audio engine, voices, atmosphere, caps and limits |
 | `haunting-atmosphere` | The veil-driven vignette and flicker |
-| `spirit-voices` | Answers that fit the question, one word and no paragraph, a darker theme |
+| `spirit-voices` | Answer categories, the one-word board, the dark ember theme |
  
 Five steering files in `.kiro/steering/` (`product`, `tech`, `structure`, `motion`, `seance-conventions`) carry the project's rules: Cache Components, the React Compiler rules (no `useMemo` or `useCallback`, no refs read in render), the motion budget and the testing conventions. They were rewritten late in the project to match the code, after an audit found day-one text that was no longer true.
  
@@ -86,6 +86,7 @@ Five steering files in `.kiro/steering/` (`product`, `tech`, `structure`, `motio
 - **Property tests found real bugs.** `do` and `do'` produced different board answers until the question was normalised first. A spirit id like `constructor` crashed answer selection until the lookup used `Object.hasOwn`. A one-word reply under reduced motion revealed over the wrong interval. A pan helper returned the wrong value for infinities.
 - **Tests that read the real CSS.** The flicker's keyframes and the reduced-motion rules are parsed and checked, so a change that breaks the three-per-second limit or the contrast floor fails the suite. The existing page already broke that limit, and the spec found it.
 - **Manual mutation checks.** After each batch Kiro ran scripted mutations of the source (reversed direction, removed clamps, dropped `aria-hidden`, lowered z-indexes). Survivors were treated as test gaps and closed. No mutation tool is installed, so these were hand-rolled scripts, not a framework.
+- **A UI bug found by measuring it.** At a thin veil a lighter rectangle with hard edges showed behind the page. The Playwright MCP server measured it in a real browser: the vignette layer was scaled down to about 1150 by 720 px on a 1440 by 900 screen, smaller than the viewport, so nothing was drawn outside it. The fix, made under `spirit-voices`, keeps the layer at full viewport size and tightens the vignette through its gradient radius. Screenshot sampling confirmed the edges stay flat.
 - **Specs corrected themselves.** Design text was fixed when measurement disagreed with it, for example the nearest label to the board edge and the period ratio for the flicker.
  
 ### Honest notes
@@ -94,7 +95,9 @@ Five steering files in `.kiro/steering/` (`product`, `tech`, `structure`, `motio
 - **The paragraph path is kept but unused.** The spirit's poetic reply no longer shows anywhere. The code that rendered it (the `PoeticReveal` reveal, the `lib/board/reveal*.ts` schedule and its timing constants) is kept in the repo and tested, but no component uses it. The server still streams `chunk` frames for the reply and the farewell, and the client drops them. Removing all of it, protocol included, is a separate change.
 - **The word tick no longer plays.** The optional quiet tick per revealed word was fired by that reveal. The sound engine can still play it (`playWordTick`), but nothing asks it to. Every other sound is unchanged, including the "dead air" duck during hesitations.
 - The React Compiler is not enabled in `next.config.ts`. The code follows its rules and ESLint enforces them.
-- I tried a save hook that runs the typecheck and related tests, but Kiro did not trigger it, so the repo has no hooks. No MCP servers are used.
+- I tried a save hook that runs the typecheck and related tests, but Kiro did not trigger it, so the repo has no hooks.
+- **MCP: one server, used for QA only.** The Playwright MCP server took the screenshots in this README and measured the vignette bug above (element boxes, computed styles and pixel sampling at 1440 by 900 and 1280 by 800). It is not part of the app and nothing in the repo depends on it.
+- There are no custom agents, no powers, and no use of the Kiro CLI, web app or Crew.
  
 ## Deploy
  
