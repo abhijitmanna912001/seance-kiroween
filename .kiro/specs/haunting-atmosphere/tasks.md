@@ -56,29 +56,29 @@ Baseline before any task: 39 test files and 249 tests pass (`npx vitest --run`).
 - [x] 2. Checkpoint: mapping
   - Run `npx vitest --run lib/atmosphere` and make sure the new tests pass. Ask the user if questions arise.
 
-- [ ] 3. Add the CSS token, vignette rules and flicker keyframes
-  - [ ] 3.1 Add the `--haunt-shade` token to `app/globals.css`
+- [x] 3. Add the CSS token, vignette rules and flicker keyframes
+  - [x] 3.1 Add the `--haunt-shade` token to `app/globals.css`
     - Add `--haunt-shade: oklch(0.05 0 0)` to the `.dark` block only. Optionally map `--color-haunt-shade` in `@theme inline`
     - _Requirements: 2.1, 2.3, 5.9_
 
-  - [ ] 3.2 Rewrite the `.vignette-layer` rule
-    - Position it `absolute` and `inset: -50%` inside the fixed clip wrapper, with `radial-gradient(ellipse closest-side, transparent var(--haunt-vignette-clear, 35%), var(--haunt-shade) 100%)`, `transform: scale(var(--haunt-vignette-scale, 1))`, `opacity: var(--haunt-vignette-opacity, 0.04)` and a 1.4 s `ease-out` transition on `transform` and `opacity` only
-    - The fallback values in `var()` mirror the constants and are only used before the properties are set
+  - [x] 3.2 Rewrite the `.vignette-layer` rule
+    - Position it `absolute` and `inset: -50%` inside the fixed clip wrapper, with `radial-gradient(ellipse closest-side, transparent var(--haunt-vignette-clear, 35%), var(--haunt-shade) 100%)`, `transform: scale(var(--haunt-vignette-scale, 1))`, `opacity: var(--haunt-vignette-opacity, 0)` and a 1.4 s `ease-out` transition on `transform` and `opacity` only
+    - The only `var()` fallbacks are neutral off values (`0`, `0%`, `1`), so no tunable number is duplicated in the CSS. They apply only before the properties are set, and a test enforces this
     - _Requirements: 2.1, 2.2, 2.3, 2.7, 2.8_
 
-  - [ ] 3.3 Rewrite `.board-candle` and add `@keyframes haunt-flicker`
+  - [x] 3.3 Rewrite `.board-candle` and add `@keyframes haunt-flicker`
     - Set `--haunt-glow-color` to `color-mix(in oklab, var(--glow), var(--destructive) var(--haunt-glow-tint, 0%))` and use it in the existing two inset shadows
-    - Set `opacity: var(--haunt-glow-center, 0.28)` and `animation: haunt-flicker var(--haunt-flicker-period, 6s) ease-in-out infinite`
+    - Set `opacity: var(--haunt-glow-center, 0)` and `animation: haunt-flicker var(--haunt-flicker-period) ease-in-out infinite`
     - Add five ramps at 0, 18, 40, 59 and 80 percent (100 percent repeats 0), each `opacity: calc(var(--haunt-glow-center) + var(--haunt-glow-amplitude) * k)` with `k` of 0.3, -1, 0.6, -0.4 and 1
     - Delete `@keyframes candle`, `@keyframes board-flicker` and the `.board-flicker` rule
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.8, 6.3_
 
-  - [ ] 3.4 Update the reduced-motion block
+  - [x] 3.4 Update the reduced-motion block
     - In `@media (prefers-reduced-motion: reduce)`: remove `.board-flicker` from the animation list, keep `.board-candle` there, set `.board-candle { opacity: var(--haunt-glow-center, 0.28) }` in place of the fixed `0.3`, and keep `.vignette-layer` in the transition list
     - Leave `.fog-layer`, `.board-glitch` and the other existing entries unchanged
     - _Requirements: 4.1, 4.2, 4.3, 4.4_
 
-  - [ ] 3.5 Write tests that read the shipped CSS
+  - [x] 3.5 Write tests that read the shipped CSS
     - Create `lib/atmosphere/css.test.ts`, reading `app/globals.css` with `node:fs`
     - Parse the `haunt-flicker` keyframe percentages and values. For generated intensities, evaluate each keyframe opacity from the mapping and assert it stays within `FLICKER_OPACITY_FLOOR` and `FLICKER_OPACITY_PEAK`
     - For generated periods from `FLICKER_PERIOD_MIN_S` to `FLICKER_PERIOD_CALM_S`, simulate one-second windows at 1 ms steps over the wrapped cycle and assert that at most 3 ramps overlap any window
@@ -86,14 +86,14 @@ Baseline before any task: 39 test files and 249 tests pass (`npx vitest --run`).
     - Assert `board-flicker` and `@keyframes candle` no longer appear in the file, and that `.vignette-layer` and `.board-candle` use no `filter` and animate only `opacity` and `transform`
     - _Requirements: 3.1, 3.5, 3.6, 3.9, 4.1, 4.3, 4.5, 6.3, 9.4, 9.6_
 
-  - [ ] 3.6 Write contrast tests for the vignette and the glow
+  - [x] 3.6 Write contrast tests for the vignette and the glow
     - Create `lib/atmosphere/contrast.test.ts`, reusing the `darkToken` and colour-math approach of `lib/contrast.test.ts` (copy the helpers, do not edit that file's assertions) and reading `--haunt-shade`
     - Blend `foreground` and `muted-foreground` text and `card` and `background` backgrounds with `--haunt-shade` at `VIGNETTE_ALPHA_CAP` and assert at least 4.5:1 for each pair
     - Blend `--glow` at `FLICKER_OPACITY_PEAK` over `background` and assert `foreground` at least 4.5:1
-    - Model the glow falloff as `1 - d / 90` (90 px blur) for the YES slot at x = 15 of a 100-unit board at the smallest board width of 320 px, and assert `muted-foreground` at least 4.5:1 at that effective alpha
+    - Model the two inset shadows as Gaussians (sigma is half the blur) and find the slot nearest a board edge from `BOARD_SLOTS` (it is GOODBYE) at the smallest board width of 320 px. Assert `muted-foreground` at least 4.5:1 on `card` at that effective alpha, and `foreground` at least 4.5:1 under the glow at full strength
     - _Requirements: 2.6, 3.6, 8.2, 9.6_
 
-- [ ] 4. Checkpoint: CSS and its tests
+- [x] 4. Checkpoint: CSS and its tests
   - Run `npx vitest --run lib/atmosphere lib/contrast.test.ts lib/board` and make sure everything passes. Ask the user if questions arise.
 
 - [ ] 5. Edit the components

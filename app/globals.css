@@ -75,6 +75,7 @@
     --sidebar-accent-foreground: oklch(0.985 0 0);
     --sidebar-border: oklch(1 0 0 / 10%);
     --sidebar-ring: oklch(0.542 0.034 322.5);
+    --haunt-shade: oklch(0.05 0 0);
 }
 
 @theme inline {
@@ -241,8 +242,8 @@
 }
 
 /* Ouija board and haunting. Animations touch transform, opacity and, for the
-   small apparition letters, filter blur. Levels arrive as custom properties
-   (--glitch, --flicker, --vignette-scale) set by the board. */
+   small apparition letters, filter blur. Levels arrive as custom properties:
+   --glitch from the board and the --haunt-* set from lib/atmosphere/mapping.ts. */
 @keyframes materialize {
   from {
     opacity: 0.08;
@@ -264,25 +265,38 @@
     transform: scale(1.025);
   }
 }
-@keyframes candle {
+/* Candle flicker of the board glow. Opacity only. Five ramps at irregular
+   positions (gaps of 18, 22, 19, 21 and 20 percent). Any two consecutive gaps
+   sum to at least 38 percent, so with a period of at least 2.63 s no more than
+   3 ramps overlap any one-second window. Levels and the period come from
+   lib/atmosphere/mapping.ts through the --haunt-* custom properties. The
+   fallback of 0 is a neutral "off" value, not a tunable level. */
+@keyframes haunt-flicker {
   0%,
   100% {
-    opacity: 0.34;
+    opacity: calc(
+      var(--haunt-glow-center, 0) + var(--haunt-glow-amplitude, 0) * 0.3
+    );
   }
   18% {
-    opacity: 0.2;
+    opacity: calc(
+      var(--haunt-glow-center, 0) + var(--haunt-glow-amplitude, 0) * -1
+    );
   }
-  31% {
-    opacity: 0.42;
+  40% {
+    opacity: calc(
+      var(--haunt-glow-center, 0) + var(--haunt-glow-amplitude, 0) * 0.6
+    );
   }
-  55% {
-    opacity: 0.26;
+  59% {
+    opacity: calc(
+      var(--haunt-glow-center, 0) + var(--haunt-glow-amplitude, 0) * -0.4
+    );
   }
-  72% {
-    opacity: 0.4;
-  }
-  86% {
-    opacity: 0.22;
+  80% {
+    opacity: calc(
+      var(--haunt-glow-center, 0) + var(--haunt-glow-amplitude, 0) * 1
+    );
   }
 }
 @keyframes fog-drift {
@@ -292,30 +306,6 @@
   }
   50% {
     transform: translate3d(5%, -3%, 0);
-  }
-}
-@keyframes board-flicker {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  38% {
-    opacity: 1;
-  }
-  40% {
-    opacity: calc(1 - var(--flicker, 0) * 0.45);
-  }
-  42% {
-    opacity: 1;
-  }
-  71% {
-    opacity: calc(1 - var(--flicker, 0) * 0.6);
-  }
-  74% {
-    opacity: calc(1 - var(--flicker, 0) * 0.2);
-  }
-  76% {
-    opacity: 1;
   }
 }
 @keyframes board-glitch {
@@ -346,17 +336,21 @@
 .apparition-char {
   animation: materialize 0.7s ease-out both;
 }
+/* The single veil-driven vignette. An oversized layer inside a fixed clip
+   wrapper; scale tightens it and opacity darkens it. Its alpha at any pixel
+   is at most --haunt-vignette-opacity, which the mapping caps at
+   VIGNETTE_ALPHA_CAP. The fallbacks (0 and 1) are neutral "off" values. */
 .vignette-layer {
   position: absolute;
   inset: -50%;
   pointer-events: none;
   background: radial-gradient(
-    closest-side,
-    transparent 30%,
-    var(--background) 100%
+    ellipse closest-side,
+    transparent var(--haunt-vignette-clear),
+    var(--haunt-shade) 100%
   );
-  transform: scale(var(--vignette-scale, 1));
-  opacity: var(--vignette-opacity, 0.2);
+  transform: scale(var(--haunt-vignette-scale, 1));
+  opacity: var(--haunt-vignette-opacity, 0);
   transition:
     transform 1.4s ease-out,
     opacity 1.4s ease-out;
@@ -364,14 +358,19 @@
 .fog-layer {
   transition: opacity 1.6s ease-out;
 }
+/* The single flicker. The glow color shifts toward destructive by a static
+   amount (--haunt-glow-tint); only opacity animates. */
 .board-candle {
+  --haunt-glow-color: color-mix(
+    in oklab,
+    var(--glow),
+    var(--destructive) var(--haunt-glow-tint, 0%)
+  );
   box-shadow:
-    inset 0 0 28px 2px var(--glow),
-    inset 0 0 90px var(--glow);
-  animation: candle 5.3s ease-in-out infinite;
-}
-.board-flicker {
-  animation: board-flicker calc(4.5s - var(--flicker, 0) * 2.5s) linear infinite;
+    inset 0 0 28px 2px var(--haunt-glow-color),
+    inset 0 0 90px var(--haunt-glow-color);
+  opacity: var(--haunt-glow-center, 0);
+  animation: haunt-flicker var(--haunt-flicker-period) ease-in-out infinite;
 }
 .board-glitch {
   animation: board-glitch calc(9s - var(--glitch, 0) * 6s) steps(1, end)
@@ -394,7 +393,6 @@
   .animate-fog,
   .apparition-char,
   .board-candle,
-  .board-flicker,
   .board-glitch {
     animation: none;
   }
@@ -402,8 +400,10 @@
   .fog-layer {
     transition: none;
   }
+  /* Static glow at the level for the current veil. The vignette keeps its
+     static opacity and scale from the base rule. */
   .board-candle {
-    opacity: 0.3;
+    opacity: var(--haunt-glow-center, 0);
   }
   .veil-meter-bar,
   .veil-thin::after {
