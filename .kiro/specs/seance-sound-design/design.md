@@ -2,6 +2,8 @@
 
 > **Superseded by `spirit-voices` (Requirement 9 and `design.md` section 2, Route A):** the poetic reply is no longer rendered, so `PoeticReveal` is gone and the word tick no longer plays. `playWordTick` and the `word` event stay in the engine and keep their tests, dormant. The dead-air duck is unaffected (it is keyed to hesitation voices from the board sequence).
 
+> **Superseded by `spirit-voices` Group 5 (dread sound), for the closing swell and the drone:** the closing swell is gone. The engine has no `playSwell`; `playGoodbye` plays a tape stop on the drone (pitch falls to a quarter and fades over 2.5 s) and then one low toll, starting at the drift-off, and `closingFade` now only covers the silent close of a reloaded closed session. The ambient drone is no longer two sine oscillators at 55 and 55.7 Hz: it is two detuned triangle oscillators around 55 Hz plus a minor second that fades in with dread. Reason: the play-test found the sound not scary enough, and a rising swell fights a falling pitch. New layers (whispers, a riser with an impact, a wood creak) are specified in `spirit-voices` Requirements 25 to 35. Requirement and design text below that describes the swell or the old drone is kept as history. The heartbeat, veil creaks, event sounds, caps and limiter are unchanged.
+
 ## Overview
 
 Séance sound design adds a fully synthesized, client-only soundscape that is
@@ -180,6 +182,8 @@ export function createSoundEngine(context: AudioContext): AmbientSoundHandle
 `createSoundEngine` is the only export that touches Web Audio nodes. It:
 
 - builds the Master_Gain once, routed through a limiter (DynamicsCompressor) to `context.destination`;
+> **Superseded:** the drone is now three triangle oscillators through a lowpass (see the note at the top).
+
 - builds the drone (two detuned oscillators through a gain node) and the
   wind (one `AudioBufferSourceNode` with `loop = true`, reading the shared
   noise buffer, through a `BiquadFilterNode` lowpass) as the Ambient_Baseline,

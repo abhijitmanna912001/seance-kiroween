@@ -27,11 +27,11 @@ Built for Kiroween 2026 (Costume Contest category) with Kiro's spec-driven workf
 ## What you can do
  
 - **Choose a spirit.** Morwenna Ashgrove (Cornwall, 1693), Ambrose Vane (London, 1888) or Lucinda Voss (New Orleans, 1927). Each answers in a voice of her or his own.
-- **Ask the board.** Yes/no questions get YES or NO, and "Is anyone there?" is always YES while "Can I leave?" is always NO. Other questions get one or two words chosen by what you asked: a threat, a reason, a method, a warning, a place, a time or a person. Ask the spirit's name and it spells its own. Chat slang such as `u` and `ur` is understood. The planchette hesitates, glides and dwells on each letter, and the word then appears, large, in the Spirit Log with your question and the spirit's name.
+- **Ask the board.** Every question gets one word, never a paragraph, and the answer fits what you asked. Questions about death get a dark list matched to the question word: who, why, how, when or where. Ask the spirit's name and it spells its own. "Is anyone there?" is always YES, "Can I leave?" is always NO, and other yes/no questions get YES or NO. Chat slang such as `u` and `ur` is understood. The planchette hesitates, glides and dwells on each letter, and the word then appears, large, in the Spirit Log with your question and the spirit's name.
 - **Watch the veil.** It starts at 100 and drops by 10 per question. As it thins, the screen edges close in and deepen toward red, the board glow turns from violet to red and flickers faster, the veil meter reddens, and the room sounds change.
 - **Say goodbye.** The tenth question closes the séance. The board spells GOODBYE, the veil falls, and a plain line next to the back link says the séance has ended.
 - **Skip ahead.** Click the board, press Escape, or use the Skip button to jump to the end of the answer.
-- **Turn sound on.** It is off by default. Open the speaker toggle for a drone, creaks, a scraping planchette, chimes and a heartbeat, all synthesised in the browser with Web Audio. There are no audio files.
+- **Turn sound on.** It is off by default. Open the speaker toggle for a beating drone, whispers, wood creaks, a scraping planchette, chimes, a heartbeat, a riser and a low impact on each answer, and a tape stop and one toll at GOODBYE, all synthesised in the browser with Web Audio. They get more frequent and more dissonant as the veil thins. There are no audio files.
  
 No account and no API key. The answers come from local, deterministic code, not from a language model at runtime.
  
@@ -40,7 +40,7 @@ No account and no API key. The answers come from local, deterministic code, not 
 ```bash
 npm install
 npm run dev        # http://localhost:3000
-npm test           # 52 test files, 450 tests
+npm test           # 56 test files, 623 tests
 npm run typecheck
 npm run lint
 npm run build
@@ -53,7 +53,7 @@ Node 22 is what the Docker image uses.
 - **Routes.** `/` is the spirit picker. Choosing one calls `POST /api/session` and opens `/seance`. Questions go to `POST /api/ask`.
 - **Streaming.** `/api/ask` answers with newline-delimited JSON frames: `board` (the short spelled answer), then `chunk` frames, then `done`. A closing question adds a second `board` frame for GOODBYE after `done`. The client ignores the `chunk` frames (see the honest notes).
 - **Board logic.** `lib/board` holds the pure parts: answer selection (a stable hash of spirit, question and exchange count), the timing model and the sequence builder. A turn scope handles skip and cancel cleanly.
-- **Sound.** `lib/sound` maps board and veil events to sounds; the engine owns the Web Audio nodes (master gain capped at 0.3, a limiter, a generated reverb, stick-slip scrape, stereo pan that follows the planchette, and "dead air" ducking during hesitations).
+- **Sound.** `lib/sound` maps board and veil events to sounds; the engine owns the Web Audio nodes (master gain capped at 0.3, a limiter, a generated reverb, stick-slip scrape, stereo pan that follows the planchette, and "dead air" ducking during hesitations). The dread layers are driven by one number, 0 at veil 100 and 1 at veil 0, and every tuning constant for them sits in one block (`lib/sound/dread-tuning.ts`): a drone of two detuned oscillators plus a minor second, whisper bursts (formant-filtered noise panned left and right), a riser while the planchette travels that ends in a low impact and a short duck, an occasional wood creak, and at GOODBYE the drone falls in pitch like a tape stop before a single toll. Random events keep minimum gaps and no peak goes above 0.6 before the 0.3 master gain.
 - **Atmosphere.** `lib/atmosphere` maps the veil to one vignette and one flicker, driven by CSS custom properties. No per-frame React state.
 - **Sessions** live in server memory (up to 50 exchanges, one hour idle expiry). A redeploy clears them.
  
@@ -94,6 +94,7 @@ Five steering files in `.kiro/steering/` (`product`, `tech`, `structure`, `motio
 - The first version of the board was built interactively before `ouija-board-behavior` existed; that spec then replaced its behaviour.
 - **The paragraph path is kept but unused.** The spirit's poetic reply no longer shows anywhere. The code that rendered it (the `PoeticReveal` reveal, the `lib/board/reveal*.ts` schedule and its timing constants) is kept in the repo and tested, but no component uses it. The server still streams `chunk` frames for the reply and the farewell, and the client drops them. Removing all of it, protocol included, is a separate change.
 - **The word tick no longer plays.** The optional quiet tick per revealed word was fired by that reveal. The sound engine can still play it (`playWordTick`), but nothing asks it to. Every other sound is unchanged, including the "dead air" duck during hesitations.
+- **Sound structure, caps and cleanup are test-verified, not taste.** The constants in `DREAD_TUNING` were starting values chosen by reasoning; the author then listened to a full session from veil 100 to GOODBYE and kept them unchanged. The nice-to-have layers (heartbeat, knocks, breath) were not built.
 - The React Compiler is not enabled in `next.config.ts`. The code follows its rules and ESLint enforces them.
 - I tried a save hook that runs the typecheck and related tests, but Kiro did not trigger it, so the repo has no hooks.
 - **MCP: one server, used for QA only.** The Playwright MCP server took the screenshots in this README and measured the vignette bug above (element boxes, computed styles and pixel sampling at 1440 by 900 and 1280 by 800). It is not part of the app and nothing in the repo depends on it.

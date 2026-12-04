@@ -2,6 +2,8 @@
 
 > **Superseded by `spirit-voices` (Requirement 9 and `design.md` section 2, Route A):** the poetic reply is no longer rendered, so `PoeticReveal` is gone and the word tick no longer plays. `playWordTick` and the `word` event stay in the engine and keep their tests, dormant. The dead-air duck is unaffected (it is keyed to hesitation voices from the board sequence). Items below that mention `PoeticReveal`, the Poetic_Reveal, `onWordRevealed` or the word tick are marked *superseded*.
 
+> **Superseded by `spirit-voices` Group 5 (dread sound), for the closing swell and the drone:** the closing swell is gone. The engine has no `playSwell`; `playGoodbye` plays a tape stop on the drone (pitch falls to a quarter and fades over 2.5 s) and then one low toll, starting at the drift-off, and `closingFade` now only covers the silent close of a reloaded closed session. The ambient drone is no longer two sine oscillators at 55 and 55.7 Hz: it is two detuned triangle oscillators around 55 Hz plus a minor second that fades in with dread. Reason: the play-test found the sound not scary enough, and a rising swell fights a falling pitch. New layers (whispers, a riser with an impact, a wood creak) are specified in `spirit-voices` Requirements 25 to 35. Requirement and design text below that describes the swell or the old drone is kept as history. The heartbeat, veil creaks, event sounds, caps and limiter are unchanged.
+
 ## Introduction
 
 Séance sound design adds an optional, fully synthesized soundscape to the existing Séance app (see `.kiro/specs/seance-haunted-app`). All sound is generated with the Web Audio API in a small client-only module. The feature ships no audio files and adds no dependencies. Sound is off by default and the app works the same without it.
@@ -167,6 +169,8 @@ Assumption: the AudioContext is created and resumed synchronously inside the ges
 7. THE Sound_Mapping SHALL return a Heartbeat_Rate that does not decrease as Veil_Thickness decreases, that equals HEARTBEAT_BPM_AT_ONSET at the Heartbeat_Onset, that equals HEARTBEAT_BPM_MAX at a Veil_Thickness of 0, and that is from 0 to HEARTBEAT_BPM_MAX inclusive for every numeric input.
 8. WHEN the Board_Driver calls `driftOff` on the BoardActuator or Audio_Active becomes false, THE Audio_Engine SHALL stop the heartbeat, and WHEN Veil_Thickness reaches 0 before then, THE Audio_Engine SHALL keep playing the heartbeat at the Heartbeat_Rate mapped for a Veil_Thickness of 0.
 9. WHEN Veil_Thickness rises above the Heartbeat_Onset, THE Audio_Engine SHALL stop the heartbeat.
+
+> **Superseded (swell):** see the note at the top. The closing is now a tape stop and a toll at the drift-off (`spirit-voices` Requirement 31). Criteria 7.1 and 7.7 about the swell no longer hold.
 
 ### Requirement 7: Closing sound
 

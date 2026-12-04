@@ -20,12 +20,13 @@ components/
 lib/
   atmosphere/           mapping.ts: veil -> intensity -> vignette and glow levels (pure).
                         css-test-helpers.ts, color-test-helpers.ts: test-only
-  board/                answer, answer-lists, sequence, driver, timing, layout, reveal,
+  board/                answer, answer-lists, question-intent (death topic, intent), sequence, driver, timing, layout, reveal,
                         reveal-schedule (both kept, unused), turn-scope, turn-progress, farewell,
                         atmosphere (fog, glitch levels)
   provider/             SpiritProvider interface, ScriptedSpiritProvider
   session/              store (in memory), types, cookie, initial-state
-  sound/                mapping.ts (pure), engine.ts (Web Audio), test-support/fake-audio.ts
+  sound/                mapping.ts (pure, incl. dreadFromVeil), dread-tuning.ts (DREAD_TUNING),
+                        dread-schedule.ts (pure planners), engine.ts (Web Audio), test-support/fake-audio.ts
   spirits/              catalog, engine (reply selection, veil), cached-catalog ("use cache")
   stream/               frames (NDJSON codec), chunker, pacing, live-exchange (reducer)
   utils.ts              re-exports cn

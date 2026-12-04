@@ -413,7 +413,7 @@ Order: pure code first (tuning, mapping, planners), then the engine, then the ho
   - **Ask the maintainer to listen** (sound on, play through a séance from veil 100 to the end, once on speakers and once on headphones) and to ask for adjustments by name
     - _Requirements: 33.3, 34.5, 35.1, 35.4_
 
-### Group 5b: nice-to-have layers (only after Checkpoint 5a and the maintainer's go-ahead)
+### Group 5b: nice-to-have layers (NOT BUILT: the maintainer skipped this group; the boxes below stay unticked on purpose)
 
 - [ ] 39. Heartbeat with dread
   - [ ] 39.1 `heartbeatBpmFromDread(dread)` in `mapping.ts` with property tests (0 below the onset, 60 at the onset, 110 at dread 1, monotone, finite). The engine reads it; `soundMapping.heartbeatBpm` and its tests stay (Open question 6)
@@ -431,16 +431,18 @@ Order: pure code first (tuning, mapping, planners), then the engine, then the ho
 
 ### Final
 
-- [ ] 44. Documentation
-  - [ ] 44.1 Add a "Superseded" note (with the reason) to `.kiro/specs/seance-sound-design`: the closing swell, the two-oscillator drone and the heartbeat onset (if 39 is done). Do not delete text
-  - [ ] 44.2 Update `.kiro/steering/product.md`: the answer categories and order, the new lists, the yes/no rules, and the sound section (drone, whispers, riser, wood creak, GOODBYE tape stop and toll). Update `tech.md` or `structure.md` only where they name changed files (`lib/board/question-intent.ts`, `lib/sound/dread-*.ts`)
-  - [ ] 44.3 Final Notes: counts before and after for both groups, every changed test with its reason, every mutation survivor with its explanation
-- [ ] 45. Checkpoint 6: done
+- [x] 44. Documentation
+  - [x] 44.1 Add a "Superseded" note (with the reason) to `.kiro/specs/seance-sound-design`: the closing swell, the two-oscillator drone and the heartbeat onset (if 39 is done). Do not delete text
+  - [x] 44.2 Update `.kiro/steering/product.md`: the answer categories and order, the new lists, the yes/no rules, and the sound section (drone, whispers, riser, wood creak, GOODBYE tape stop and toll). Update `tech.md` or `structure.md` only where they name changed files (`lib/board/question-intent.ts`, `lib/sound/dread-*.ts`)
+  - [x] 44.3 Final Notes: counts before and after for both groups, every changed test with its reason, every mutation survivor with its explanation
+- [x] 45. Checkpoint 6: done
   - `npm run typecheck`, `npm run lint`, `npm run build`, `npm test`: all pass
   - Requirement 35 verified line by line in Notes
   - Ask the maintainer to review
 
 ## Notes
+- Group 5b: not built (skipped by the maintainer). Tasks 39 to 43 stay unticked. Open question 6 (heartbeat onset at veil 30) is therefore not applied: the heartbeat still starts at veil 20.
+- Documentation (task 44): README, `product.md`, `structure.md` and the `seance-sound-design` spec (top notes in all three files, plus notes at Requirement 7 and the drone in `design.md`) updated. Final counts: 56 files, 623 tests (Group 4 began at 52 files, 450 tests).
 - Group 5a (executed, must-have layers only):
   - Before: 54 files, 570 tests (sound and board-sound slice: 17 files, 148 tests). After: 56 files, 623 tests pass; typecheck, lint and Prettier clean; `npm run build` passed in a copy of the repo under `/tmp`.
   - Where the board reports the plan and the landing (task 29.2): `ouija-board.tsx` emits `answer-plan` (from `computeSequenceTiming`, with the middle of the hesitation range as stand-in, because the driver samples the hesitation itself) just before `driver.play`, and `land` from `driver.onFinished` (which also fires on skip; the hook drops it for a skipped or cancelled turn). `drift-off` now calls `playGoodbye` instead of `closingFade`. `closingFade` stays for the silent close of a reloaded closed session.
