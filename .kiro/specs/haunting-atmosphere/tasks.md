@@ -96,8 +96,8 @@ Baseline before any task: 39 test files and 249 tests pass (`npx vitest --run`).
 - [x] 4. Checkpoint: CSS and its tests
   - Run `npx vitest --run lib/atmosphere lib/contrast.test.ts lib/board` and make sure everything passes. Ask the user if questions arise.
 
-- [ ] 5. Edit the components
-  - [ ] 5.1 Edit `components/seance/seance-atmosphere.tsx`
+- [x] 5. Edit the components
+  - [x] 5.1 Edit `components/seance/seance-atmosphere.tsx`
     - Keep `"use client"` and `useSeanceStream()`. Render a fragment with two siblings
     - The fog wrapper stays as today, still driven by `veilAtmosphere(veilThickness)`, but without the inner `.vignette-layer` and without the `--vignette-scale` and `--vignette-opacity` style entries
     - Add the Vignette: a clip wrapper `fixed inset-0 z-20 overflow-hidden pointer-events-none` with `aria-hidden="true"`, holding one child `<div aria-hidden="true" data-haunt-vignette className="vignette-layer pointer-events-none" style={hauntProperties(veilThickness)} />`
@@ -105,7 +105,7 @@ Baseline before any task: 39 test files and 249 tests pass (`npx vitest --run`).
     - No hooks beyond `useSeanceStream`, no refs, no effects, no state
     - _Requirements: 2.1, 2.4, 2.5, 2.8, 5.1, 5.2, 5.3, 5.4, 5.5, 6.1_
 
-  - [ ] 5.2 Edit `components/seance/ouija-board.tsx`
+  - [x] 5.2 Edit `components/seance/ouija-board.tsx`
     - Remove the inner `<div className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl"><div className="vignette-layer" /></div>`
     - Remove the `.board-flicker` wrapper and render `<BoardFace registerGlow={registerGlow} />` directly
     - Replace `stageStyle` with `{ "--glitch": levels.glitch, ...hauntProperties(veilThickness) }` so `.board-candle` inherits the properties. Remove `--flicker` and `--vignette-scale`. `OuijaBoard` needs `veilThickness`: read it from `useSeanceStream()` or pass it from `Board`, whichever the current props allow with the smaller change
@@ -113,21 +113,21 @@ Baseline before any task: 39 test files and 249 tests pass (`npx vitest --run`).
     - Add `z-30` to the Skip button class list (stacking order only)
     - _Requirements: 2.5, 3.1, 3.7, 6.3, 6.5_
 
-  - [ ] 5.3 Edit `components/seance/question-form.tsx`
+  - [x] 5.3 Edit `components/seance/question-form.tsx`
     - Add `relative z-30` to the `<form>` class list so the input and the Ask button paint above the Vignette. Nothing else changes
     - _Requirements: 2.5, 6.5_
 
-  - [ ] 5.4 Edit `components/veil-screen/veil-atmosphere.tsx` and `app/seance/page.tsx`
+  - [x] 5.4 Edit `components/veil-screen/veil-atmosphere.tsx` and `app/seance/page.tsx`
     - Add an optional `vignette` prop to `VeilAtmosphere`, default `true`. When `false`, omit the final `bg-[radial-gradient(ellipse_at_center,transparent_40%,var(--background)_100%)]` div
     - Pass `vignette={false}` from `app/seance/page.tsx`. Leave `app/page.tsx`, `app/error.tsx` and `app/not-found.tsx` unchanged so those pages look as they do today
     - _Requirements: 6.2, 6.5_
 
-  - [ ] 5.5 Write render tests for the Vignette
+  - [x] 5.5 Write render tests for the Vignette
     - Create `components/seance/seance-atmosphere.test.tsx` (jsdom, wrap in the stream context as `board-sound.test.tsx` does). For generated veil values, assert exactly one `[data-haunt-vignette]` and one `.vignette-layer`, that they are the same node, that the node and its wrapper have `aria-hidden="true"` and the `pointer-events-none` class, and that its style properties equal `hauntProperties(veil)`
     - Assert the fog wrapper still renders with the `veilAtmosphere` opacity
     - _Requirements: 2.4, 5.1, 6.1, 9.5_
 
-  - [ ] 5.6 Write a source test for the single vignette
+  - [x] 5.6 Write a source test for the single vignette
     - Create `components/seance/single-vignette.test.ts`: walk `app`, `components` and `lib` with `node:fs` and assert that `vignette-layer` appears only in `seance-atmosphere.tsx` and `app/globals.css`, that `board-flicker` appears nowhere, and that `seance-atmosphere.tsx` and `ouija-board.tsx` contain none of `useMemo`, `useCallback` and `React.memo`
     - _Requirements: 5.3, 6.1, 6.3, 6.6_
 
@@ -135,12 +135,12 @@ Baseline before any task: 39 test files and 249 tests pass (`npx vitest --run`).
     - Render `OuijaBoard` through the existing `board-sound.test.tsx` setup and assert it holds no `.vignette-layer` and no `.board-flicker`. Optional because task 5.6 already checks the source for both
     - _Requirements: 6.1, 6.3_
 
-- [ ] 6. Fix the contrast test comment (no assertion changes)
+- [x] 6. Fix the contrast test comment (no assertion changes)
   - Edit only the comment above "text over the fog at veil 0" in `lib/contrast.test.ts`. It currently says the vignette is "capped, behind content" and only moves the background toward itself. Rewrite it to say the fog assertion covers the fog layers only, and that the vignette now paints above content and is covered by `lib/atmosphere/contrast.test.ts`
   - Do not change any `it`, `expect`, helper function or data in that file. Confirm with `git diff lib/contrast.test.ts` that only comment lines changed
   - _Requirements: 8.2_
 
-- [ ] 7. Checkpoint: full suite and checks
+- [x] 7. Checkpoint: full suite and checks
   - Run `npx vitest --run`, `npm run typecheck` and `npm run lint`. All three must pass, and the 39 baseline test files and 249 baseline tests must still pass. List any pre-existing test that failed and why before changing it. Expected result: none needs an assertion change (see the "Existing tests" table in `design.md`). Ask the user if questions arise.
   - _Requirements: 8.1, 8.3, 8.4, 8.5_
 

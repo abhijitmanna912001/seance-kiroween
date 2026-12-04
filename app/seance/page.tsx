@@ -15,8 +15,8 @@ export const metadata: Metadata = {
 export default function SeancePage() {
   return (
     <>
-      <VeilAtmosphere />
-      <main className="relative z-10 mx-auto flex overflow-x-clip min-h-dvh w-full max-w-2xl flex-col gap-6 px-4 py-6 sm:py-8 lg:max-w-[88rem] lg:px-10 2xl:max-w-[100rem]">
+      <VeilAtmosphere vignette={false} />
+      <main className="relative z-10 mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-6 overflow-x-clip px-4 py-6 sm:py-8 lg:max-w-[88rem] lg:px-10 2xl:max-w-[100rem]">
         <header className="flex flex-col items-start gap-4">
           <div className="flex w-full items-center justify-between gap-3">
             <Link

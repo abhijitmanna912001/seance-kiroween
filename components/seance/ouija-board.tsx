@@ -10,6 +10,7 @@ import {
 } from "motion/react"
 import type { BoardSoundEvent } from "@/components/sound/use-sound-engine-events"
 import type { VeilAtmosphereLevels, BoardPhase } from "@/lib/board/atmosphere"
+import { hauntProperties } from "@/lib/atmosphere/mapping"
 import { Button } from "@/components/ui/button"
 import { useSeanceStream } from "@/components/seance/seance-stream-context"
 import {
@@ -159,7 +160,7 @@ export function OuijaBoard({
   reducedMotion,
   reportBoardEvent,
 }: OuijaBoardProps) {
-  const { turn } = useSeanceStream()
+  const { turn, veilThickness } = useSeanceStream()
   const x = useMotionValue<number>(
     phase === "closed" ? OFF_BOARD_POSITION.x : REST_POSITION.x
   )
@@ -324,10 +325,11 @@ export function OuijaBoard({
   }, [phase, faceOpacity])
 
   const motionOn = !reducedMotion
+  // --glitch drives the glitch effect. The --haunt-* properties drive the
+  // board glow flicker (the vignette lives in SeanceAtmosphere).
   const stageStyle = {
     "--glitch": levels.glitch,
-    "--flicker": levels.flicker,
-    "--vignette-scale": levels.vignetteScale,
+    ...hauntProperties(veilThickness),
   } as CSSProperties
 
   return (
@@ -347,15 +349,8 @@ export function OuijaBoard({
         )}
       >
         <motion.div style={{ opacity: faceOpacity }} className="relative">
-          <div
-            className={cn(motionOn && levels.flicker > 0 && "board-flicker")}
-          >
-            <BoardFace registerGlow={registerGlow} />
-          </div>
+          <BoardFace registerGlow={registerGlow} />
           <div className="board-candle pointer-events-none absolute inset-0 rounded-xl" />
-          <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl">
-            <div className="vignette-layer" />
-          </div>
         </motion.div>
         <svg
           viewBox={VIEW_BOX}
@@ -395,7 +390,7 @@ export function OuijaBoard({
           variant="outline"
           size="xs"
           onClick={() => turn?.skip()}
-          className="absolute right-2 bottom-2 bg-card/80"
+          className="absolute right-2 bottom-2 z-30 bg-card/80"
         >
           Skip
         </Button>

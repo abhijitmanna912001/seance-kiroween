@@ -51,7 +51,7 @@ export function QuestionForm() {
     <form
       onSubmit={handleSubmit}
       noValidate
-      className="flex flex-col gap-2"
+      className="relative z-30 flex flex-col gap-2"
       aria-label="Ask the spirit"
     >
       <div className="flex items-center gap-2">

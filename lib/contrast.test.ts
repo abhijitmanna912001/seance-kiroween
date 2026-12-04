@@ -50,8 +50,10 @@ describe("dark theme contrast (AA, 4.5:1)", () => {
 })
 
 // Worst case behind page text at veil 0: the fog layers (veil colour at
-// fog * 0.7, glow at fog * 0.4) blend over the background, and the vignette
-// (capped, behind content) only moves the background toward itself.
+// fog * 0.7, glow at fog * 0.4) blend over the background. This test covers
+// the fog only. The vignette now paints above the cards and the text, so it
+// is not covered here; lib/atmosphere/contrast.test.ts checks every text and
+// surface pair under the vignette at its alpha cap.
 function srgb([l, c, h]: [number, number, number]): number[] {
   const a = c * Math.cos((h * Math.PI) / 180)
   const b = c * Math.sin((h * Math.PI) / 180)
