@@ -4,6 +4,8 @@ A haunted spirit board that lives in your browser. Pick a spirit, ask a question
  
 **Live:** https://seance-kiroween.fly.dev
 
+**Demo video:** https://youtu.be/O8RSsLdAf9E
+
 <table>
   <tr>
     <td><img src="docs/screenshots/desktop-veil-100.png" alt="Séance board at veil 100 on desktop"></td>
