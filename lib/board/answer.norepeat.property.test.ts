@@ -24,11 +24,18 @@ const CATEGORIES: readonly AnswerCategory[] = [
   "place",
   "time",
   "person",
+  "death-why",
+  "death-who",
+  "death-how",
+  "death-when",
+  "death-where",
+  "want",
+  "nature",
   "generic",
 ]
 // Non-yes/no questions, so the answer comes from the category list.
 const CATEGORY_QUESTIONS: Record<AnswerCategory, string> = {
-  harm: "How will you kill me",
+  harm: "What killed you",
   presence: "Tell me anyone is near",
   escape: "Show me how to leave",
   "own-name": "What is your name",
@@ -39,6 +46,13 @@ const CATEGORY_QUESTIONS: Record<AnswerCategory, string> = {
   place: "where is it",
   time: "when will it end",
   person: "who is it",
+  "death-why": "Why do you want to kill me",
+  "death-who": "who killed you",
+  "death-how": "how did you die",
+  "death-when": "when will I die",
+  "death-where": "where did you die",
+  want: "what do you want",
+  nature: "what are you",
   generic: "tell me something",
 }
 

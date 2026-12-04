@@ -33,6 +33,12 @@ const questionArb = fc.oneof(
         "wat",
         "ur name",
         "kill",
+        "drowned",
+        "evil",
+        "safe",
+        "human",
+        "want",
+        "what",
         "leave",
         "anyone",
         "stay"

@@ -313,40 +313,40 @@ Do not start work on these tasks until the maintainer approves the documents.
 
 ### Group 4: Answers by intent and topic
 
-- [ ] 22. Baseline
-  - [ ] 22.1 Run `npm run typecheck`, `npm run lint` and `npx vitest --run`. Record the file and test counts in Notes ("Before Group 4")
-  - [ ] 22.2 Read `lib/board/answer.ts`, `answer-lists.ts`, `answer-lists.test.ts`, the five `answer.*.test.ts` files and `answer.examples.test.ts`. List every test that asserts `harm`, a list size, or a category count, so section 10.6 of `design.md` is complete
+- [x] 22. Baseline
+  - [x] 22.1 Run `npm run typecheck`, `npm run lint` and `npx vitest --run`. Record the file and test counts in Notes ("Before Group 4")
+  - [x] 22.2 Read `lib/board/answer.ts`, `answer-lists.ts`, `answer-lists.test.ts`, the five `answer.*.test.ts` files and `answer.examples.test.ts`. List every test that asserts `harm`, a list size, or a category count, so section 10.6 of `design.md` is complete
     - _Requirements: 23.3, 35.1_
-- [ ] 23. Types and lists
-  - [ ] 23.1 Extend `AnswerCategory` to 19 members in `lib/board/answer-lists.ts`. `SpiritAnswerLists` stays a full `Record`, so a missing list does not compile
+- [x] 23. Types and lists
+  - [x] 23.1 Extend `AnswerCategory` to 19 members in `lib/board/answer-lists.ts`. `SpiritAnswerLists` stays a full `Record`, so a missing list does not compile
     - _Requirements: 23.2_
-  - [ ] 23.2 Add the seven new lists per spirit and rewrite `generic`, using the tables in `design.md` section 10.4 exactly (14 `generic` entries, 8 per new list). Remove the banned generic entries of Requirement 22.2
+  - [x] 23.2 Add the seven new lists per spirit and rewrite `generic`, using the tables in `design.md` section 10.4 exactly (14 `generic` entries, 8 per new list). Remove the banned generic entries of Requirement 22.2
     - _Requirements: 20.3, 20.4, 21.3, 22.1, 22.2_
-  - [ ] 23.3 Update `answer-lists.test.ts`: 19 categories, `generic` at least 12, new lists at least 8, banned entries (as literals), Death_Lists disjoint from `generic`, unique entries, valid shape
+  - [x] 23.3 Update `answer-lists.test.ts`: 19 categories, `generic` at least 12, new lists at least 8, banned entries (as literals), Death_Lists disjoint from `generic`, unique entries, valid shape
     - _Requirements: 22, 24.3(b), 24.3(c), 24.3(d)_
-- [ ] 24. Detection and selection
-  - [ ] 24.1 Create `lib/board/question-intent.ts` (`tokens`, `hasDeathTopic`, `questionIntent`, `hasDarkWord`, `hasKindWord`, `hasHumanWord`) with the Sets of the glossary. Token and Set based, no backtracking regular expression. Add `question-intent.test.ts` with the examples of Requirement 24.2 (`skill`, `diet`, `deadline`, `killjoy` false; `murderer`, `drowned` true; `how long` gives `when`; leftmost wins; empty string)
+- [x] 24. Detection and selection
+  - [x] 24.1 Create `lib/board/question-intent.ts` (`tokens`, `hasDeathTopic`, `questionIntent`, `hasDarkWord`, `hasKindWord`, `hasHumanWord`) with the Sets of the glossary. Token and Set based, no backtracking regular expression. Add `question-intent.test.ts` with the examples of Requirement 24.2 (`skill`, `diet`, `deadline`, `killjoy` false; `murderer`, `drowned` true; `how long` gives `when`; leftmost wins; empty string)
     - _Requirements: 19.1 to 19.5_
-  - [ ] 24.2 In `answer.ts`, add `categoryFor` (death rule first, then the remaining patterns). Remove `harm` from `CATEGORY_PATTERNS`, add `nature` and `want` after `own-name` using token helpers. Keep `matchAnswerCategory` exported and routed through `categoryFor`
+  - [x] 24.2 In `answer.ts`, add `categoryFor` (death rule first, then the remaining patterns). Remove `harm` from `CATEGORY_PATTERNS`, add `nature` and `want` after `own-name` using token helpers. Keep `matchAnswerCategory` exported and routed through `categoryFor`
     - _Requirements: 20.1, 20.2, 21.1, 21.2_
-  - [ ] 24.3 Replace `YES_NO_OVERRIDE` with the precedence function of design 10.3 (death YES, presence YES, escape NO, human-ish nature NO, Dark_Word YES, Kind_Word NO, hash)
+  - [x] 24.3 Replace `YES_NO_OVERRIDE` with the precedence function of design 10.3 (death YES, presence YES, escape NO, human-ish nature NO, Dark_Word YES, Kind_Word NO, hash)
     - _Requirements: 20.5, 21.4, 21.5, 21.6_
-  - [ ] 24.4 Run Prettier on the changed `.ts` files only: `npx prettier --write lib/board/answer.ts lib/board/answer-lists.ts lib/board/question-intent.ts` and the test files
-- [ ] 25. Update existing tests (each one listed in Notes with the reason)
-  - [ ] 25.1 `answer.examples.test.ts`: change the "How will you kill me?" row to `death-how`. Reason: play-test. Update any `harm` assertion that now routes to a Death_List
-  - [ ] 25.2 `answer.property.test.ts`: "harm yes/no always YES" becomes "death topic yes/no always YES"; category-order property uses the new order; list-shape properties use 19 categories
-  - [ ] 25.3 `answer.norepeat.property.test.ts`: one question per new category. `answer.determinism`, `goodbye`, `shape` property tests: add death, want, nature and dark/kind phrases to the generators. No assertion is loosened
+  - [x] 24.4 Run Prettier on the changed `.ts` files only: `npx prettier --write lib/board/answer.ts lib/board/answer-lists.ts lib/board/question-intent.ts` and the test files
+- [x] 25. Update existing tests (each one listed in Notes with the reason)
+  - [x] 25.1 `answer.examples.test.ts`: change the "How will you kill me?" row to `death-how`. Reason: play-test. Update any `harm` assertion that now routes to a Death_List
+  - [x] 25.2 `answer.property.test.ts`: "harm yes/no always YES" becomes "death topic yes/no always YES"; category-order property uses the new order; list-shape properties use 19 categories
+  - [x] 25.3 `answer.norepeat.property.test.ts`: one question per new category. `answer.determinism`, `goodbye`, `shape` property tests: add death, want, nature and dark/kind phrases to the generators. No assertion is loosened
     - _Requirements: 23.1, 23.3_
-- [ ] 26. New tests
-  - [ ] 26.1 Example tests in `answer.examples.test.ts` for the ten rows of Requirement 24.1 and the extras of 24.2, for each spirit. First write membership in a literal copy of the expected list. After a green run, pin the exact answer as a literal and note that a reorder of a list changes the pinned answers
+- [x] 26. New tests
+  - [x] 26.1 Example tests in `answer.examples.test.ts` for the ten rows of Requirement 24.1 and the extras of 24.2, for each spirit. First write membership in a literal copy of the expected list. After a green run, pin the exact answer as a literal and note that a reorder of a list changes the pinned answers
     - _Requirements: 24.1, 24.2_
-  - [ ] 26.2 `lib/board/answer.intent.property.test.ts`: (a) any death stem, intent word, spirit, exchange count, filler returns an entry of the matching Death_List (`harm` for `what`/none), never `generic`, never `YES` or `NO`; (e) death yes/no is `YES`; (f) Dark_Word and Kind_Word skew with the precedence; (g) linear-time guard on a 20 000 token string (generous time budget); (h) shape, determinism, `GOODBYE` iff closing and no-repeat over generated death, want and nature phrases
+  - [x] 26.2 `lib/board/answer.intent.property.test.ts`: (a) any death stem, intent word, spirit, exchange count, filler returns an entry of the matching Death_List (`harm` for `what`/none), never `generic`, never `YES` or `NO`; (e) death yes/no is `YES`; (f) Dark_Word and Kind_Word skew with the precedence; (g) linear-time guard on a 20 000 token string (generous time budget); (h) shape, determinism, `GOODBYE` iff closing and no-repeat over generated death, want and nature phrases
     - _Requirements: 24.3_
-- [ ] 27. Mutation checks (manual, scripted with real backups: copy each file to `/tmp` first, restore after every mutant, confirm with `git diff`)
-  - [ ] 27.1 Mutants: `why` and `how` mapping swapped; `drown` prefix dropped; `killjoy` made to match; death rule moved after `presence`; death-who pointing at `person`; Dark_Word override dropped; Kind_Word answer flipped to `YES`; Dark_Word and Kind_Word precedence reversed; `how long` rule removed; a banned entry added back to a list; `generic` cut to 8 entries; a Death_List entry added to `generic`; an entry of 13 characters; leftmost-wins changed to rightmost-wins; `nature` yes/no override removed
-  - [ ] 27.2 Report every survivor in Notes with a test added or an explanation (equivalent mutant)
+- [x] 27. Mutation checks (manual, scripted with real backups: copy each file to `/tmp` first, restore after every mutant, confirm with `git diff`)
+  - [x] 27.1 Mutants: `why` and `how` mapping swapped; `drown` prefix dropped; `killjoy` made to match; death rule moved after `presence`; death-who pointing at `person`; Dark_Word override dropped; Kind_Word answer flipped to `YES`; Dark_Word and Kind_Word precedence reversed; `how long` rule removed; a banned entry added back to a list; `generic` cut to 8 entries; a Death_List entry added to `generic`; an entry of 13 characters; leftmost-wins changed to rightmost-wins; `nature` yes/no override removed
+  - [x] 27.2 Report every survivor in Notes with a test added or an explanation (equivalent mutant)
     - _Requirements: 24.4_
-- [ ] 28. Checkpoint 4: answers by intent and topic
+- [x] 28. Checkpoint 4: answers by intent and topic
   - `npm run typecheck`, `npm run lint`, `npm run build`, `npx vitest --run`: all pass. Compare counts with 22.1
   - `git diff --stat`: changes only in `lib/board/answer*.ts`, `lib/board/question-intent*.ts` and their tests. Nothing under `lib/spirits`, `lib/sound`, `app`, `components`
   - Ask the ten example questions of Requirement 24.1 for all three spirits against the running server (`fetch('/api/ask')` on a fresh session each, reading the first `board` frame). Record the answers in Notes. If the server is not running, ask the maintainer to start it
@@ -441,6 +441,12 @@ Order: pure code first (tuning, mapping, planners), then the engine, then the ho
   - Ask the maintainer to review
 
 ## Notes
+- Group 4 (executed):
+  - Before: 52 files, 450 tests; typecheck and lint clean. After: 54 files, 570 tests pass; typecheck, lint and Prettier clean. `npm run build` was run in a copy of the repo under `/tmp` (the dev server on :3000 uses `.next`), and passed.
+  - Changed tests and reasons: `answer-lists.test.ts` (19 categories, generic 12+, banned and disjointness checks; the "3 unique entries per list" check still passes), `answer.examples.test.ts` ("How will you kill me?" now `death-how`; word-form pins use the death lists; Group 4 table, list pins, extras), `answer.property.test.ts` (list shape, death-topic yes/no, category-order properties use the new order where a death phrase plus a question word picks a death list), `answer.norepeat.property.test.ts` (question table gets the 7 new categories; `harm` question is now "What killed you"), `answer.determinism`, `goodbye`, `shape` (generators gain death, want, nature, dark and kind words). New: `question-intent.test.ts`, `answer.intent.property.test.ts`.
+  - Lucinda's `death-who` uses `A LOVER`, `A GANGSTER`, `JEALOUS EX` (maintainer answer); `THE BAND` and `THE OWNER` dropped. The design table was updated.
+  - Mutation checks (46 mutants, scripted with backups, files compared byte for byte after each): 43 killed on the first pass. Survivors: `want` before `nature` (equivalent: the two token tests cannot both match one question); `wheres` not an intent (test added, now killed); `dead` removed from the dark words (test added, now killed); "A GANGSTER" replaced, which hit Lucinda's older `person` list first (the mutant was aimed wrong; re-aimed at `death-who` it is killed by the list-equality test). A first run timed out mid-mutant and left `answer.ts` mutated; it was restored from the backup and confirmed byte-identical.
+  - Deviations: `I SEE YOU` and `I HEAR YOU` became `SEEN YOU` and `HEARD YOU` (three words break the invariant). `matchAnswerCategory` now returns the death categories and no longer returns `harm` for "how/why/who/when/where" death questions. Property tests read list content from `ANSWER_LISTS` and pin the literal lists once in `answer.examples.test.ts`.
 
 - Baseline test counts (task 1.1): typecheck and lint clean; 46 test files, 328 tests pass. After Group 1: 48 files, 392 tests pass.
 - Test changes and reasons:

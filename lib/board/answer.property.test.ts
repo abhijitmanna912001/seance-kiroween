@@ -35,6 +35,13 @@ const CATEGORIES: readonly AnswerCategory[] = [
   "place",
   "time",
   "person",
+  "death-why",
+  "death-who",
+  "death-how",
+  "death-when",
+  "death-where",
+  "want",
+  "nature",
   "generic",
 ]
 const AUXILIARIES = [
@@ -128,13 +135,13 @@ describe("answer lists (Properties: every entry is valid, none over 12)", () => 
     )
   })
 
-  it("every list has 8+ entries (10+ for generic) and own-name has exactly one", () => {
+  it("every list has 8+ entries (12+ for generic) and own-name has exactly one", () => {
     fc.assert(
       fc.property(spiritId, fc.constantFrom(...CATEGORIES), (id, category) => {
         const list = ANSWER_LISTS[id][category]
         if (category === "own-name") expect(list).toHaveLength(1)
         else if (category === "generic")
-          expect(list.length).toBeGreaterThanOrEqual(10)
+          expect(list.length).toBeGreaterThanOrEqual(12)
         else expect(list.length).toBeGreaterThanOrEqual(8)
         expect(new Set(list).size).toBe(list.length)
       })
@@ -223,7 +230,7 @@ describe("escape questions are always NO", () => {
   })
 })
 
-describe("harm yes/no questions are always YES", () => {
+describe("death-topic yes/no questions are always YES", () => {
   const harmWords = [
     "kill",
     "die",
@@ -235,10 +242,15 @@ describe("harm yes/no questions are always YES", () => {
     "killed",
     "died",
     "dying",
+    "slain",
+    "killer",
+    "murdered",
+    "drowned",
+    "drowning",
   ]
   const subjects = ["i", "we", "you", "they", "she"]
 
-  it("holds for any yes/no question that contains a harm phrase", () => {
+  it("holds for any yes/no question that contains a death phrase", () => {
     fc.assert(
       fc.property(
         spiritId,
@@ -618,6 +630,14 @@ describe("category order", () => {
     time: "when",
     person: "who",
   }
+  // A death phrase turns an intent word into a death list (Requirement 20.1).
+  const deathWith: Record<string, string> = {
+    place: "death-where",
+    time: "death-when",
+    person: "death-who",
+    why: "death-why",
+    how: "death-how",
+  }
   const order = [
     "harm",
     "presence",
@@ -631,9 +651,20 @@ describe("category order", () => {
     "time",
     "person",
   ] as const
+  /** Expected category of a pair, in the new order. */
+  function expectedPair(a: string, b: string): string {
+    if (a === "harm" || b === "harm") {
+      const other = a === "harm" ? b : a
+      return deathWith[other] ?? "harm"
+    }
+    return order.indexOf(a as (typeof order)[number]) <
+      order.indexOf(b as (typeof order)[number])
+      ? a
+      : b
+  }
 
   it("a new category beats every existing category in the same question", () => {
-    const newer = ["harm", "presence", "escape", "own-name", "stay"] as const
+    const newer = ["presence", "escape", "own-name", "stay"] as const
     const older = ["warning", "place", "time", "person"] as const
     fc.assert(
       fc.property(
@@ -655,8 +686,8 @@ describe("category order", () => {
     }
   })
 
-  it("harm, presence, escape and own-name beat a leading why or how, which beat stay and the existing categories", () => {
-    const before = ["harm", "presence", "escape", "own-name"] as const
+  it("presence, escape and own-name beat a leading why or how, which beat stay and the existing categories", () => {
+    const before = ["presence", "escape", "own-name"] as const
     const after = ["stay", "warning", "place", "time", "person"] as const
     fc.assert(
       fc.property(
@@ -675,6 +706,32 @@ describe("category order", () => {
     )
   })
 
+  it("a death phrase beats every other category and picks its list from the question word", () => {
+    const others = [
+      "presence",
+      "escape",
+      "own-name",
+      "stay",
+      "warning",
+      "place",
+      "time",
+      "person",
+    ] as const
+    fc.assert(
+      fc.property(fc.constantFrom(...others), fc.boolean(), (o, deathFirst) => {
+        const text = deathFirst
+          ? `${phrase.harm} ${phrase[o]}`
+          : `${phrase[o]} ${phrase.harm}`
+        expect(matchAnswerCategory(normalizeQuestion(text))).toBe(
+          expectedPair("harm", o)
+        )
+      })
+    )
+    for (const lead of ["why", "how"] as const) {
+      expect(matchAnswerCategory(`${lead} kill`)).toBe(deathWith[lead])
+    }
+  })
+
   it("the earlier of two categories in the order wins", () => {
     const keyed = order.filter((c) => c !== "why" && c !== "how")
     fc.assert(
@@ -687,8 +744,9 @@ describe("category order", () => {
           const text = aFirst
             ? `${phrase[a]} ${phrase[b]}`
             : `${phrase[b]} ${phrase[a]}`
-          const expected = order.indexOf(a) < order.indexOf(b) ? a : b
-          expect(matchAnswerCategory(normalizeQuestion(text))).toBe(expected)
+          expect(matchAnswerCategory(normalizeQuestion(text))).toBe(
+            expectedPair(a, b)
+          )
         }
       )
     )

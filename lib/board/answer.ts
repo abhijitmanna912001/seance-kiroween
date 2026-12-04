@@ -1,4 +1,14 @@
 import { ANSWER_LISTS, type AnswerCategory } from "@/lib/board/answer-lists"
+import {
+  hasDarkWord,
+  hasDeathTopic,
+  hasHumanWord,
+  hasKindWord,
+  isNatureQuestion,
+  isWantQuestion,
+  questionIntent,
+  type QuestionIntent,
+} from "@/lib/board/question-intent"
 import { stableHash } from "@/lib/spirits/engine"
 
 export type { AnswerCategory }
@@ -120,18 +130,25 @@ function isNormalizedYesNo(normalized: string): boolean {
   return first !== null && CONTRACTED_AUXILIARY_WORDS.has(first[0])
 }
 
-type KeywordCategory = Exclude<AnswerCategory, "generic">
+type KeywordCategory = Exclude<
+  AnswerCategory,
+  | "generic"
+  | "harm"
+  | "nature"
+  | "want"
+  | "death-why"
+  | "death-who"
+  | "death-how"
+  | "death-when"
+  | "death-where"
+>
 
-// Checked in this order; the first matching category wins. The new categories
-// come first, so "how will you kill me" is `harm`, not `how`. Patterns run on
-// a Normalized_Question (lowercase, no punctuation) and match whole words.
-// Every pattern is a plain alternation of literals under \b, so it runs in
-// linear time on any input.
+// Checked in this order after the death rule; the first matching category
+// wins. Patterns run on a Normalized_Question (lowercase, no punctuation) and
+// match whole words. `nature` and `want` sit between `own-name` and `why`
+// (token checks in question-intent.ts). Every pattern is a plain alternation of
+// literals under \b, so it runs in linear time on any input.
 const CATEGORY_PATTERNS: readonly (readonly [KeywordCategory, RegExp])[] = [
-  [
-    "harm",
-    /\b(?:kill|kills|killed|killing|die|dies|died|dying|death|dead|murder|murders|murdered|hurt|hurts|harm|harms|end me)\b/i,
-  ],
   [
     "presence",
     /\b(?:is anyone there|are there any ghosts|is there a ghost|is there a spirit|are you here|do you believe in ghosts|anyone)\b/i,
@@ -144,36 +161,74 @@ const CATEGORY_PATTERNS: readonly (readonly [KeywordCategory, RegExp])[] = [
     "own-name",
     /\b(?:your name|who are you|name of (?:the )?(?:ghost|spirit))\b/i,
   ],
-  ["why", /^why\b/i],
-  ["how", /^how\b/i],
-  ["stay", /\b(?:stay|staying)\b/i],
-  [
-    "warning",
-    /\b(?:danger|dangerous|warn|warning|careful|afraid|safe|fear)\b/i,
-  ],
-  ["place", /\b(?:where|wheres|place|house|room|here|home)\b/i],
-  ["time", /\b(?:when|time|soon|late|hour|tonight)\b/i],
-  // "name" is not here: name questions are `own-name` above.
-  ["person", /\b(?:who|whos|person|someone)\b/i],
 ]
 
+const LATE_CATEGORY_PATTERNS: readonly (readonly [KeywordCategory, RegExp])[] =
+  [
+    ["why", /^why\b/i],
+    ["how", /^how\b/i],
+    ["stay", /\b(?:stay|staying)\b/i],
+    [
+      "warning",
+      /\b(?:danger|dangerous|warn|warning|careful|afraid|safe|fear)\b/i,
+    ],
+    ["place", /\b(?:where|wheres|place|house|room|here|home)\b/i],
+    ["time", /\b(?:when|time|soon|late|hour|tonight)\b/i],
+    // "name" is not here: name questions are `own-name` above.
+    ["person", /\b(?:who|whos|person|someone)\b/i],
+  ]
+
+/** The list a death question uses, by intent. `what` and none use `harm`. */
+const DEATH_CATEGORY_BY_INTENT: Readonly<
+  Record<QuestionIntent, AnswerCategory>
+> = {
+  why: "death-why",
+  who: "death-who",
+  how: "death-how",
+  when: "death-when",
+  where: "death-where",
+  what: "harm",
+  none: "harm",
+}
+
+/**
+ * The Answer_Category of a Normalized_Question. A death question comes first
+ * and is answered by intent; then presence, escape, own-name, nature, want and
+ * the keyword categories; else generic.
+ */
 export function matchAnswerCategory(question: string): AnswerCategory {
+  if (hasDeathTopic(question)) {
+    return DEATH_CATEGORY_BY_INTENT[questionIntent(question)]
+  }
   for (const [category, pattern] of CATEGORY_PATTERNS) {
+    if (pattern.test(question)) return category
+  }
+  if (isNatureQuestion(question)) return "nature"
+  if (isWantQuestion(question)) return "want"
+  for (const [category, pattern] of LATE_CATEGORY_PATTERNS) {
     if (pattern.test(question)) return category
   }
   return "generic"
 }
 
 /**
- * Fixed answers for yes/no questions in these categories. Every other yes/no
- * question keeps the hash coin flip.
+ * Forced or skewed YES/NO for a yes/no question. Precedence: death topic YES,
+ * presence YES, escape NO, "are you human" NO, a dark word YES, a kind word
+ * NO, else the hash coin flip.
  */
-const YES_NO_OVERRIDE: Readonly<Partial<Record<AnswerCategory, "YES" | "NO">>> =
-  {
-    presence: "YES",
-    harm: "YES",
-    escape: "NO",
-  }
+function yesNoAnswer(
+  normalized: string,
+  category: AnswerCategory,
+  hash: number
+): "YES" | "NO" {
+  if (hasDeathTopic(normalized)) return "YES"
+  if (category === "presence") return "YES"
+  if (category === "escape") return "NO"
+  if (category === "nature" && hasHumanWord(normalized)) return "NO"
+  if (hasDarkWord(normalized)) return "YES"
+  if (hasKindWord(normalized)) return "NO"
+  return hash % 2 === 0 ? "YES" : "NO"
+}
 
 export function selectBoardAnswer(input: AnswerSelectorInput): string {
   if (input.isClosingExchange) return "GOODBYE"
@@ -188,7 +243,7 @@ export function selectBoardAnswer(input: AnswerSelectorInput): string {
   // The answer depends on the normalized question only (Property 3). A yes/no
   // question always gets YES or NO, never a list word.
   if (isNormalizedYesNo(normalized)) {
-    return YES_NO_OVERRIDE[category] ?? (hash % 2 === 0 ? "YES" : "NO")
+    return yesNoAnswer(normalized, category, hash)
   }
 
   const lists = Object.hasOwn(ANSWER_LISTS, input.spiritId)
