@@ -3,6 +3,22 @@
 A haunted spirit board that lives in your browser. Pick a spirit, ask a question, and watch the planchette glide across the board to spell a short answer. Then the spirit speaks, word by word, in a poetic reply. Every question you ask thins the veil. The tenth one closes the séance.
  
 **Live:** https://seance-kiroween.fly.dev
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/desktop-veil-100.png" alt="Séance board at veil 100 on desktop"></td>
+    <td><img src="docs/screenshots/desktop-after-questions.png" alt="Séance board after two questions on desktop"></td>
+  </tr>
+  <tr>
+    <td align="center">Veil 100: the board waits</td>
+    <td align="center">After two questions: the answer is spelled</td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/screenshots/mobile-veil-100.png" alt="Séance on a phone-sized screen" width="240">
+  <img src="docs/screenshots/mobile-after-questions.png" alt="Séance on a phone after two questions" width="240">
+</p>
  
 Built for Kiroween 2026 (Costume Contest category) with Kiro's spec-driven workflow.
  
